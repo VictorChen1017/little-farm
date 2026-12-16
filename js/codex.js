@@ -4,6 +4,8 @@ import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
 import { thumb } from './acc.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
+import { zip, unzip } from './zip.js';
+import { tutorial, askOwner } from './intro.js';
 
 let filter = 'all';
 export function mount(view, focusId) {
@@ -41,6 +43,8 @@ export function mount(view, focusId) {
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, '👗 換裝'),
         c.hidden ? h('button', { class: 'btn', onclick: () => { c.hidden = false; saveC(c); s.close(); render(); toast(`${c.name} 回到農場了`); } }, '🏡 放回農場')
           : h('button', { class: 'btn', onclick: async () => { s.close(); const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, '🔍 去找牠')),
+      c.letters?.length ? h('h4', {}, '💌 你寫給牠的卡片') : null,
+      c.letters?.length ? h('div', { class: 'letters' }, ...c.letters.map(l => h('div', { class: 'card letter-card' }, h('i', { class: 'tape t2' }), h('div', { class: 'muted small' }, fmtDate(l.t)), l.text))) : null,
       h('h4', {}, '小日記'),
       h('ul', { class: 'diary' }, ...c.diary.map(e => h('li', {}, h('span', { class: 'muted small' }, fmtDate(e.t) + ' '), e.text)))));
   }
@@ -63,17 +67,32 @@ export function mount(view, focusId) {
     }
   }
   function settings() {
-    const file = h('input', { type: 'file', accept: '.json,application/json', class: 'hidden', onchange: async () => {
+    const file = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden', onchange: () => {
       const f = file.files[0]; if (!f) return;
       confirmSheet('匯入會取代目前所有資料，確定嗎？', '匯入', async () => {
-        try { await importSave(await f.text()); toast('匯入完成'); go('farm'); } catch (e) { toast('匯入失敗：' + e.message); }
+        try {
+          let text;
+          if (/\.zip$/i.test(f.name) || f.type.includes('zip')) {
+            const m = await unzip(new Uint8Array(await f.arrayBuffer())), k = [...m.keys()].find(n => n.endsWith('save.json'));
+            if (!k) throw new Error('zip 裡找不到 save.json'); text = new TextDecoder().decode(m.get(k));
+          } else text = await f.text();
+          await importSave(text); toast('匯入完成'); go('farm');
+        } catch (e) { toast('匯入失敗：' + e.message); }
       });
     } });
-    sheet(h('div', {}, h('h3', {}, '設定'),
+    async function exportZip() {
+      const enc = new TextEncoder(), files = [{ name: 'save.json', data: enc.encode(await exportSave()) }];
+      for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) files.push({ name: `photos/${fmtDate(p.at).replaceAll('/', '-')}-${id}.jpg`, data: Uint8Array.from(atob(p.data.split(',')[1]), ch => ch.charCodeAt(0)) }); }
+      files.push({ name: '讀我.txt', data: enc.encode('這是小農場的存檔。\n在遊戲裡「圖鑑 → ⚙ 設定 → 匯入存檔」選這個 zip 就能接著玩。\nphotos 資料夾是你在農場拍的照片。\n') });
+      const a = h('a', { href: URL.createObjectURL(zip(files)), download: `little-farm-${fmtDate(Date.now()).replaceAll('/', '')}.zip` }); document.body.append(a); a.click(); a.remove();
+    }
+    const s = sheet(h('div', {}, h('h3', {}, '設定'),
       h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.sound, onchange: e => { S.meta.sound = e.target.checked; saveMeta(); } }), '音效'),
-      h('p', { class: 'muted small' }, '存檔都放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，記得先匯出備份。'),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn', onclick: async () => { const blob = new Blob([await exportSave()], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: `little-farm-${fmtDate(Date.now()).replaceAll('/', '')}.json` }); a.click(); } }, '匯出存檔'),
+      h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); tutorial(); } }, '重看教學')),
+      h('h4', {}, '備份'),
+      h('p', { class: 'muted small' }, '存檔放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip（含所有畫作、物品和照片），之後再匯入就能接著玩。'),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn primary', onclick: exportZip }, '匯出 zip'),
         h('button', { class: 'btn', onclick: () => file.click() }, '匯入存檔'), file)));
   }
   render();

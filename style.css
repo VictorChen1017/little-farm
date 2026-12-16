@@ -40,7 +40,8 @@ h2 { margin: 6px 0 4px; font-size: 26px; } h3 { margin: 6px 0; } h4 { margin: 14
 .tape.t3 { top: -8px; left: 50%; margin-left: -29px; transform: rotate(-2deg); --tc: var(--green); }
 
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; margin: 16px 0; }
-.grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
+.grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 10px 0; }
+.grid4 .btn { white-space: normal; padding: 6px 6px; font-size: 16px; line-height: 1.2; min-width: 0; }
 .pick { border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px 8px; }
 .pick:nth-child(odd) { transform: rotate(-1deg); } .pick:nth-child(even) { transform: rotate(1.2deg); }
 .pick canvas { width: 100%; max-width: 96px; height: auto; aspect-ratio: 1; } .pick.dim { opacity: .55; }
@@ -109,3 +110,33 @@ input[type=range] { accent-color: var(--accent); }
 .chip.ico { min-width: 40px; padding: 4px 6px; font-size: 18px; }
 .here { background: rgba(255,250,240,.9); border-radius: 14px; padding: 3px 10px; font-size: 15px; white-space: nowrap; }
 .farm-top .row { gap: 5px; flex-wrap: wrap; }
+
+.pick.locked { opacity: .7; } .lock { width: 100%; max-width: 96px; aspect-ratio: 1; display: grid; place-items: center; font-size: 44px; color: #c9b597; border: 2px dashed #d9c7ad; border-radius: 12px; }
+.chip.alert { position: relative; } .chip.alert::after { content: '❗'; position: absolute; top: -6px; right: -6px; font-size: 13px; animation: bob 1s infinite; }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+.bar { display: inline-block; width: 90px; height: 10px; border: 1.5px solid var(--ink); border-radius: 6px; vertical-align: middle; overflow: hidden; background: #fff; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.acc.fav { border-color: #e5738f; background: #fff0f3; }
+textarea.input.letter { width: 100%; min-height: 140px; resize: vertical; line-height: 1.5; background: #fffdf5 repeating-linear-gradient(transparent 0 25px, #eadfca 25px 26px); }
+.letters .letter-card { margin: 14px 0; white-space: pre-wrap; }
+.hunt-cv { width: 100%; max-width: 360px; aspect-ratio: 320/280; touch-action: none; border-radius: 10px; display: block; margin: 0 auto; }
+.loot { list-style: none; padding: 0; font-size: 19px; } .loot li { margin: 6px 0; }
+.lack { color: #c45a5a; } .card.dim { opacity: .6; }
+.hunt-card { margin: 10px 0; }
+#tabs button { font-size: 12px; } #tabs button b { font-size: 20px; }
+/* 教學 */
+.tut { text-align: center; } .tut p { line-height: 1.6; text-align: left; }
+.tut-art { position: relative; height: 110px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 44px; overflow: hidden; }
+.tut-art.pan span { animation: pan 4s ease-in-out infinite alternate; white-space: nowrap; font-size: 52px; }
+@keyframes pan { from { transform: translateX(30%); } to { transform: translateX(-30%); } }
+.draw-svg svg { width: 150px; } .draw-svg path { stroke-dasharray: 420; stroke-dashoffset: 420; animation: dash 3s ease-in-out infinite; }
+@keyframes dash { 70%, 100% { stroke-dashoffset: 0; } }
+.pet-a { font-size: 64px; } .pet-h { position: absolute; font-size: 36px; top: 50px; animation: pet 1.4s ease-in-out infinite alternate; }
+@keyframes pet { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+.pet-l { position: absolute; font-size: 24px; animation: rise 1.4s infinite; } @keyframes rise { from { transform: translate(30px, 10px); opacity: 1; } to { transform: translate(40px, -40px); opacity: 0; } }
+.bush { display: inline-block; font-size: 64px; animation: shake .3s infinite; } @keyframes shake { 50% { transform: rotate(6deg); } }
+.arrow { position: absolute; font-size: 36px; animation: fly 1.6s infinite; } @keyframes fly { from { transform: translate(-90px, 40px); opacity: 0; } 30% { opacity: 1; } 70%, 100% { transform: translate(0, 0); opacity: 1; } }
+.craft span { animation: fade .5s both; } .craft span:nth-child(2) { animation-delay: .4s; } .craft span:nth-child(3) { animation-delay: .8s; } .craft span:nth-child(4) { animation-delay: 1.2s; }
+.craft .pop { animation: pop .6s 1.6s both; } @keyframes pop { from { transform: scale(0); } 70% { transform: scale(1.3); } }
+.bounce { animation: bob 1s infinite; display: inline-block; }
+.dots { display: flex; justify-content: center; gap: 6px; } .dots i { width: 8px; height: 8px; border-radius: 50%; background: #d9c7ad; } .dots i.on { background: var(--accent); }

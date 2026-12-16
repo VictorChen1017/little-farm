@@ -1,10 +1,9 @@
-import { S } from './store.js';
-import { h, go, confirmSheet } from './ui.js';
+import { S, deleteCreature } from './store.js';
+import { h, go, confirmSheet, toast } from './ui.js';
 import { BASES, BASE_ORDER, BIOMES, guideOps } from './bases.js';
 import { makeLayers, replay, LAYERS } from './render.js';
 import { thumb } from './acc.js';
 import { newCreature, editCreature } from './flows.js';
-import { deleteCreature } from './store.js';
 
 function preview(base) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 192;
@@ -14,13 +13,17 @@ function preview(base) {
   return cv;
 }
 export function mount(view) {
-  const drafts = S.creatures.filter(c => c.isDraft);
+  const drafts = S.creatures.filter(c => c.isDraft), open = 2 + (S.meta.unlocks || 0);
+  const card = (id, i) => {
+    const locked = i >= open;
+    return h('button', { class: 'card pick' + (locked ? ' locked' : ''), onclick: () => locked ? toast(`再畫 ${i - open + 1} 隻範例動物就會解鎖`) : newCreature(id) },
+      h('i', { class: 'tape t1' }), locked ? h('div', { class: 'lock' }, '？') : preview(id), h('b', {}, locked ? '🔒 ？？？' : BASES[id].name),
+      h('span', { class: 'muted small' }, locked ? `再畫 ${i - open + 1} 隻` : BIOMES.find(b => b.id === BASES[id].habitat).name));
+  };
   view.append(h('div', { class: 'page' },
     h('h2', {}, '畫一位新朋友'),
-    h('p', { class: 'muted' }, '選一個底稿開始，或自由創作。畫到一半可以先存起來，之後隨時回來改。'),
-    h('div', { class: 'grid3' }, ...BASE_ORDER.map(id => h('button', { class: 'card pick', onclick: () => newCreature(id) },
-      h('i', { class: 'tape t1' }), preview(id), h('b', {}, BASES[id].name),
-      h('span', { class: 'muted small' }, BIOMES.find(b => b.id === BASES[id].habitat).name)))),
+    h('p', { class: 'muted' }, '選一個底稿開始，或自由創作。每畫完一隻範例動物，就會解鎖新的底稿。'),
+    h('div', { class: 'grid3' }, ...BASE_ORDER.map(card), h('button', { class: 'card pick', onclick: () => newCreature('blank') }, h('i', { class: 'tape t3' }), preview('blank'), h('b', {}, '自由創作'), h('span', { class: 'muted small' }, '想畫什麼都可以'))),
     drafts.length ? h('h3', {}, '還沒畫完的草稿') : null,
     h('div', { class: 'list' }, ...drafts.map(c => h('div', { class: 'card row' },
       thumb(c, 64), h('div', { class: 'grow' }, h('b', {}, BASES[c.base].name + '草稿'), h('div', { class: 'muted small' }, new Date(c.createdAt).toLocaleDateString())),

@@ -5,7 +5,8 @@ export const S = { meta: null, creatures: [], drawings: new Map() };
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
-const DEF_META = { v: 1, stars: 6, owned: ['bow', 'flower', 'partyhat', 'cake'], badges: [], album: [], sound: true, lastOpen: 0 };
+const DEF_META = { v: 1, stars: 6, owned: ['bow', 'flower', 'partyhat', 'cake'], badges: [], album: [], sound: true, lastOpen: 0,
+  owner: '', inv: { starcandy: 5, redturtle: 2, fish: 1, carrot: 1 }, bps: [], custom: [], hunt: { slot: -1, done: [] } };
 
 export async function load() {
   S.creatures = []; S.drawings = new Map(); S.meta = null;
@@ -14,7 +15,9 @@ export async function load() {
     else if (k.startsWith('c:')) S.creatures.push(v);
     else if (k.startsWith('d:')) S.drawings.set(v.id, v);
   }
-  S.meta = { ...DEF_META, ...S.meta };
+  S.meta = { ...structuredClone(DEF_META), ...S.meta };
+  S.meta.unlocks ??= S.creatures.filter(c => !c.isDraft && c.base !== 'blank').length;
+  for (const c of S.creatures) { c.letters ||= []; c.full ??= 60; c.fullAt ||= Date.now(); }
   S.creatures.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 export const saveMeta = () => db.set('meta', S.meta);
@@ -41,6 +44,7 @@ export function daily(c) {
   return c.daily;
 }
 export function addAff(c, n) {
+  if (n < 0) { c.affection = Math.max(0, c.affection + n); saveC(c); return n; }
   const dl = daily(c);
   const g = Math.max(0, Math.min(n, 15 - dl.gain));
   if (!g) return 0;
@@ -59,6 +63,7 @@ export function addAff(c, n) {
 export const BADGES = {
   first: '畫出第一位朋友', five: '五個生態區都有住民', ten: '農場有 10 位朋友', dress: '第一次換裝',
   lv5: '和一位朋友親密度滿格', photo: '拍下第一張照片', acc: '畫了自己的飾品', fix: '修改過一次畫像',
+  hunt: '第一次射中草叢', craft: '第一次合成', letter: '寫了第一張卡片', salmon: '解鎖鮭魚',
 };
 export function award(id) {
   if (S.meta.badges.includes(id)) return;
@@ -73,10 +78,13 @@ export function checkBadges() {
 }
 
 export async function exportSave() {
-  return JSON.stringify({ app: 'little-farm', v: 1, rows: await db.all() });
+  return JSON.stringify({ app: 'little-farm', v: 1, rows: (await db.all()).filter(([k]) => k !== 'tmp') });
 }
 export async function importSave(text) {
   const o = JSON.parse(text);
   if (o.app !== 'little-farm' || !Array.isArray(o.rows)) throw new Error('不是這個遊戲的存檔');
   await db.replaceAll(o.rows); await load();
 }
+
+export const curFull = c => Math.max(0, Math.min(100, (c.full ?? 60) - (Date.now() - (c.fullAt || Date.now())) / 3.6e6 * 5));
+export function setFull(c, v) { c.full = Math.max(0, Math.min(100, v)); c.fullAt = Date.now(); }

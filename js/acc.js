@@ -22,6 +22,9 @@ export const ACC = {
   star: { name: '星星髮夾', price: 5, draw(x) { star(x, 32, '#f3e27a'); } },
   ribbon: { name: '格紋領結', price: 6, draw(x) { shape(x, '#9bb7e8', () => poly(x, [[0, 0], [-38, -20], [-38, 20]])); shape(x, '#9bb7e8', () => poly(x, [[0, 0], [38, -20], [38, 20]])); shape(x, '#7f9fd6', () => ell(x, 0, 0, 9, 11)); } },
   heartpin: { name: '愛心貼紙', price: 4, draw(x) { shape(x, '#f4a7b9', () => { x.moveTo(0, 30); x.bezierCurveTo(-50, -5, -25, -45, 0, -18); x.bezierCurveTo(25, -45, 50, -5, 0, 30); }); } },
+  vine: { name: '附生植物', price: null, draw(x) { ln(x, 5); x.strokeStyle = '#6f9e5a'; x.beginPath(); x.moveTo(-55, -10); x.bezierCurveTo(-20, 20, 20, -30, 55, 0); x.stroke(); for (const [px, py, d] of [[-40, 0, 30], [-10, 0, 45], [20, -8, 25], [45, -2, 40]]) { ln(x, 3); x.strokeStyle = '#6f9e5a'; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 6, py + d / 2, px, py + d); x.stroke(); shape(x, '#9ed39b', () => ell(x, px, py + d, 8, 5, .5)); } } },
+  gradcap: { name: '學士帽', price: null, draw(x) { shape(x, '#3d3a40', () => x.rect(-24, -6, 48, 24)); shape(x, '#3d3a40', () => poly(x, [[0, -30], [-58, -10], [0, 8], [58, -10]])); ln(x, 3); x.strokeStyle = '#f3d36b'; x.beginPath(); x.moveTo(0, -11); x.lineTo(40, -4); x.lineTo(40, 26); x.stroke(); shape(x, '#f3d36b', () => ell(x, 40, 30, 5, 7)); } },
+  pottery: { name: '陶器', price: null, draw(x) { shape(x, '#c87f5a', () => { x.moveTo(-14, -40); x.lineTo(14, -40); x.quadraticCurveTo(10, -26, 30, -8); x.quadraticCurveTo(48, 20, 22, 40); x.lineTo(-22, 40); x.quadraticCurveTo(-48, 20, -30, -8); x.quadraticCurveTo(-10, -26, -14, -40); }); ln(x, 3); x.strokeStyle = '#f6e3c4'; x.beginPath(); x.moveTo(-30, 6); x.quadraticCurveTo(0, 16, 30, 6); x.stroke(); } },
 };
 export const ACC_ORDER = Object.keys(ACC);
 

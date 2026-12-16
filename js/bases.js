@@ -45,9 +45,16 @@ export const BASES = {
       ['l', 'limb', [[205, 310], [180, 275], [162, 270]]], ['l', 'limb', [[300, 310], [325, 275], [345, 270]]],
       ['e', 'pat', 405, 305, 8, 9], ['e', 'pat', 230, 330, 9, 7], ['e', 'pat', 285, 340, 8, 6]],
   },
+  salmon: {
+    name: '鮭魚', habitat: 'pond', move: 'swim', fav: 'shrimp',
+    acts: [['wiggle', '啵啵'], ['jump', '嘩啦！'], ['spin', '轉圈圈']],
+    shapes: [['e', 'body', 260, 300, 150, 62], ['l', 'limb', [[112, 300], [45, 245], [62, 300], [45, 355], [112, 300]]],
+      ['l', 'limb', [[215, 242], [250, 195], [295, 240]]], ['l', 'limb', [[235, 358], [258, 392], [282, 358]]],
+      ['l', 'pat', [[330, 255], [318, 300], [330, 345]]], ['e', 'pat', 365, 285, 7, 8], ['l', 'pat', [[400, 318], [410, 312]]]],
+  },
   blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
 };
-export const BASE_ORDER = ['cat', 'dog', 'rabbit', 'turtle', 'gecko', 'blank'];
+export const BASE_ORDER = ['cat', 'rabbit', 'salmon', 'dog', 'turtle', 'gecko'];
 
 export const BIOMES = [
   { id: 'house', name: '溫暖小屋', ground: '#ead2b0', hill: '#e3c9a5' },
@@ -56,8 +63,8 @@ export const BIOMES = [
   { id: 'pond', name: '荷花池塘', ground: '#b9dfb8', hill: '#9ccfa6' },
   { id: 'desert', name: '暖沙石園', ground: '#f0dca8', hill: '#e8c98c' },
 ];
-export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄' };
-export const SNACKS = { fish: ['🐟', '小魚乾'], bone: ['🦴', '骨頭餅乾'], carrot: ['🥕', '胡蘿蔔'], veg: ['🥬', '青菜'], bug: ['🦗', '小蟋蟀'], berry: ['🍓', '草莓'] };
+export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄', swim: '游泳' };
+export const SNACKS = { fish: ['🐟', '小魚乾'], bone: ['🦴', '骨頭餅乾'], carrot: ['🥕', '胡蘿蔔'], veg: ['🥬', '青菜'], bug: ['🦗', '小蟋蟀'], berry: ['🍓', '草莓'], shrimp: ['🦐', '小蝦米'] };
 export const TOYS = ['⚽', '🧶', '🍃'];
 export const TRAITS = ['愛撒嬌', '貪吃', '好奇寶寶', '愛睡覺', '活潑', '害羞', '慢條斯理', '黏人'];
 export const NAMES = ['麻糬', '小湯圓', '豆花', '芝麻', '布丁', '奶茶', '可可', '米香', '花生', '咕嚕', '小餅乾', '泡芙', '糖糖', '棉花', '桂圓', '紅豆', '白白', '球球', '小栗子', '蜜柑', '小饅頭', '鬆餅', '阿福', '多多', '飯糰', '綠豆', '豆皮', '雪花', '蛋捲', '小葡萄'];

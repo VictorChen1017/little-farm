@@ -59,9 +59,10 @@ export function mount(view, cid) {
         const own = S.meta.owned.includes(id), a = ACC[id];
         return h('button', { class: 'acc' + (own ? '' : ' locked'), onclick: () => {
           if (own) return add(id);
+          if (a.price == null) return toast(`「${a.name}」要在背包的合成取得喔`);
           if (S.meta.stars < a.price) return toast(`還差 ${a.price - S.meta.stars} 顆小星星，每天去看看動物們會收到小禮物喔`);
           confirmSheet(`用 ${a.price}★ 換「${a.name}」？`, '換！', () => { S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); renderTray(); add(id); toast(`得到了${a.name}`); });
-        } }, accIcon(x2 => drawItem(x2, { a: id, x: 0, y: 0, s: 1 })), h('span', {}, own ? a.name : `${a.price}★`));
+        } }, accIcon(x2 => drawItem(x2, { a: id, x: 0, y: 0, s: 1 })), h('span', {}, own ? a.name : a.price == null ? '合成取得' : `${a.price}★`));
       }),
       ...custom.map(cd => h('div', { class: 'acc mine' },
         h('button', { class: 'plain', onclick: () => add('d:' + cd.id) }, accIcon(x2 => drawItem(x2, { a: 'd:' + cd.id, x: 0, y: 0, s: 1 }))),

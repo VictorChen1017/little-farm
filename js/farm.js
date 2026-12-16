@@ -1,14 +1,19 @@
-import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award } from './store.js';
+import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull } from './store.js';
+import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS } from './items.js';
+import { BUSHES, ready, readyCount, openHunt, fmtLeft } from './hunt.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
-import { BASES, BIOMES, SNACKS, TOYS, pick } from './bases.js';
+import { BASES, BIOMES, TOYS, pick } from './bases.js';
 import { h, sheet, toast, blip, go } from './ui.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 
 let focusId = null, lastCam = 0;
 export function focus(id) { focusId = id; }
+let focusB = -1;
+export function focusBiome(i) { focusB = i; }
 const PER_BIOME = 12;
+const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了' };
 const GIFTS = ['一朵小花', '一片漂亮的葉子', '一顆圓圓的小石頭', '一根羽毛', '一個小貝殼', '一顆亮晶晶的種子'];
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -51,19 +56,22 @@ function buildBiome(i, BW, H, GT, dpr) {
   const x = c.getContext('2d'); x.scale(dpr, dpr);
   const b = BIOMES[i], rnd = rng(i * 977 + 13), GH = H - GT;
   const sky = x.createLinearGradient(0, 0, 0, GT); sky.addColorStop(0, '#cfe6ee'); sky.addColorStop(1, '#f7efe0');
-  x.fillStyle = sky; x.fillRect(0, 0, BW, GT + 30);
-  for (let k = 0; k < 3; k++) { const cx = rnd() * BW, cy = GT * (.15 + rnd() * .35); for (let j = 0; j < 3; j++) blob(x, cx + j * 28 - 28, cy + (j === 1 ? -10 : 0), 30, 20, '#fffdf8', rnd, 1.5); }
+  x.fillStyle = sky; x.fillRect(0, 0, BW + 2, GT + 30);
+  for (let k = 0; k < 3; k++) { const cx = 70 + rnd() * (BW - 170), cy = GT * (.15 + rnd() * .35); for (let j = 0; j < 3; j++) blob(x, cx + j * 28 - 28, cy + (j === 1 ? -10 : 0), 30, 20, '#fffdf8', rnd, 1.5); }
   // 遠山
-  blob(x, BW * .25, GT + 10, BW * .35, GT * .28, b.hill, rnd, 2);
-  blob(x, BW * .8, GT + 15, BW * .3, GT * .22, b.hill, rnd, 2);
+  const hillY = px => { const g = i * BW + px; return GT - 26 - 22 * Math.sin(g / 230) - 12 * Math.sin(g / 97 + 1); };
+  const hg = x.createLinearGradient(0, 0, BW, 0), ph = BIOMES[i - 1]?.hill || b.hill, nh = BIOMES[i + 1]?.hill || b.hill;
+  hg.addColorStop(0, mix(ph, b.hill)); hg.addColorStop(.2, b.hill); hg.addColorStop(.8, b.hill); hg.addColorStop(1, mix(b.hill, nh));
+  x.beginPath(); x.moveTo(0, hillY(0)); for (let px = 8; px <= BW + 8; px += 8) x.lineTo(px, hillY(px)); x.lineTo(BW + 8, GT + 20); x.lineTo(0, GT + 20); x.closePath();
+  x.fillStyle = hg; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.beginPath(); x.moveTo(0, hillY(0)); for (let px = 8; px <= BW + 8; px += 8) x.lineTo(px, hillY(px)); x.stroke();
   // 地面（左右與鄰區混色）
   const prev = BIOMES[i - 1]?.ground || b.ground, next = BIOMES[i + 1]?.ground || b.ground;
   const g = x.createLinearGradient(0, 0, BW, 0);
   g.addColorStop(0, mix(prev, b.ground)); g.addColorStop(.12, b.ground); g.addColorStop(.88, b.ground); g.addColorStop(1, mix(b.ground, next));
-  x.beginPath(); x.moveTo(0, GT);
-  for (let px = 0; px <= BW; px += 20) x.lineTo(px, GT + Math.sin(px / 40 + i) * 3);
-  x.lineTo(BW, H); x.lineTo(0, H); x.closePath(); x.fillStyle = g; x.fill();
-  x.lineWidth = 2.5; x.strokeStyle = INK; x.beginPath(); for (let px = 0; px <= BW; px += 20) px ? x.lineTo(px, GT + Math.sin(px / 40 + i) * 3) : x.moveTo(0, GT + Math.sin(i) * 3); x.stroke();
+  x.beginPath(); x.moveTo(-10, GT);
+  for (let px = 0; px <= BW + 20; px += 20) x.lineTo(px, GT + Math.sin((i * BW + px) / 40) * 3);
+  x.lineTo(BW + 20, H); x.lineTo(-10, H); x.closePath(); x.fillStyle = g; x.fill();
+  x.lineWidth = 2.5; x.strokeStyle = INK; x.beginPath(); for (let px = 0; px <= BW; px += 20) px ? x.lineTo(px, GT + Math.sin((i * BW + px) / 40) * 3) : x.moveTo(0, GT + Math.sin(i * BW / 40) * 3); x.stroke();
   const gy = f => GT + GH * f;
   const tuft = (tx, ty, col = '#6fae6a') => wline(x, [[tx - 6, ty - 2], [tx - 2, ty + 4], [tx, ty - 8], [tx + 2, ty + 4], [tx + 7, ty - 3]], rnd, 2, col);
   const D = {
@@ -80,15 +88,15 @@ function buildBiome(i, BW, H, GT, dpr) {
       for (let k = 0; k < 14; k++) blob(x, rnd() * BW, gy(.2 + rnd() * .75), 2.5, 2, 'rgba(176,124,90,.35)', rnd, 0, 6);
     },
     meadow() {
-      for (let px = 10; px < BW; px += 42) wrect(x, px, GT - 30, 8, 38, '#e6c9a0', rnd);
-      wline(x, [[0, GT - 20], [BW, GT - 20]], rnd, 4, '#c9a27e'); wline(x, [[0, GT - 6], [BW, GT - 6]], rnd, 4, '#c9a27e');
+      for (let px = 40; px < BW - 40; px += 42) wrect(x, px, GT - 30, 8, 38, '#e6c9a0', rnd);
+      wline(x, [[36, GT - 20], [BW - 36, GT - 20]], rnd, 4, '#c9a27e'); wline(x, [[36, GT - 6], [BW - 36, GT - 6]], rnd, 4, '#c9a27e');
       for (let k = 0; k < 40; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9));
       for (let k = 0; k < 14; k++) { const fx = rnd() * BW, fy = gy(.1 + rnd() * .85); wline(x, [[fx, fy], [fx, fy - 16]], rnd, 2, '#6fae6a'); blob(x, fx, fy - 20, 7, 7, '#fffdf8', rnd, 1.2, 10); }
       for (let k = 0; k < 30; k++) blob(x, rnd() * BW, gy(.1 + rnd() * .88), 3.5, 3.5, pick(['#f4a7b9', '#f3e27a', '#fff', '#c99be0']), rnd, 0, 8);
     },
     forest() {
       for (let k = 0; k < 6; k++) {
-        const tx = BW * (k + .3 + rnd() * .4) / 6, th = 70 + rnd() * 60;
+        const tx = 70 + (BW - 140) * (k + .2 + rnd() * .6) / 6, th = 70 + rnd() * 60;
         wrect(x, tx - 9, GT + 6 - th, 18, th, '#9a7356', rnd);
         blob(x, tx, GT - th - 10, 42 + rnd() * 12, 38, '#6fae6a', rnd); blob(x, tx - 22, GT - th + 14, 26, 22, '#7fbf78', rnd); blob(x, tx + 24, GT - th + 10, 26, 22, '#5f9e5c', rnd);
       }
@@ -168,8 +176,8 @@ export function mount(view) {
       }
       for (const c of list) {
         const o = old.get(c.id);
-        const fx = .08 + Math.random() * .84, fy = .2 + Math.random() * .75;
-        const r = o && biomeIdx(o.c) === i ? o : { c, x: i * BW + fx * BW, y: GT + fy * (GB - GT), state: 'idle', timer: Math.random() * 2, face: Math.random() < .5 ? -1 : 1, t: Math.random() * 9, act: null, happy: 0 };
+        const r = o && biomeIdx(o.c) === i ? o : { c, x: 0, y: 0, fresh: 1, state: 'idle', timer: Math.random() * 2, face: Math.random() < .5 ? -1 : 1, t: Math.random() * 9, act: null, happy: 0 };
+        if (r.fresh) { r.fresh = 0; [r.x, r.y] = spot(r); }
         r.x = Math.min(Math.max(r.x, i * BW + 40), (i + 1) * BW - 40); r.y = Math.min(Math.max(r.y, GT + 30), GB);
         runtime.push(r);
       }
@@ -178,25 +186,33 @@ export function mount(view) {
   }
   placeAll();
   if (focusId) { const r = runtime.find(r => r.c.id === focusId); if (r) cam = r.x - W / 2; focusId = null; }
+  if (focusB >= 0) { cam = focusB * BW + BW / 2 - W / 2; focusB = -1; }
   cam = Math.max(0, Math.min(cam, BW * 5 - W));
 
   const hour = () => new Date().getHours();
   const night = () => { const hr = hour(); return hr >= 21 || hr < 6; };
-  const speed = r => ({ walk: 34, hop: 46, crawl: 11, dash: 120, float: 26 }[r.c.move] || 30) * (r.c.traits?.includes('活潑') ? 1.35 : r.c.traits?.includes('慢條斯理') ? .7 : 1);
+  const speed = r => ({ walk: 34, hop: 46, crawl: 11, dash: 120, float: 26, swim: 30 }[r.c.move] || 30) * (r.boostT > 0 ? 3 : 1) * (r.c.traits?.includes('活潑') ? 1.35 : r.c.traits?.includes('慢條斯理') ? .7 : 1);
 
+  function isSwim(r) { return r.c.move === 'swim' && r.c.habitat === 'pond'; }
+  function spot(r) {
+    const i = biomeIdx(r.c);
+    if (isSwim(r)) { const a = Math.random() * 6.28, q = Math.sqrt(Math.random()); return [i * BW + BW * .5 + Math.cos(a) * BW * .22 * q, GT + (H - GT) * .52 + Math.sin(a) * (H - GT) * .17 * q]; }
+    return [i * BW + 40 + Math.random() * (BW - 80), GT + 30 + Math.random() * (GB - GT - 30)];
+  }
   function pickNext(r) {
+    if (r.boostT > 0) { r.state = 'walk'; [r.tx, r.ty] = spot(r); return; }
     const i = biomeIdx(r.c), sleepy = r.c.traits?.includes('愛睡覺');
     if (night() && Math.random() < .8) { r.state = 'sleep'; r.timer = 8 + Math.random() * 10; return; }
     const q = Math.random();
     if (q < (sleepy ? .35 : .5)) {
       r.state = 'walk';
-      r.tx = Math.min(Math.max(r.x + (Math.random() - .5) * BW * .6, i * BW + 40), (i + 1) * BW - 40);
-      r.ty = GT + 30 + Math.random() * (GB - GT - 30);
+      [r.tx, r.ty] = spot(r);
     } else if (q < .72) { const a = pick(BASES[r.c.base]?.acts || BASES.blank.acts); r.state = 'act'; r.act = a; r.timer = 2.2; }
     else { r.state = 'rest'; r.timer = (sleepy ? 4 : 2) + Math.random() * 3; }
   }
   function update(r, dt) {
     r.t += dt; r.happy = Math.max(0, r.happy - dt);
+    for (const k of ['boostT', 'glowT', 'dizzyT']) if (r[k] > 0) r[k] -= dt;
     if (r.state === 'walk' || r.state === 'chase') {
       const dx = r.tx - r.x, dy = r.ty - r.y, dist = Math.hypot(dx, dy);
       let sp = speed(r); if (r.c.move === 'dash') sp *= (r.t % 1.2) < .45 ? 1 : 0;
@@ -207,7 +223,7 @@ export function mount(view) {
       }
       if (Math.abs(dx) > 2) r.face = dx > 0 ? 1 : -1;
       const st = Math.min(dist, sp * dt); r.x += dx / dist * st; r.y += dy / dist * st;
-    } else { r.timer -= dt; if (r.timer <= 0) { r.act = null; if (r.state === 'sleep' && night()) r.timer = 6; else pickNext(r); } }
+    } else { r.timer -= dt; if (r.timer <= 0) { r.act = null; if (r.state === 'sleep' && night() && !r.doze) r.timer = 6; else if (r.state === 'sleep') { r.doze = 0; pickNext(r); } else pickNext(r); } }
   }
   function scaleAt(r) {
     const age = (Date.now() - (r.c.arrivedAt || Date.now())) / 864e5;
@@ -223,11 +239,13 @@ export function mount(view) {
     if (moving) {
       if (r.c.move === 'hop') yo = -Math.abs(Math.sin(T * 6)) * 45;
       else if (r.c.move === 'float') yo = -20 - Math.sin(T * 2) * 14;
+      else if (r.c.move === 'swim') { yo = Math.sin(T * 3) * 4; rot = Math.sin(T * 5) * .06; }
       else { yo = -Math.abs(Math.sin(T * 9)) * (r.c.move === 'crawl' ? 3 : 9); rot = Math.sin(T * 9) * .03; }
       ldx = Math.sin(T * (r.c.move === 'crawl' ? 4 : 12)) * 7; ldy = Math.abs(Math.cos(T * 12)) * -3;
     } else if (r.state === 'act' && r.act) {
-      const p = 1 - r.timer / 2.2, kind = r.act[0];
+      const p = 1 - r.timer / (r.actDur || 2.2), kind = r.act[0];
       if (kind === 'jump') yo = -Math.abs(Math.sin(p * Math.PI * 2)) * 60;
+      if (kind === 'dance') { rot = Math.sin(T * 8) * .14; yo = -Math.abs(Math.sin(T * 8)) * 25; ldx = Math.sin(T * 16) * 10; }
       if (kind === 'wiggle') { rot = Math.sin(T * 14) * .07; ldx = Math.sin(T * 16) * 10; }
       if (kind === 'stretch') { scx = 1 + Math.sin(p * Math.PI) * .12; scy = 1 - Math.sin(p * Math.PI) * .08; }
       if (kind === 'shrink') { scy = 1 - Math.sin(p * Math.PI) * .1; }
@@ -235,8 +253,9 @@ export function mount(view) {
       if (kind === 'spin') { scx = Math.cos(p * Math.PI * 4); }
     } else if (r.state === 'sleep') { scy = .94 + Math.sin(T * 1.5) * .015; scx = 1.03; }
     else { scy = 1 + Math.sin(T * 2.2) * .012; if (r.c.move === 'float') yo = -20 - Math.sin(T * 2) * 14; }
+    if (r.dizzyT > 0) rot += Math.sin(T * 6) * .2;
     // 影子
-    x.fillStyle = 'rgba(74,59,50,.13)'; x.beginPath(); x.ellipse(sx, sy, s.w * k * .38, 6 + s.w * k * .04, 0, 0, 7); x.fill();
+    x.fillStyle = isSwim(r) ? 'rgba(255,255,255,.35)' : 'rgba(74,59,50,.13)'; x.beginPath(); x.ellipse(sx, sy, s.w * k * .38, 6 + s.w * k * .04, 0, 0, 7); x.fill();
     x.save(); x.translate(sx, sy + yo * k); x.rotate(rot); x.scale(r.face * k * scx, k * scy); x.translate(-s.ax, -s.ay);
     drawCreature(x, r.c, s, ldx, ldy);
     x.restore();
@@ -245,7 +264,23 @@ export function mount(view) {
     x.font = '18px Iansui, sans-serif'; x.textAlign = 'center';
     if (r.state === 'sleep') { x.fillStyle = '#7f8fb8'; x.fillText('z', sx + 18 + Math.sin(T) * 3, topY - 2 - (T * 8 % 14)); x.fillText('Z', sx + 28, topY - 16 - (T * 6 % 10)); }
     else if (r.state === 'act' && r.act) { bubble(sx, topY - 8, r.act[1]); }
+    x.font = '22px sans-serif'; x.fillStyle = '#000';
+    if (r.dizzyT > 0) x.fillText('💫', sx + Math.cos(T * 4) * 18, topY + 4);
+    if (r.boostT > 0) x.fillText('👒', sx, topY + 6);
+    if (r.fx === 'dance' && r.state === 'act' && Math.random() < dtNow * 2) burst(r, pick(['♪', '🎵']), 1);
     if (daily(r.c).gift && r.state !== 'sleep') { const gy = topY - 26 + Math.sin(T * 3) * 3; x.font = '24px sans-serif'; x.fillStyle = '#000'; x.fillText('🎁', sx, gy); r.gift = [sx - 16, gy - 24, sx + 16, gy + 4]; } else r.gift = null;
+  }
+  const BUSH_X = [.22, .52, .8], bushPos = j => [2 * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
+  let bushHit = [];
+  function drawBushes(T) {
+    bushHit = [];
+    for (let j = 0; j < BUSHES; j++) {
+      const [bx, by] = bushPos(j), sx = bx - cam; if (sx < -80 || sx > W + 80) continue;
+      const on = ready(j), sh = on ? Math.sin(T * 18 + j) * 3 * (Math.sin(T * 2 + j * 2) > .2 ? 1 : 0) : 0, rnd = rng(j + 5);
+      blob(x, sx - 26 + sh, by - 22, 30, 24, '#5f9e5c', rnd); blob(x, sx + 24 - sh, by - 20, 28, 22, '#6fae6a', rnd); blob(x, sx + sh, by - 36, 32, 26, '#7fbf78', rnd);
+      if (on) { x.font = '20px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#000'; x.fillText('❗', sx, by - 70 + Math.sin(T * 4) * 3); }
+      bushHit.push([j, sx - 55, by - 70, sx + 55, by]);
+    }
   }
   function bubble(bx, by, text) {
     x.font = '15px Iansui, sans-serif'; const w = x.measureText(text).width + 16;
@@ -255,16 +290,18 @@ export function mount(view) {
   }
   function burst(r, e, n = 4) { for (let i = 0; i < n; i++) parts.push({ x: r.x + (Math.random() - .5) * 40, y: (r.box?.[1] ?? r.y - 60) + 10, vy: -30 - Math.random() * 30, vx: (Math.random() - .5) * 30, life: 1.4, e }); }
 
-  let last = performance.now();
+  let last = performance.now(), dtNow = 0;
   function frame(t) {
     if (!alive) return;
-    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    const dt = dtNow = Math.min(.05, (t - last) / 1000); last = t;
     if (flyT !== null) { cam += (flyT - cam) * Math.min(1, dt * 6); if (Math.abs(flyT - cam) < 1) flyT = null; }
     else if (!drag && Math.abs(vel) > 5) { cam -= vel * dt; vel *= Math.pow(.04, dt); }
     cam = Math.max(0, Math.min(cam, BW * 5 - W)); lastCam = cam;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const i0 = Math.floor(cam / BW), i1 = Math.min(4, Math.floor((cam + W) / BW));
-    for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW, H); }
+    x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
+    for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
+    drawBushes(t / 1000);
     for (const r of runtime) update(r, dt);
     x.fillStyle = '#000'; for (const ty of toys) { x.font = '26px sans-serif'; x.textAlign = 'center'; x.fillText(ty.e, ty.x - cam, ty.y); }
     for (const r of [...runtime].sort((a, b) => a.y - b.y)) drawR(r);
@@ -273,7 +310,8 @@ export function mount(view) {
     x.globalAlpha = 1;
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
-    const ci = Math.min(4, Math.floor((cam + W / 2) / BW)); chips.forEach((c, i) => c.classList.toggle('on', i === ci)); here.textContent = BIOMES[ci].name;
+    for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
+    const ci = Math.min(4, Math.floor((cam + W / 2) / BW)); chips.forEach((c, i) => c.classList.toggle('on', i === ci)); here.textContent = BIOMES[ci].name; chips[2].classList.toggle('alert', readyCount() > 0);
     stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }
@@ -289,6 +327,8 @@ export function mount(view) {
     cv.setPointerCapture(e.pointerId); flyT = null; vel = 0;
     const g = hitGift(px, py);
     if (g) { claimGift(g); return; }
+    const bh = bushHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
+    if (bh && !hitR(px, py)) { openHunt(bh[0]); return; }
     const r = hitR(px, py);
     drag = { r, x0: e.clientX, lx: e.clientX, ly: e.clientY, t0: e.timeStamp, dist: 0, petAcc: 0, lt: e.timeStamp };
   });
@@ -311,41 +351,83 @@ export function mount(view) {
 
   function claimGift(r) {
     const n = 1 + levelOf(r.c.affection); daily(r.c).gift = false;
-    S.meta.stars += n; const g = pick(GIFTS);
+    S.meta.stars += n; const g = pick(GIFTS), m = pick(Object.keys(MATS)); give(m, 1);
     diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, '⭐', 3); blip(990, .18, 'triangle');
-    toast(`${r.c.name} 送你${g}（+${n}★）`);
+    toast(`${r.c.name} 送你${g}（+${n}★，${MATS[m][1]} ×1）`);
   }
   function mood(r) {
     if (r.state === 'sleep') return '睡得好香 💤';
     if (r.happy > 0) return '好開心 ♪';
     if (missYou) return '有點想你';
+    if (curFull(r.c) < 25) return '肚子有點餓';
     return ['心情不錯', '好奇地張望', '悠悠哉哉', '在發呆'][Math.floor(r.t / 7) % 4];
   }
+  const FX = {
+    sparkle: ['jump', '✨ 甜甜的！', 2.2, '✨'], yum: ['wiggle', '好好吃！', 2.2, '💛'], full: ['stretch', '飽飽了～', 2.2, '😋'],
+    pond: ['jump', '好吃！', 2.2, '💚'], dance: ['dance', '♪～', 5, '🎵'], think: ['stand', '💭 想起很久以前的故事…', 5, '💭'],
+    obsess: ['wiggle', '😍 亮晶晶…', 5, '🪙'], glow: ['stand', '🔦 照亮你！', 2.5, '✨'], dig: ['jump', '叩叩叩！', 2.2, '🪨'],
+    proud: ['spin', '🎓 考上了！', 3, '🎆'], cry: ['shrink', '嗚嗚好感動', 4, '💧'], dizzy: ['wiggle', '頭暈暈…', 4, '💫'],
+  };
+  function react(r, fx, fav) {
+    r.fx = fx; r.happy = 4;
+    if (fx === 'doze') { r.state = 'sleep'; r.timer = 9; r.doze = 1; toast(`${r.c.name} 聽著聽著就打起瞌睡了`); blip(300, .3); return; }
+    if (fx === 'explore') { r.boostT = 10; r.state = 'walk'; [r.tx, r.ty] = spot(r); toast(`${r.c.name} 戴上草帽，出發冒險！`); blip(1100); return; }
+    const [kind, msg, dur, em] = FX[fx] || FX.yum;
+    r.state = 'act'; r.act = [kind, fav ? '💖 最愛這個！' : fx === 'pond' && r.c.habitat !== 'pond' ? '嗯…還可以' : msg]; r.timer = r.actDur = dur;
+    burst(r, fav ? '💖' : em, fx === 'proud' ? 8 : 4); blip(fav ? 1040 : 820);
+    if (fx === 'glow') r.glowT = 15;
+    if (fx === 'dizzy') r.dizzyT = 8;
+    if (fx === 'proud') burst(r, '🎉', 4);
+    if (fx === 'dig') { const dl = daily(r.c); if (!dl.dug) { dl.dug = 1; const m = pick(['pebble', 'clay', 'pebble']); give(m); toast(`${r.c.name} 挖到了${MATS[m][1]}！`); } else toast('今天已經挖過囉'); }
+  }
   function openCard(r) {
-    const c = r.c, b = BASES[c.base] || BASES.blank, lv = levelOf(c.affection);
-    const snackRow = h('div', { class: 'row wrap hidden' }, ...[b.fav, ...Object.keys(SNACKS).filter(k => k !== b.fav).slice(0, 2)].map(k =>
-      h('button', { class: 'btn', onclick: () => feed(k) }, `${SNACKS[k][0]} ${SNACKS[k][1]}`)));
+    const c = r.c, b = BASES[c.base] || BASES.blank, lv = levelOf(c.affection), fl = curFull(c);
     const s = sheet(h('div', { class: 'card-c' },
       h('div', { class: 'row' }, thumb(c, 88), h('div', {},
         h('h3', {}, c.name), h('div', { class: 'muted' }, `${b.name}・${mood(r)}`),
-        h('div', { class: 'hearts' }, '♥'.repeat(lv) + '♡'.repeat(5 - lv)), h('div', { class: 'muted small' }, c.traits.join('・')))),
+        h('div', { class: 'hearts' }, '♥'.repeat(lv) + '♡'.repeat(5 - lv)),
+        h('div', { class: 'small' }, '肚子 ', h('span', { class: 'bar' }, h('i', { style: `width:${fl}%` }))))),
       h('div', { class: 'grid4' },
-        h('button', { class: 'btn', onclick: () => snackRow.classList.toggle('hidden') }, '🍪 點心'),
+        h('button', { class: 'btn', onclick: () => giveMenu() }, '🍪 給牠'),
         h('button', { class: 'btn', onclick: play }, '⚽ 玩耍'),
+        h('button', { class: 'btn', onclick: letter }, '💌 寫卡片'),
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, '👗 換裝'),
         h('button', { class: 'btn', onclick: () => go('codex', c.id) }, '📖 圖鑑'),
         h('button', { class: 'btn', onclick: () => editCreature(c, ['farm']) }, '✏️ 修改'),
         h('button', { class: 'btn', onclick: move }, '🏡 搬家'),
         h('button', { class: 'btn', onclick: pocket }, '👝 收起來')),
-      snackRow,
       h('p', { class: 'muted small' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
+    function giveMenu() {
+      const ids = [...Object.keys(FOODS).filter(k => count(k)), ...S.meta.custom.map(x => x.id)];
+      ids.sort((p, q) => (q === b.fav) - (p === b.fav));
+      s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`),
+        ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); feed(k); } },
+          iconEl(k, 40), h('span', {}, food(k).n), h('span', { class: 'muted small' }, FOODS[k] && !FOODS[k].keep ? `×${count(k)}` : '∞'))))
+          : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
+    }
     function feed(k) {
-      s.close(); const fav = k === b.fav;
-      r.state = 'act'; r.act = ['wiggle', SNACKS[k][0] + ' 嚼嚼']; r.timer = 2; r.happy = 4;
-      burst(r, fav ? '💖' : '💛', fav ? 5 : 3); blip(fav ? 1040 : 820);
-      const g = addAff(c, fav ? 3 : 2);
-      if (fav && !c.diary.some(e => e.text.includes('最愛'))) { diary(c, `吃到最愛的${SNACKS[k][1]}，開心得轉圈圈`); saveC(c); }
-      if (!g) toast(`${c.name} 今天吃得飽飽的，明天再來吧`);
+      const f = food(k), fav = k === b.fav, now = curFull(c);
+      if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
+      if (FOODS[k] && !f.keep) take(k);
+      if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);
+      react(r, f.fx, fav);
+      let aff = f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += c.habitat === 'pond' ? 3 : 0;
+      const g = addAff(c, aff);
+      if (fav && !c.diary.some(e => e.text.includes('最愛'))) diary(c, `吃到最愛的${f.n}，開心得轉圈圈`);
+      else if (!FOODS[k] || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
+      saveC(c);
+      if (g === 0 && aff > 0) toast(`${c.name} 今天已經很滿足了，親密度明天再加`);
+    }
+    function letter() {
+      const ta = h('textarea', { class: 'input letter', maxlength: 300, placeholder: `想對 ${c.name} 說什麼呢？` });
+      s.box.lastChild.replaceChildren(h('h3', {}, `💌 寫給 ${c.name}`), ta, h('button', { class: 'btn primary wide', onclick: () => {
+        const t = ta.value.trim(); if (!t) return ta.focus();
+        c.letters ||= []; c.letters.unshift({ t: Date.now(), text: t });
+        const dl = daily(c); if (!dl.letter) { dl.letter = 1; addAff(c, 3); }
+        diary(c, '收到了你寫的卡片，偷偷收進小窩'); saveC(c); award('letter'); s.close();
+        r.state = 'act'; r.act = ['jump', '💌 謝謝你！']; r.timer = r.actDur = 2.4; burst(r, '💌', 3); blip(880);
+      } }, '寄出'));
+      ta.focus();
     }
     function play() {
       s.close(); const i = biomeIdx(c), e = pick(TOYS);
@@ -374,7 +456,7 @@ export function mount(view) {
     toast('拍好了，收進圖鑑的相簿');
   }
 
-  if (!visible().length) {
+  if (!visible().length && S.meta.tut) {
     const s = sheet(h('div', {}, h('h3', {}, '歡迎來到小農場'), h('p', {}, '這裡還空空的。先去畫一位新朋友，牠會住進適合牠的地方。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('draw'); } }, '✏️ 去畫畫')));
   }

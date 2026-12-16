@@ -1,0 +1,66 @@
+import { S, saveMeta, uid, award } from './store.js';
+import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
+import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food } from './items.js';
+import { readyCount, fmtLeft } from './hunt.js';
+
+let tab = 'items';
+export function mount(view) {
+  const page = h('div', { class: 'page' }); view.append(page);
+  let tm;
+  function render() {
+    const rc = readyCount();
+    const hunt = h('div', { class: 'card row hunt-card' }, h('b', { class: 'big' }, '🏹'),
+      h('div', { class: 'grow' }, rc ? `林間小徑有 ${rc} 個草叢在沙沙作響` : '草叢都靜悄悄的', h('div', { class: 'muted small' }, `下次刷新 ${fmtLeft()}`)),
+      h('button', { class: 'btn', onclick: async () => { const f = await import('./farm.js'); f.focusBiome(2); go('farm'); } }, '去看看'));
+    const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['custom', '自創']].map(([k, n]) =>
+      h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
+    page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, custom })[tab]());
+  }
+  const cell = (id, n, on) => h('button', { class: 'acc', onclick: on }, iconEl(id, 40), h('span', {}, nameOf(id)), n != null ? h('span', { class: 'muted small' }, `×${n}`) : null);
+  function items() {
+    const ids = Object.keys(FOODS).filter(k => count(k));
+    if (!ids.length && !S.meta.custom.length) return h('p', { class: 'muted center' }, '背包空空的，去草叢打獵吧！');
+    return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物 →「給牠」就能使用。帶 ∞ 的用了不會消失。'),
+      h('div', { class: 'tray' }, ...ids.map(k => cell(k, FOODS[k].keep ? '∞' : count(k), () => info(k))), ...S.meta.custom.map(c => cell(c.id, '∞', () => info(c.id)))));
+  }
+  function info(id) {
+    const f = food(id);
+    sheet(h('div', { class: 'center' }, iconEl(id, 64), h('h3', {}, f.n), h('p', {}, f.d || '自己發明的東西。'), h('p', { class: 'muted small' }, `反應：${FX_LABEL[f.fx]}`)));
+  }
+  function mats() {
+    return h('div', {}, h('p', { class: 'muted small' }, '打獵和動物送的小禮物都會得到材料。'),
+      h('div', { class: 'tray' }, ...Object.keys(MATS).map(k => cell(k, count(k)))));
+  }
+  function craft() {
+    return h('div', { class: 'list' }, ...RECIPES.map(r => {
+      if (!known(r)) return h('div', { class: 'card row dim' }, h('b', { class: 'big' }, '📜'), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, '需要圖紙，打獵時有機會找到')));
+      const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
+      return h('div', { class: 'card row' }, WEARS.includes(r.out) ? h('b', { class: 'big' }, '👒') : iconEl(r.out, 40),
+        h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : '')),
+          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: count(k) >= v ? '' : 'lack' }, `${MATS[k][0]}${MATS[k][1]} ${count(k)}/${v}　`)))),
+        h('button', { class: 'btn small primary', disabled: !canCraft(r) || own, onclick: () => {
+          for (const [k, v] of Object.entries(r.need)) take(k, v);
+          give(r.out, r.n || 1); award('craft'); blip(990, .15, 'triangle');
+          toast(WEARS.includes(r.out) ? `做好了${nameOf(r.out)}！到衣櫃幫動物戴上吧` : `做好了${nameOf(r.out)}！`); render();
+        } }, own ? '已擁有' : '合成'));
+    }));
+  }
+  function custom() {
+    let icon = CUSTOM_ICONS[0], fx = 'yum';
+    const name = h('input', { class: 'input', maxlength: 10, placeholder: '取個名字，例如：珍珠奶茶' });
+    const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => { icon = e; icons.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); } }, e)));
+    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'full'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
+    return h('div', {},
+      h('p', { class: 'muted small' }, '發明你自己的「飼料」，想得到的都可以，用了不會消失。'),
+      h('div', { class: 'card' }, h('div', { class: 'row' }, name), icons, h('label', { class: 'row' }, '動物的反應', fxs),
+        h('button', { class: 'btn primary wide', onclick: () => {
+          const n = name.value.trim(); if (!n) return name.focus();
+          S.meta.custom.push({ id: 'cu_' + uid(), n, i: icon, fx, aff: 2, full: ['yum', 'sparkle'].includes(fx) ? 20 : 0 }); saveMeta(); toast(`發明了「${n}」`); render();
+        } }, '發明！')),
+      h('div', { class: 'list' }, ...S.meta.custom.map(c => h('div', { class: 'card row' }, iconEl(c.id, 36), h('div', { class: 'grow' }, c.n, h('div', { class: 'muted small' }, FX_LABEL[c.fx])),
+        h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); render(); }) }, '🗑')))));
+  }
+  render();
+  tm = setInterval(() => { const m = page.querySelector('.hunt-card .muted'); if (m) m.textContent = `下次刷新 ${fmtLeft()}`; }, 1000);
+  return { unmount() { clearInterval(tm); } };
+}
