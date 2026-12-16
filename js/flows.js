@@ -1,0 +1,67 @@
+import { S, uid, saveC, saveD, diary, checkBadges, deleteCreature, deleteDrawing, award } from './store.js';
+import { h, go, sheet, toast } from './ui.js';
+import { BASES, BIOMES, MOVES, TRAITS, NAMES, pick } from './bases.js';
+import { thumb } from './acc.js';
+
+export async function newCreature(base) {
+  const b = BASES[base];
+  const d = { id: uid(), kind: 'creature', base, ops: [], history: [], rev: 1 };
+  const t1 = pick(TRAITS); let t2 = pick(TRAITS); while (t2 === t1) t2 = pick(TRAITS);
+  const c = { id: uid(), drawingId: d.id, base, isDraft: true, name: '', habitat: b.habitat, move: b.move, traits: [t1, t2],
+    affection: 0, createdAt: Date.now(), arrivedAt: 0, outfits: [[], [], []], outfit: 0, diary: [], daily: null, hidden: false };
+  S.drawings.set(d.id, d); S.creatures.push(c);
+  await saveD(d); await saveC(c);
+  editCreature(c);
+}
+
+export function editCreature(c, backTo) {
+  const back = () => backTo ? go(...backTo) : go(c.isDraft ? 'draw' : 'codex', c.isDraft ? undefined : c.id);
+  go('editor', {
+    drawingId: c.drawingId,
+    title: c.isDraft ? `畫一隻${BASES[c.base].name}` : `修改 ${c.name}`,
+    back,
+    done: () => c.isDraft ? nameSheet(c) : back(),
+    del: async () => { await deleteCreature(c); toast('已刪除'); go(c.isDraft ? 'draw' : 'codex'); },
+  });
+}
+
+export function nameSheet(c) {
+  go('draw');
+  const name = h('input', { class: 'input', maxlength: 12, placeholder: '幫牠取個名字', value: c.name || '' });
+  const isBlank = c.base === 'blank';
+  const hab = h('select', { class: 'input' }, ...BIOMES.map(b => h('option', { value: b.id, selected: b.id === c.habitat }, b.name)));
+  const mv = h('select', { class: 'input' }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
+  const s = sheet(h('div', { class: 'namebox' },
+    thumb(c, 140),
+    h('h3', {}, '新朋友誕生了！'),
+    h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); } }, '🎲')),
+    h('label', {}, '住在', hab),
+    isBlank ? h('label', {}, '移動方式', mv) : null,
+    h('p', { class: 'muted' }, `個性：${c.traits.join('、')}`),
+    h('button', { class: 'btn primary wide', onclick: async () => {
+      c.name = name.value.trim() || pick(NAMES);
+      c.habitat = hab.value; if (isBlank) c.move = mv.value;
+      c.isDraft = false; c.arrivedAt = Date.now();
+      diary(c, `來到了${BIOMES.find(b => b.id === c.habitat).name}`);
+      await saveC(c); s.close(); checkBadges();
+      const farm = await import('./farm.js'); farm.focus(c.id); go('farm');
+    } }, '放進農場')));
+  name.focus();
+}
+
+export async function newAcc(cid) {
+  const d = { id: uid(), kind: 'acc', base: 'blank', ops: [], history: [], rev: 1, createdAt: Date.now() };
+  S.drawings.set(d.id, d); await saveD(d);
+  editAcc(d.id, cid, true);
+}
+export function editAcc(id, cid, fresh) {
+  go('editor', {
+    drawingId: id, title: fresh ? '畫一個飾品' : '修改飾品',
+    back: () => go('wardrobe', cid),
+    done: () => { award('acc'); go('wardrobe', cid); },
+    del: async () => {
+      for (const c of S.creatures) { let ch = false; for (const o of c.outfits) for (let i = o.length - 1; i >= 0; i--) if (o[i].a === 'd:' + id) { o.splice(i, 1); ch = true; } if (ch) saveC(c); }
+      await deleteDrawing(id); go('wardrobe', cid);
+    },
+  });
+}

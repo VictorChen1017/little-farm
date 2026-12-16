@@ -1,0 +1,50 @@
+import { S } from './store.js';
+import { spriteOf, drawSprite, INK } from './render.js';
+// 內建飾品：在約 100×100 的區域內、以 (0,0) 為中心繪製
+const ln = (x, w = 5) => { x.lineWidth = w; x.strokeStyle = INK; x.lineJoin = x.lineCap = 'round'; };
+const shape = (x, col, f) => { x.beginPath(); f(); x.fillStyle = col; x.fill(); ln(x); x.stroke(); };
+const ell = (x, cx, cy, rx, ry, r = 0) => x.ellipse(cx, cy, rx, ry, r, 0, 7);
+const poly = (x, pts) => { x.moveTo(...pts[0]); for (const p of pts.slice(1)) x.lineTo(...p); x.closePath(); };
+function star(x, r, col) { shape(x, col, () => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; p.push([Math.cos(a) * rr, Math.sin(a) * rr]); } poly(x, p); }); }
+
+export const ACC = {
+  bow: { name: '蝴蝶結', price: 0, draw(x) { shape(x, '#f4a7b9', () => poly(x, [[0, 0], [-45, -28], [-45, 28]])); shape(x, '#f4a7b9', () => poly(x, [[0, 0], [45, -28], [45, 28]])); shape(x, '#e57f98', () => ell(x, 0, 0, 12, 14)); } },
+  flower: { name: '小花', price: 0, draw(x) { for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; shape(x, '#fff3f6', () => ell(x, Math.cos(a) * 24, Math.sin(a) * 24, 18, 18)); } shape(x, '#f3d36b', () => ell(x, 0, 0, 14, 14)); } },
+  partyhat: { name: '派對帽', price: 0, draw(x) { shape(x, '#9bb7e8', () => poly(x, [[0, -55], [-35, 40], [35, 40]])); ln(x, 4); x.strokeStyle = '#f4a7b9'; x.beginPath(); x.moveTo(-14, -12); x.lineTo(20, 0); x.moveTo(-24, 16); x.lineTo(28, 22); x.stroke(); shape(x, '#f3d36b', () => ell(x, 0, -58, 11, 11)); } },
+  cake: { name: '小蛋糕', price: 0, draw(x) { shape(x, '#f6d6a8', () => x.rect(-38, -5, 76, 42)); shape(x, '#fff', () => { x.moveTo(-40, -5); for (let i = 0; i <= 8; i++) x.quadraticCurveTo(-40 + i * 10 - 5, i % 2 ? 12 : -14, -40 + i * 10, -5); x.lineTo(40, -14); x.lineTo(-40, -14); x.closePath(); }); shape(x, '#e8956b', () => x.rect(-4, -40, 8, 26)); shape(x, '#f3d36b', () => ell(x, 0, -48, 6, 9)); shape(x, '#d96c6c', () => ell(x, 0, -20, 7, 7)); } },
+  strawhat: { name: '草帽', price: 8, draw(x) { shape(x, '#f0d58c', () => ell(x, 0, 18, 58, 16)); shape(x, '#f0d58c', () => { x.moveTo(-32, 16); x.bezierCurveTo(-32, -40, 32, -40, 32, 16); x.closePath(); }); shape(x, '#d96c6c', () => x.rect(-31, 2, 62, 10)); } },
+  scarf: { name: '圍巾', price: 8, draw(x) { shape(x, '#d96c6c', () => { x.moveTo(-55, -12); x.quadraticCurveTo(0, 12, 55, -12); x.lineTo(55, 6); x.quadraticCurveTo(0, 32, -55, 6); x.closePath(); }); shape(x, '#d96c6c', () => poly(x, [[18, 10], [40, 10], [36, 58], [16, 54]])); ln(x, 4); x.strokeStyle = '#fff3e6'; x.beginPath(); x.moveTo(20, 30); x.lineTo(37, 32); x.stroke(); } },
+  glasses: { name: '圓眼鏡', price: 6, draw(x) { ln(x, 6); x.beginPath(); ell(x, -24, 0, 19, 19); x.moveTo(24 + 19, 0); ell(x, 24, 0, 19, 19); x.moveTo(-5, -2); x.quadraticCurveTo(0, -8, 5, -2); x.stroke(); x.fillStyle = 'rgba(255,255,255,.35)'; x.fill(); } },
+  leaf: { name: '葉子帽', price: 5, draw(x) { shape(x, '#9ed39b', () => { x.moveTo(-45, 10); x.quadraticCurveTo(0, -50, 45, -10); x.quadraticCurveTo(0, 40, -45, 10); }); ln(x, 3); x.beginPath(); x.moveTo(-40, 8); x.quadraticCurveTo(0, -6, 40, -8); x.stroke(); } },
+  balloon: { name: '氣球', price: 10, draw(x) { ln(x, 3); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(14, 30, -14, 60, 0, 95); x.stroke(); shape(x, '#f2b880', () => ell(x, 0, -40, 30, 38)); } },
+  crown: { name: '皇冠', price: 15, draw(x) { shape(x, '#f3d36b', () => poly(x, [[-40, 25], [-44, -25], [-20, 0], [0, -35], [20, 0], [44, -25], [40, 25]])); shape(x, '#d96c6c', () => ell(x, 0, 10, 7, 7)); shape(x, '#9bb7e8', () => ell(x, -24, 12, 5, 5)); shape(x, '#9bb7e8', () => ell(x, 24, 12, 5, 5)); } },
+  backpack: { name: '小背包', price: 10, draw(x) { shape(x, '#c9a27e', () => x.roundRect(-35, -35, 70, 75, 18)); shape(x, '#e8956b', () => x.roundRect(-35, -35, 70, 32, [18, 18, 6, 6])); shape(x, '#f3d36b', () => ell(x, 0, -2, 6, 6)); } },
+  star: { name: '星星髮夾', price: 5, draw(x) { star(x, 32, '#f3e27a'); } },
+  ribbon: { name: '格紋領結', price: 6, draw(x) { shape(x, '#9bb7e8', () => poly(x, [[0, 0], [-38, -20], [-38, 20]])); shape(x, '#9bb7e8', () => poly(x, [[0, 0], [38, -20], [38, 20]])); shape(x, '#7f9fd6', () => ell(x, 0, 0, 9, 11)); } },
+  heartpin: { name: '愛心貼紙', price: 4, draw(x) { shape(x, '#f4a7b9', () => { x.moveTo(0, 30); x.bezierCurveTo(-50, -5, -25, -45, 0, -18); x.bezierCurveTo(25, -45, 50, -5, 0, 30); }); } },
+};
+export const ACC_ORDER = Object.keys(ACC);
+
+export function drawItem(x, it) {
+  x.save(); x.translate(it.x, it.y); x.rotate(it.r || 0); x.scale(it.s || 1, it.s || 1);
+  if (it.a.startsWith('d:')) {
+    const d = S.drawings.get(it.a.slice(2));
+    if (d) { const s = spriteOf(d), k = 110 / Math.max(s.w, s.h, 1); x.scale(k, k); x.translate(-(s.ox + s.w / 2), -(s.oy + s.h / 2)); drawSprite(x, s); }
+  } else ACC[it.a]?.draw(x);
+  x.restore();
+}
+// 在 512 座標系畫出整隻生物（含裝扮）
+export function drawCreature(x, c, s, ldx = 0, ldy = 0) {
+  drawSprite(x, s, ldx, ldy);
+  for (const it of c.outfits?.[c.outfit || 0] || []) drawItem(x, it);
+}
+// 縮圖
+export function thumb(c, size = 96) {
+  const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = cv.height = size * dpr; cv.style.width = cv.style.height = size + 'px';
+  const d = S.drawings.get(c.drawingId); if (!d) return cv;
+  const s = spriteOf(d), x = cv.getContext('2d'), m = Math.max(s.w, s.h) * 1.15, k = size * dpr / m;
+  x.translate(size * dpr / 2, size * dpr / 2); x.scale(k, k); x.translate(-(s.ox + s.w / 2), -(s.oy + s.h / 2));
+  drawCreature(x, c, s);
+  return cv;
+}

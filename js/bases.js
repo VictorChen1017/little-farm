@@ -1,0 +1,80 @@
+import { INK } from './render.js';
+// 形狀：['e', 圖層, cx, cy, rx, ry, 旋轉] 橢圓；['l', 圖層, [[x,y],...]] 折線
+export const BASES = {
+  cat: {
+    name: '小貓', habitat: 'house', move: 'walk', fav: 'fish',
+    acts: [['stretch', '伸懶腰～'], ['wiggle', '🧶'], ['jump', '喵！']],
+    shapes: [['e', 'body', 245, 330, 115, 70], ['e', 'body', 370, 240, 72, 62],
+      ['l', 'body', [[318, 200], [322, 140], [358, 182]]], ['l', 'body', [[384, 180], [418, 140], [428, 205]]],
+      ['l', 'limb', [[140, 315], [100, 270], [98, 215], [118, 190]]],
+      ['l', 'limb', [[185, 380], [185, 440]]], ['l', 'limb', [[225, 390], [225, 445]]], ['l', 'limb', [[285, 390], [285, 445]]], ['l', 'limb', [[325, 380], [325, 440]]],
+      ['e', 'pat', 395, 232, 5, 8], ['e', 'pat', 350, 232, 5, 8], ['l', 'pat', [[366, 258], [374, 264], [382, 258]]]],
+  },
+  dog: {
+    name: '小狗', habitat: 'meadow', move: 'walk', fav: 'bone',
+    acts: [['wiggle', '搖尾巴'], ['jump', '汪！'], ['spin', '🦋']],
+    shapes: [['e', 'body', 245, 320, 122, 68], ['e', 'body', 372, 235, 70, 62], ['e', 'body', 435, 258, 32, 22],
+      ['e', 'body', 335, 225, 22, 46, 0.35],
+      ['l', 'limb', [[128, 300], [96, 255], [104, 232]]],
+      ['l', 'limb', [[180, 370], [180, 440]]], ['l', 'limb', [[225, 380], [225, 445]]], ['l', 'limb', [[285, 380], [285, 445]]], ['l', 'limb', [[325, 370], [325, 440]]],
+      ['e', 'pat', 392, 225, 6, 8], ['e', 'pat', 462, 252, 8, 7]],
+  },
+  rabbit: {
+    name: '兔子', habitat: 'meadow', move: 'hop', fav: 'carrot',
+    acts: [['stand', '張望'], ['wiggle', '嚼嚼'], ['jump', '蹦！']],
+    shapes: [['e', 'body', 240, 345, 105, 82], ['e', 'body', 352, 255, 62, 55],
+      ['e', 'body', 322, 150, 20, 66, -0.2], ['e', 'body', 368, 148, 20, 66, 0.15],
+      ['e', 'limb', 132, 335, 24, 24], ['e', 'limb', 300, 425, 44, 17], ['e', 'limb', 200, 425, 40, 16],
+      ['e', 'pat', 372, 248, 5, 7], ['e', 'pat', 410, 268, 6, 5]],
+  },
+  turtle: {
+    name: '烏龜', habitat: 'pond', move: 'crawl', fav: 'veg',
+    acts: [['shrink', '縮頭…'], ['stand', '曬太陽'], ['wiggle', '慢慢來']],
+    shapes: [['l', 'body', [[110, 365], [130, 290], [190, 245], [255, 235], [320, 245], [375, 290], [395, 365], [110, 365]]],
+      ['l', 'pat', [[190, 300], [255, 280], [320, 300], [300, 350], [210, 350], [190, 300]]],
+      ['e', 'body', 435, 335, 42, 32],
+      ['e', 'limb', 165, 385, 30, 22], ['e', 'limb', 345, 385, 30, 22], ['l', 'limb', [[112, 350], [80, 368]]],
+      ['e', 'pat', 448, 326, 5, 6]],
+  },
+  gecko: {
+    name: '守宮', habitat: 'desert', move: 'dash', fav: 'bug',
+    acts: [['stand', '舔眼睛'], ['wiggle', '尾巴晃晃'], ['shrink', '趴著']],
+    shapes: [['e', 'body', 250, 335, 105, 38], ['e', 'body', 390, 318, 56, 36],
+      ['l', 'limb', [[148, 338], [95, 352], [62, 380], [72, 410], [100, 405]]],
+      ['l', 'limb', [[200, 360], [178, 400], [160, 405]]], ['l', 'limb', [[300, 360], [325, 400], [345, 405]]],
+      ['l', 'limb', [[205, 310], [180, 275], [162, 270]]], ['l', 'limb', [[300, 310], [325, 275], [345, 270]]],
+      ['e', 'pat', 405, 305, 8, 9], ['e', 'pat', 230, 330, 9, 7], ['e', 'pat', 285, 340, 8, 6]],
+  },
+  blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
+};
+export const BASE_ORDER = ['cat', 'dog', 'rabbit', 'turtle', 'gecko', 'blank'];
+
+export const BIOMES = [
+  { id: 'house', name: '溫暖小屋', ground: '#ead2b0', hill: '#e3c9a5' },
+  { id: 'meadow', name: '花草原', ground: '#bfe0a2', hill: '#a9d58c' },
+  { id: 'forest', name: '林間小徑', ground: '#9fc98f', hill: '#7fb27a' },
+  { id: 'pond', name: '荷花池塘', ground: '#b9dfb8', hill: '#9ccfa6' },
+  { id: 'desert', name: '暖沙石園', ground: '#f0dca8', hill: '#e8c98c' },
+];
+export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄' };
+export const SNACKS = { fish: ['🐟', '小魚乾'], bone: ['🦴', '骨頭餅乾'], carrot: ['🥕', '胡蘿蔔'], veg: ['🥬', '青菜'], bug: ['🦗', '小蟋蟀'], berry: ['🍓', '草莓'] };
+export const TOYS = ['⚽', '🧶', '🍃'];
+export const TRAITS = ['愛撒嬌', '貪吃', '好奇寶寶', '愛睡覺', '活潑', '害羞', '慢條斯理', '黏人'];
+export const NAMES = ['麻糬', '小湯圓', '豆花', '芝麻', '布丁', '奶茶', '可可', '米香', '花生', '咕嚕', '小餅乾', '泡芙', '糖糖', '棉花', '桂圓', '紅豆', '白白', '球球', '小栗子', '蜜柑', '小饅頭', '鬆餅', '阿福', '多多', '飯糰', '綠豆', '豆皮', '雪花', '蛋捲', '小葡萄'];
+export const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function sample(sh) {
+  if (sh[0] === 'l') return sh[2];
+  const [, , cx, cy, rx, ry, rot = 0] = sh, pts = [], c = Math.cos(rot), s = Math.sin(rot);
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40 * Math.PI * 2, x = Math.cos(t) * rx, y = Math.sin(t) * ry;
+    pts.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return pts;
+}
+export function guideOps(id) {
+  return (BASES[id]?.shapes || []).map(sh => ({
+    t: 'stroke', l: sh[1], color: INK, width: 7,
+    points: sample(sh).map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10, 0.8]),
+  }));
+}

@@ -1,0 +1,2 @@
+{ "name": "小農場", "short_name": "小農場", "start_url": "./", "display": "standalone", "background_color": "#f6efe2", "theme_color": "#f6efe2",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
