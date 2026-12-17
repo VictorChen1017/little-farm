@@ -4,6 +4,7 @@ import * as db from './db.js';
 import { h, sheet, toast, blip, dlName, saveImage, confirmSheet, fontReady } from './ui.js';
 import { thumb, ACC, drawItem } from './acc.js';
 import { el } from './art.js';
+import { coachOnce } from './coach.js';
 import { BIOMES } from './bases.js';
 import { FILMS, count, take, nameOf, iconEl } from './items.js';
 
@@ -40,7 +41,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
   const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
   const all = visible(); if (!all.length) return toast('農場還沒有動物可以一起拍喔');
   let bgKind = 'here', solid = '#fbe3ea', bIdx = 0, pick = withId ? [withId] : all.slice(0, Math.min(2, all.length)).map(c => c.id), fr = FILMS.find(f => count(f)) || FILMS[0];
-  const grid = h('div', { class: 'tray' }), frames = h('div', { class: 'row wrap' }, h('span', { class: 'small' }, '相框')), bgRow = h('div', { class: 'row wrap' }), body = h('div', {});
+  const grid = h('div', { class: 'tray', 'data-coach': 'b-pick' }), frames = h('div', { class: 'row wrap', 'data-coach': 'b-film' }, h('span', { class: 'small' }, '相框')), bgRow = h('div', { class: 'row wrap', 'data-coach': 'b-bg' }), body = h('div', {});
   function renderPick() {
     grid.replaceChildren(...all.map(c => h('button', { class: 'acc' + (pick.includes(c.id) ? ' fav' : ''), onclick: () => {
       if (pick.includes(c.id)) pick = pick.filter(x => x !== c.id); else if (pick.length < 4) pick.push(c.id); else return toast('一次最多 4 隻擠進去');
@@ -54,7 +55,8 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
   renderPick();
   const s = sheet(body);
   body.append(h('h3', {}, '拍貼機'), h('p', { class: 'muted small' }, trial ? `免費試用（還剩 ${2 - (S.meta.boothTrial || 0)} 次），不用相紙，三種外框都可以試試看。` : '選 1 到 4 隻動物，挑一種相紙當外框，再選背景。拍一次用掉一張相紙，相紙在雜貨攤買。'), grid, frames, bgRow,
-    h('button', { class: 'btn primary wide', onclick: shoot }, ...[el('camera', 22), ' 喀嚓！']));
+    h('button', { class: 'btn primary wide', 'data-coach': 'b-shoot', onclick: shoot }, ...[el('camera', 22), ' 喀嚓！']));
+  coachOnce('booth');
   async function shoot() {
     const cs = all.filter(c => pick.includes(c.id)); if (!cs.length) return toast('先選至少一隻動物');
     await fontReady(cs.map(c => c.name).join('、') + (S.meta.owner || '') + '的小屋　0123456789.');
@@ -160,9 +162,10 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
         h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')), colRow),
       drawer('拼貼', h('div', { class: 'row wrap' }, ...STICKERS.map(k => h('button', { class: 'chip', onclick: () => addStamp(k) }, el(k, 24))))),
       myAcc.length ? drawer('飾品', h('div', { class: 'row wrap' }, ...myAcc.map(id => h('button', { class: 'chip', title: ACC[id].name, onclick: () => addAcc(id) }, accImg(id))))) : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => confirmSheet('不拍了嗎？這張不會存起來，也不會用掉相紙。', '不拍了', () => s.close()) }, '取消'), h('button', { class: 'btn primary grow', onclick: () => { sel = -1; paintNow(); finish(cv); } }, '完成')));
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => confirmSheet('不拍了嗎？這張不會存起來，也不會用掉相紙。', '不拍了', () => s.close()) }, '取消'), h('button', { class: 'btn primary grow', 'data-coach': 'b-done', onclick: () => { sel = -1; paintNow(); finish(cv); } }, '完成')));
     draw();
     body.closest('.sheet')?.scrollTo(0, 0);
+    coachOnce('booth2', 500);
   }
   function drawer(name, ...kids) { return h('details', { class: 'drawer' }, h('summary', {}, name), ...kids); }
   function finish(cv) {

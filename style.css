@@ -213,3 +213,28 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 .bstage.done { border-color: var(--ink); background: #fff8dc; }
 .bstage.locked { border-style: dashed; color: var(--muted); }
 .badges small.hint { display: block; font-size: 12px; margin-left: 26px; }
+/* 重點引導（coach.js） */
+.badges li { display: flex; align-items: flex-start; gap: 2px; } .badges li .grow { flex: 1; } .badges li small.hint { margin-left: 4px; }
+.coach-q { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px dashed var(--ink); background: var(--card); color: var(--ink); font-size: 15px; line-height: 1; padding: 0; }
+.coach { position: fixed; inset: 0; z-index: 60; touch-action: none; }
+.coach.nohole { background: rgba(60,45,35,.55); } .coach.nohole .coach-hole, .coach.nohole .coach-arrow, .coach.nohole .coach-finger { display: none; }
+.coach-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(60,45,35,.55); outline: 2.5px dashed #fffaf0; outline-offset: 3px; transition: left .25s, top .25s, width .25s, height .25s; pointer-events: auto; }
+.coach-arrow { position: fixed; pointer-events: none; animation: cbob 1s ease-in-out infinite alternate; transform: rotate(180deg); }
+.coach-arrow.up { transform: none; }
+.coach-arrow svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+@keyframes cbob { to { translate: 0 6px; } }
+.coach-bub { position: fixed; padding: 16px 14px 10px; border-radius: var(--sketch); border: 2px solid var(--ink); box-shadow: 3px 4px 0 rgba(74,59,50,.25); }
+.coach-bub b { font-size: 18px; } .coach-bub p { margin: 6px 0 10px; font-size: 15px; line-height: 1.5; }
+.coach-bub .row { align-items: center; gap: 8px; }
+.coach-bub.pop { animation: cpop .25s ease-out; } @keyframes cpop { from { transform: scale(.9) rotate(-1deg); opacity: 0; } }
+.coach.wait .coach-bub { opacity: 0; }
+.coach-finger { position: fixed; display: none; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.coach-finger[class*=' g-'] { display: block; }
+.coach-finger.g-tap { animation: ftap 1.1s ease-in-out infinite; }
+.coach-finger.g-swipe { animation: fswipe 1.4s ease-in-out infinite alternate; }
+.coach-finger.g-drag { animation: fdrag 1.8s ease-in-out infinite; }
+.coach-finger.g-pull { animation: fpull 1.8s ease-in infinite; }
+@keyframes ftap { 0%, 100% { transform: translate(8px, 8px) scale(1); } 45% { transform: translate(0, 0) scale(.85); } }
+@keyframes fswipe { from { transform: translate(-36px, 4px) rotate(-10deg); } to { transform: translate(36px, -2px) rotate(10deg); } }
+@keyframes fdrag { 0% { transform: translate(-40px, -20px); opacity: 0; } 15% { opacity: 1; } 80% { transform: translate(40px, 20px); opacity: 1; } 100% { transform: translate(40px, 20px); opacity: 0; } }
+@keyframes fpull { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 75% { transform: translate(-30px, 46px); opacity: 1; } 85%, 100% { transform: translate(-30px, 46px); opacity: 0; } }

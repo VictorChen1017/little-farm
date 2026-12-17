@@ -5,9 +5,11 @@ import { fmtLeft } from './hunt.js';
 import { GAMES } from './games.js';
 import { bOpen } from './unlock.js';
 import { el } from './art.js';
+import { coachOnce } from './coach.js';
 import { ACC, ACC_ORDER, SEASONS, drawItem } from './acc.js';
 
 let tab = 'items';
+export const setTab = t => { tab = t; };
 export function mount(view) {
   const page = h('div', { class: 'page' }); view.append(page);
   let tm;
@@ -19,6 +21,7 @@ export function mount(view) {
     const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['shop', '雜貨攤'], ['custom', '自創']].map(([k, n]) =>
       h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
     page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, shop, custom })[tab]());
+    if (tab === 'shop') coachOnce('shop');
   }
   const cell = (id, n, on) => h('button', { class: 'acc', onclick: on }, iconEl(id, 40), h('span', {}, nameOf(id)), n != null ? h('span', { class: 'muted small' }, `×${n}`) : null);
   function items() {
@@ -54,7 +57,7 @@ export function mount(view) {
     const d = todayStr(); if (S.meta.shop?.d !== d) S.meta.shop = { d, n: 0 };
     const left = SHOP_DAILY - S.meta.shop.n, sleft = SELL_DAILY - (S.meta.shop.sold || 0);
     return h('div', {}, h('p', { class: 'muted small' }, `小雜貨攤每天只進一點貨，今天還能買 ${left} 次。　★ ${S.meta.stars}`),
-      h('div', { class: 'list' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+      h('div', { class: 'list', 'data-coach': 'shop-buy' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small primary', disabled: left <= 0 || S.meta.stars < it.p, onclick: () => {
           S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(it.id)}！`); render();

@@ -16,6 +16,7 @@ import * as art from './art.js';
 import { openBooth } from './booth.js';
 import { isNight, weatherOf } from './weather.js';
 import { rollTable } from './loot.js';
+import { farmAPI, coachOnce, coachBusy } from './coach.js';
 
 let focusId = null, lastCam = null;
 export function focus(id) { focusId = id; }
@@ -494,6 +495,7 @@ export function mount(view) {
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
     drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawSpots(t / 1000);
+    autoCoach();
     for (const r of runtime) update(r, dt);
     for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
     for (const r of [...runtime].sort((a, b) => a.y - b.y)) drawR(r);
@@ -610,16 +612,17 @@ export function mount(view) {
         h('h3', {}, c.name), h('div', { class: 'muted' }, `${b.name}・${mood(r)}`),
         h('div', { class: 'hearts' }, '♥'.repeat(lv) + '♡'.repeat(5 - lv)),
         h('div', { class: 'small' }, '肚子 ', h('span', { class: 'bar' }, h('i', { style: `width:${fl}%` }))))),
-      h('div', { class: 'grid4' },
-        h('button', { class: 'btn', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
-        h('button', { class: 'btn', onclick: playMenu }, ...ib('ball', '玩耍')),
+      h('div', { class: 'grid4', 'data-coach': 'pet-grid' },
+        h('button', { class: 'btn', 'data-coach': 'pet-give', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
+        h('button', { class: 'btn', 'data-coach': 'pet-play', onclick: playMenu }, ...ib('ball', '玩耍')),
         h('button', { class: 'btn', onclick: letter }, ...ib('letter', '寫卡片')),
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
         h('button', { class: 'btn', onclick: () => go('codex', c.id) }, ...ib('book', '圖鑑')),
         h('button', { class: 'btn', onclick: () => editCreature(c, ['farm']) }, ...ib('pencil', '修改')),
         h('button', { class: 'btn', onclick: move }, ...ib('house', '搬家')),
         h('button', { class: 'btn', onclick: pocket }, ...ib('pouch', '收起來'))),
-      h('p', { class: 'muted small' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
+      h('p', { class: 'muted small', 'data-coach': 'pet-tip' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
+    coachOnce('pet');
     function giveMenu() {
       const QUIRK = ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
       const cat = k => !FOODS[k] ? 'custom' : QUIRK.includes(FOODS[k].fx) ? 'fun' : 'food';
@@ -701,5 +704,29 @@ export function mount(view) {
     const s = sheet(h('div', {}, h('h3', {}, '歡迎來到小農場'), h('p', {}, '這裡還空空的。先去畫一位新朋友，牠會住進適合牠的地方。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('draw'); } }, ...ib('pencil', '去畫畫'))));
   }
+  // 重點引導：農場畫在 canvas 上，所以把採集點／草叢／碼頭／淘金盤的位置換算成螢幕座標給 coach.js
+  const RI2 = BIOMES.findIndex(b => b.id === 'river'), PI2 = BIOMES.findIndex(b => b.id === 'pond');
+  const HIT = { spot: () => spotHit[0]?.slice(1), bush: () => (bushHit.find(b => ready(b[0])) || bushHit[0])?.slice(1), fish: () => fishHit, gold: () => goldHit };
+  const onScreen = b => b && b[0] + b[2] > 40 && b[0] + b[2] < W * 2 - 40 && bOpenIdx(Math.floor(((b[0] + b[2]) / 2 + cam) / BW));
+  function autoCoach() {
+    const m = S.meta.coach || {}; if (m.spot && m.hunt && m.fish && m.gold) return;
+    if (!S.meta.tut || coachBusy() || drag || flyT !== null || document.querySelector('.sheet-back')) return;
+    if (!m.spot && onScreen(HIT.spot())) return coachOnce('spot');
+    if (!m.hunt && bushHit.some(b => ready(b[0])) && onScreen(HIT.bush())) return coachOnce('hunt');
+    if (!m.fish && fishReady() && onScreen(fishHit)) return coachOnce('fish');
+    if (!m.gold && goldReady() && onScreen(goldHit)) return coachOnce('gold');
+  }
+  const WX = {
+    spot: () => { const rs = SPOTS.filter(sp => bOpenIdx(sp.biome) && spotReady(sp)), sp = rs.find(q => q.biome === curB()) || rs[0]; return sp ? spotPos(sp)[0] : null; },
+    bush: () => bushPos(0)[0], fish: () => PI2 * BW + BW * .5 + BW * .032 + 62,
+    gold: () => { const [cx, hw] = riverBand(BW, .78); return RI2 * BW + cx - hw - 26; },
+  };
+  Object.assign(farmAPI, {
+    rect: k => { const b = HIT[k]?.(); if (!b) return null; const rc = cv.getBoundingClientRect(); return { left: rc.left + b[0], top: rc.top + b[1], right: rc.left + b[2], bottom: rc.top + b[3], width: b[2] - b[0], height: b[3] - b[1], getBoundingClientRect: null }; },
+    reveal: k => { const wx = WX[k]?.(); if (wx != null) flyTo(wx - W / 2); return new Promise(r => setTimeout(r, 650)); },
+    can: k => k === 'spot' || bOpenIdx(k === 'hunt' ? FI : k === 'fish' ? PI2 : RI2),
+    openPet: () => { const r = runtime.find(q => { const sx = q.x - cam; return sx > 0 && sx < W; }) || runtime[0]; if (r) { flyTo(r.x - W / 2); openCard(r); } },
+    booth: () => enterBooth({ cur: curB(), biomeImg: biomeImage }),
+  });
   return { unmount() { alive = false; ro.disconnect(); } };
 }
