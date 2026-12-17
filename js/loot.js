@@ -39,6 +39,9 @@ export const LOOT = {
   gold: { name: '河邊淘金（每一盤）', pools: [{ rolls: 1, entries: [
       { id: 'goldflake', w: 12, n: [1, 2] }, { id: 'pebble', w: 5, n: [1, 2] }, { id: 'clay', w: 3 }, { id: 'nugget', w: 1 },
     ] }] },
+  night: { name: '夜晚的採集點（晚上 7 點到早上 6 點，一半機率多撿到一樣）', pools: [{ rolls: 1, entries: [
+      { id: 'moonberry', w: 4 }, { id: 'glowshroom', w: 3 }, { id: 'firefly', w: 2 },
+    ] }] },
   'spot:acacia': { name: '莽原．金合歡樹下', pools: [
     { rolls: 1, entries: [{ id: 'veg', w: 2 }, { id: 'carrot', w: 1 }, { id: 'berry', w: 1 }, { id: 'bug', w: 1 }] },
     { rolls: 1, entries: [{ id: 'twig', w: 2 }, { id: 'pebble', w: 1 }, { id: 'leaf', w: 1 }] }] },

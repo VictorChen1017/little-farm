@@ -13,6 +13,8 @@ import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
 import { openBooth } from './booth.js';
+import { isNight, weatherOf } from './weather.js';
+import { rollTable } from './loot.js';
 
 let focusId = null, lastCam = null;
 export function focus(id) { focusId = id; }
@@ -420,7 +422,10 @@ export function mount(view) {
     if (!spotReady(sp)) return;
     const [wx, wy] = spotPos(sp), got = rollSpot(sp.id), [{ id }, mm] = got, m = mm?.id, mn = mm?.n; S.meta.picks[sp.id] = netNow(); for (const g of got) give(g.id, g.n);
     pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
-    blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}！`);
+    // 晚上才撿得到的東西
+    let extra = '';
+    if (isNight() && Math.random() < .5) { const [n] = rollTable('night'); give(n.id, n.n); pops.push({ a: food(n.id)?.i || n.id, x: wx - 26, y: wy - 24, l: 1.4 }); extra = `，夜裡還發現了${nameOf(n.id)}`; }
+    blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}${extra}！`);
   }
   function bubble(bx, by, text, icon) {
     x.font = '15px Iansui, sans-serif'; const tw = x.measureText(text).width, iw = icon ? 22 : 0, w = tw + 16 + iw;
@@ -434,6 +439,28 @@ export function mount(view) {
 
   let last = performance.now(), dtNow = 0;
   let lastCi = -1;
+  // ---- 夜空、螢火蟲、雨、雪
+  const STARS = Array.from({ length: 40 }, (_, k) => [((k * 97) % 100) / 100, ((k * 53) % 100) / 100, 1 + (k % 3) * .6]);
+  let drops = [];
+  function drawSkyFx(T, i0, i1, dt) {
+    const hr = hour(), nightNow = hr >= 20 || hr < 6;
+    if (nightNow) {
+      const sg = x.createLinearGradient(0, 0, 0, GT + 30); sg.addColorStop(0, 'rgba(28,36,84,.62)'); sg.addColorStop(1, 'rgba(28,36,84,0)'); x.fillStyle = sg; x.fillRect(0, 0, W, GT + 30);
+      for (let i = i0; i <= i1; i++) { const bx = i * BW - cam;
+        for (const [fx, fy, r] of STARS) { x.globalAlpha = .5 + .5 * Math.sin(T * 2 + fx * 40); x.fillStyle = '#fffbe0'; x.beginPath(); x.arc(bx + fx * BW, 8 + fy * (GT - 20), r, 0, 7); x.fill(); }
+        x.globalAlpha = 1;
+        if (i % 3 === 2) { x.save(); x.beginPath(); x.arc(bx + BW * .78, GT * .3, 16, 0, 7); x.arc(bx + BW * .78 + 8, GT * .3 - 5, 14, 0, 7, true); x.fillStyle = '#fff3c4'; x.fill('evenodd'); x.restore(); }
+        if (!['snow', 'desert'].includes(BIOMES[i].id)) for (let k = 0; k < 7; k++) { const fx = bx + ((k * 131 + T * 9 * (k % 2 ? 1 : -1)) % BW + BW) % BW, fy = GT + (GB - GT) * (.2 + ((k * 37) % 60) / 100) + Math.sin(T * 1.5 + k) * 14;
+          x.globalAlpha = .4 + .6 * Math.abs(Math.sin(T * 2.4 + k)); const g = x.createRadialGradient(fx, fy, 0, fx, fy, 9); g.addColorStop(0, 'rgba(255,250,170,1)'); g.addColorStop(1, 'rgba(255,250,170,0)'); x.fillStyle = g; x.fillRect(fx - 9, fy - 9, 18, 18); }
+        x.globalAlpha = 1; }
+    }
+    for (let i = i0; i <= i1; i++) { const w = weatherOf(BIOMES[i].id); if (w === 'clear') continue;
+      const bx = Math.max(0, i * BW - cam), ex = Math.min(W, (i + 1) * BW - cam), n = w === 'rain' ? 70 : 45;
+      for (let k = 0; k < n; k++) { const sx = bx + ((k * 173.3 + (w === 'snow' ? Math.sin(T + k) * 20 : 0)) % Math.max(1, ex - bx)), sp = w === 'rain' ? 420 : 40, sy = ((k * 89.7 + T * sp) % (H + 20)) - 10;
+        if (w === 'rain') { x.strokeStyle = 'rgba(120,150,190,.55)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx - 3, sy + 12); x.stroke(); }
+        else { x.fillStyle = '#ffffff'; x.strokeStyle = 'rgba(120,145,175,.7)'; x.lineWidth = 1; x.beginPath(); x.arc(sx, sy, 2.2 + (k % 3), 0, 7); x.fill(); x.stroke(); } }
+      x.fillStyle = w === 'rain' ? 'rgba(110,130,160,.10)' : 'rgba(150,170,200,.08)'; x.fillRect(bx, 0, ex - bx, H); }
+  }
   function frame(t) {
     if (!alive) return;
     const dt = dtNow = Math.min(.05, (t - last) / 1000); last = t;
@@ -451,6 +478,7 @@ export function mount(view) {
     parts = parts.filter(p => (p.life -= dt) > 0);
     for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; x.globalAlpha = Math.min(1, p.life); art.draw(x, p.e, p.x - cam, p.y, 22); }
     x.globalAlpha = 1;
+    drawSkyFx(t / 1000, i0, i1, dt);
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
