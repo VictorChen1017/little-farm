@@ -1,7 +1,7 @@
 // 開發者工具（只在測試版 /beta/ 出現）＋ 大版本更新說明卡
 import { S, saveMeta, saveC } from './store.js';
 import { h, sheet, toast, confirmSheet, go } from './ui.js';
-import { FOODS, MATS, RECIPES, give } from './items.js';
+import { FOODS, MATS, RECIPES, FILMS, give } from './items.js';
 import { ACC_ORDER } from './acc.js';
 import { el } from './art.js';
 import * as db from './db.js';
@@ -23,6 +23,7 @@ export function devPanel() {
       act('每種道具＋5', () => { for (const k of Object.keys(FOODS)) give(k, 5); }),
       act('每種材料＋10', () => { for (const k of Object.keys(MATS)) give(k, 10); }),
       act('小星星＋100', () => { S.meta.stars += 100; }),
+      act('拍貼機＋每種相紙 3 張', () => { S.meta.booth = 1; for (const k of FILMS) give(k, 3); }),
       act('全部動物親密度＋30', () => { for (const c of S.creatures) { c.affection = (c.affection || 0) + 30; saveC(c); } })),
     h('h4', {}, '時間相關'),
     h('div', { class: 'row wrap' },

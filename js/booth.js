@@ -6,14 +6,17 @@ import { thumb, ACC, drawItem } from './acc.js';
 import { el } from './art.js';
 import { coachOnce } from './coach.js';
 import { BIOMES } from './bases.js';
-import { FILMS, count, take, nameOf, iconEl } from './items.js';
+import { FILMS, SPECIAL_FILMS, count, take, nameOf, iconEl } from './items.js';
 
 // 相紙款式：決定拍貼照的樣子
 const FRAMES = { // 相紙 = 外框的樣子；裡面的背景另外選
   film_dot: { frame: '#fbe3ea', dot: '#f4a7b9', tape: '#f7c6d6', ink: '#4a3b32', sub: '#8a7a6a' },
   film_tape: { frame: '#fff3d1', tapes: ['#9bb7e8', '#f4a7b9', '#9ed39b', '#f3d36b'], ink: '#4a3b32', sub: '#8a7a6a' },
   film_night: { frame: '#2f3a6b', star: '#fff3c4', tape: '#9bb7e8', ink: '#fffaf0', sub: '#c9d3f0' },
+  film_grid: { frame: '#e4f3e2', holes: '#fffaf0', tape: '#9ed39b', ink: '#4a3b32', sub: '#7a8a6a' }, // 連拍：裡面切成好幾格
+  film_gif: { frame: '#efe4f7', dot: '#c99be0', tape: '#f3d36b', ink: '#4a3b32', sub: '#8a7a9a' },   // 會動：存成 GIF
 };
+const GRIDS = [2, 3, 4]; // 連拍相紙可選幾乘幾格
 export const IN = [30, 30, 540, 590]; // 背景照片的範圍
 const STAMPS = ['heartRed', 'star', 'sparkle', 'note'];
 const SOLIDS = ['#fbe3ea', '#e2eff8', '#fff3d1', '#e4f3e2', '#efe4f7', '#fffaf0'];
@@ -40,7 +43,7 @@ const PHRASES = ['當心教授', '當心咪挺', '陪我寫論文', '研究生�
 export function openBooth({ withId, cur = 0, biomeImg } = {}) {
   const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
   const all = visible(); if (!all.length) return toast('農場還沒有動物可以一起拍喔');
-  let bgKind = 'here', solid = '#fbe3ea', bIdx = 0, pick = withId ? [withId] : all.slice(0, Math.min(2, all.length)).map(c => c.id), fr = FILMS.find(f => count(f)) || FILMS[0];
+  let grid_n = S.meta.boothGrid || 3, bgKind = 'here', solid = '#fbe3ea', bIdx = 0, pick = withId ? [withId] : all.slice(0, Math.min(2, all.length)).map(c => c.id), films = trial ? FILMS.filter(f => !SPECIAL_FILMS[f]) : FILMS, fr = films.find(f => count(f)) || films[0];
   const grid = h('div', { class: 'tray', 'data-coach': 'b-pick' }), frames = h('div', { class: 'row wrap', 'data-coach': 'b-film' }, h('span', { class: 'small' }, '相框')), bgRow = h('div', { class: 'row wrap', 'data-coach': 'b-bg' }), body = h('div', {});
   function renderPick() {
     grid.replaceChildren(...all.map(c => h('button', { class: 'acc' + (pick.includes(c.id) ? ' fav' : ''), onclick: () => {
@@ -50,7 +53,9 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     bgRow.replaceChildren(h('span', { class: 'small' }, '背景'), ...opts.map(([v, n]) => h('button', { class: 'chip' + (bgKind === v ? ' on' : ''), onclick: () => { bgKind = v; renderPick(); } }, n)),
       bgKind === 'solid' ? h('div', { class: 'row wrap' }, ...SOLIDS.map(c => h('button', { class: 'chip swatch' + (c === solid ? ' on' : ''), style: `background:${c}`, onclick: () => { solid = c; renderPick(); } }, ' '))) : null,
       bgKind === 'biome' ? h('div', { class: 'row wrap' }, ...BIOMES.map((b, i) => h('button', { class: 'chip' + (i === bIdx ? ' on' : ''), onclick: () => { bIdx = i; renderPick(); } }, b.name))) : null);
-    frames.replaceChildren(h('span', { class: 'small' }, '相紙（外框）'), ...FILMS.map(f => h('button', { class: 'chip' + (f === fr ? ' on' : ''), onclick: () => { fr = f; renderPick(); } }, iconEl(f, 22), trial ? ` ${nameOf(f).replace('相紙', '')}` : ` ${nameOf(f).replace('相紙', '')} ×${count(f)}`)));
+    frames.replaceChildren(h('span', { class: 'small' }, '相紙（外框）'), ...films.map(f => h('button', { class: 'chip' + (f === fr ? ' on' : ''), onclick: () => { fr = f; renderPick(); } }, iconEl(f, 22), trial ? ` ${nameOf(f).replace('相紙', '')}` : ` ${nameOf(f).replace('相紙', '')} ×${count(f)}`)),
+      fr === 'film_grid' ? h('div', { class: 'row wrap' }, h('span', { class: 'small' }, '格數'), ...GRIDS.map(n => h('button', { class: 'chip' + (n === grid_n ? ' on' : ''), onclick: () => { grid_n = S.meta.boothGrid = n; renderPick(); } }, `${n}×${n}`))) : null,
+      fr === 'film_gif' ? h('span', { class: 'muted small' }, '拍好後動物會在照片裡動起來') : null);
   }
   renderPick();
   const s = sheet(body);
@@ -73,6 +78,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     const [frm, x] = mk(); x.fillStyle = f.frame; x.fillRect(0, 0, W, H);
     if (f.dot) { x.fillStyle = f.dot; x.globalAlpha = .5; for (let yy = 12; yy < H; yy += 26) for (let xx = (yy / 26 % 2) * 13 + 6; xx < W; xx += 26) { x.beginPath(); x.arc(xx, yy, 4.5, 0, 7); x.fill(); } x.globalAlpha = 1; }
     if (f.star) { for (let i = 0; i < 90; i++) { x.globalAlpha = .4 + Math.random() * .6; x.fillStyle = f.star; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 0, 7); x.fill(); } x.globalAlpha = 1; x.save(); x.beginPath(); x.arc(W - 62, H - 70, 26, 0, 7); x.arc(W - 50, H - 80, 23, 0, 7, true); x.fillStyle = f.star; x.fill('evenodd'); x.restore(); }
+    if (f.holes) { x.fillStyle = f.holes; for (let yy = 14; yy < H - 10; yy += 34) for (const xx of [6, W - 18]) { x.beginPath(); x.roundRect(xx, yy, 12, 16, 3); x.fill(); } }
     x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.roundRect(ix, iy, iw, ih, 18); x.fill(); x.restore();
     x.strokeStyle = f.star ? 'rgba(255,250,240,.6)' : '#fffaf0'; x.lineWidth = 5; x.beginPath(); x.roundRect(ix - 2, iy - 2, iw + 4, ih + 4, 20); x.stroke();
     const tp = (tx, ty, r, c, w = 120) => { x.save(); x.translate(tx, ty); x.rotate(r); x.globalAlpha = .88; x.fillStyle = c; x.fillRect(-w / 2, -15, w, 30); x.restore(); };
@@ -83,7 +89,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     x.font = '24px Iansui, sans-serif'; x.fillStyle = f.sub; x.fillText(`${S.meta.owner || ''}的小屋　${ds}`, W / 2, H - 36);
     const n = cs.length, sz = n === 1 ? 380 : n === 2 ? 280 : 240;
     const pos = n === 1 ? [[W / 2, 330]] : n === 2 ? [[190, 330], [410, 330]] : n === 3 ? [[170, 250], [430, 250], [300, 450]] : [[175, 220], [425, 220], [175, 450], [425, 450]];
-    const layers = cs.map((c, i) => ({ img: thumb(c, 200), x: pos[i][0], y: pos[i][1], size: sz, r: (Math.random() - .5) * .16 }));
+    const layers = cs.map((c, i) => ({ img: thumb(c, 200), pet: 1, ph: i * 1.7, x: pos[i][0], y: pos[i][1], size: sz, r: (Math.random() - .5) * .16 }));
     for (let i = 0; i < 4; i++) layers.unshift({ st: STAMPS[i], s: '', x: 70 + Math.random() * (iw - 80), y: 70 + Math.random() * (ih - 120), size: 44, r: 0 });
     blip(1200, .08, 'square');
     decorate(bgc, frm, layers);
@@ -99,13 +105,20 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     let raf = 0; const draw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintNow(); }); };
     function paintNow() {
       placeMenu();
+      scene(x, null, sel);
+    }
+    // 畫整張照片；a = 動畫時間 0~1（null = 靜止），動物上下跳、輕輕晃，貼紙閃一下
+    function scene(x, a, sel = -1, noFrame = false) {
       x.drawImage(base, 0, 0); x.save(); x.beginPath(); x.roundRect(ix, iy, iw, ih, 18); x.clip();
       texts.forEach((t, i) => { x.save(); x.translate(t.x, t.y); x.rotate(t.r);
+        if (a != null && (t.pet || t.st)) { const p = a * Math.PI * 2 + (t.ph ?? i * 1.3);
+          if (t.pet) { const hop = Math.abs(Math.sin(p)), sq = 1 - hop; x.translate(0, t.size / 2 - hop * t.size * .09); x.rotate(Math.sin(p) * .06); x.scale(1 + sq * .05, 1 - sq * .05); x.translate(0, -t.size / 2); }
+          else { x.rotate(Math.sin(p) * .15); const k = 1 + Math.sin(p * 2) * .08; x.scale(k, k); } }
         if (t.img || t.st) { const im = t.img || stampImg(t.st); if (t.glow) { const g = x.createRadialGradient(0, 0, t.size * .1, 0, 0, t.size * .5); g.addColorStop(0, 'rgba(255,248,225,.95)'); g.addColorStop(.75, 'rgba(255,248,225,.8)'); g.addColorStop(1, 'rgba(255,248,225,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, t.size * .5, 0, 7); x.fill(); } x.drawImage(im, -t.size / 2, -t.size / 2, t.size, t.size); if (i === sel) { x.setLineDash([8, 6]); x.strokeStyle = '#e5738f'; x.lineWidth = 3; x.strokeRect(-t.size / 2 - 6, -t.size / 2 - 6, t.size + 12, t.size + 12); x.setLineDash([]); } x.restore(); return; } x.font = `${t.font === 'brush' ? 'bold ' : ''}${t.size}px ${FONT[t.font]}`; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.lineWidth = t.size / 6; const tc = t.c || col; x.strokeStyle = light(tc) ? 'rgba(74,59,50,.85)' : 'rgba(255,250,240,.95)'; x.lineJoin = 'round'; x.strokeText(t.s, 0, 0); x.fillStyle = tc; x.fillText(t.s, 0, 0);
         if (i === sel) { const w = x.measureText(t.s).width; x.setLineDash([8, 6]); x.strokeStyle = '#e5738f'; x.lineWidth = 3; x.strokeRect(-w / 2 - 10, -t.size / 2 - 8, w + 20, t.size + 16); x.setLineDash([]); }
         x.restore(); });
-      x.restore(); x.drawImage(frm, 0, 0);
+      x.restore(); if (!noFrame) x.drawImage(frm, 0, 0);
     }
     const simg = {}; const stampImg = k => simg[k] ||= el(k, 64);
     function accImg(id) { const c = document.createElement('canvas'); c.width = c.height = 160; const cx = c.getContext('2d'); cx.translate(80, 80); cx.scale(1.1, 1.1); drawItem(cx, { a: id, x: 0, y: 0, s: 1 }); return c; }
@@ -162,15 +175,53 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
         h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')), colRow),
       drawer('拼貼', h('div', { class: 'row wrap' }, ...STICKERS.map(k => h('button', { class: 'chip', onclick: () => addStamp(k) }, el(k, 24))))),
       myAcc.length ? drawer('飾品', h('div', { class: 'row wrap' }, ...myAcc.map(id => h('button', { class: 'chip', title: ACC[id].name, onclick: () => addAcc(id) }, accImg(id))))) : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => confirmSheet('不拍了嗎？這張不會存起來，也不會用掉相紙。', '不拍了', () => s.close()) }, '取消'), h('button', { class: 'btn primary grow', 'data-coach': 'b-done', onclick: () => { sel = -1; paintNow(); finish(cv); } }, '完成')));
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => confirmSheet('不拍了嗎？這張不會存起來，也不會用掉相紙。', '不拍了', () => s.close()) }, '取消'), h('button', { class: 'btn primary grow', 'data-coach': 'b-done', onclick: () => { sel = -1; paintNow(); finish(cv, scene, frm); } }, '完成')));
     draw();
     body.closest('.sheet')?.scrollTo(0, 0);
     coachOnce('booth2', 500);
   }
   function drawer(name, ...kids) { return h('details', { class: 'drawer' }, h('summary', {}, name), ...kids); }
-  function finish(cv) {
+  // 連拍：照片範圍切成 n×n 格，每格是動畫的下一瞬間
+  function gridShot(scene, frm, n) {
+    const f = FRAMES[fr], W = frm.width, H = frm.height, [ix, iy, iw, ih] = IN, g = n > 3 ? 6 : 8;
+    const one = document.createElement('canvas'); one.width = W; one.height = H; const ox = one.getContext('2d');
+    const out = document.createElement('canvas'); out.width = W; out.height = H; const x = out.getContext('2d');
+    x.fillStyle = f.frame; x.fillRect(0, 0, W, H);
+    const cw = (iw - g * (n + 1)) / n, ch = (ih - g * (n + 1)) / n;
+    for (let k = 0; k < n * n; k++) {
+      scene(ox, k / (n * n), -1, true); const cx = ix + g + (k % n) * (cw + g), cy = iy + g + Math.floor(k / n) * (ch + g);
+      const sk = Math.max(cw / iw, ch / ih), sw = cw / sk, sh = ch / sk; // 等比例裁切，動物不會被壓扁
+      x.save(); x.beginPath(); x.roundRect(cx, cy, cw, ch, 6); x.clip(); x.drawImage(one, ix + (iw - sw) / 2, iy + (ih - sh) / 2, sw, sh, cx, cy, cw, ch); x.restore();
+    }
+    x.drawImage(frm, 0, 0); return out.toDataURL('image/jpeg', .88);
+  }
+  // 會動的相紙：畫 12 格動畫，存成會一直播的 GIF（縮成 0.8 倍，一張大約 0.5~1MB）
+  async function gifShot(scene, frm, onStep) {
+    const { GIFEncoder, quantize, applyPalette } = await import('./vendor/gifenc.js');
+    const N = 12, k = .8, W = Math.round(frm.width * k), H = Math.round(frm.height * k);
+    const one = document.createElement('canvas'); one.width = frm.width; one.height = frm.height; const ox = one.getContext('2d');
+    const sm = document.createElement('canvas'); sm.width = W; sm.height = H; const sx = sm.getContext('2d', { willReadFrequently: true });
+    const gif = GIFEncoder();
+    for (let i = 0; i < N; i++) {
+      scene(ox, i / N); sx.drawImage(one, 0, 0, W, H);
+      const px = sx.getImageData(0, 0, W, H).data, pal = quantize(px, 256), idx = applyPalette(px, pal);
+      gif.writeFrame(idx, W, H, { palette: pal, delay: 90 });
+      onStep?.((i + 1) / N); await new Promise(r => setTimeout(r, 0)); // 讓沖洗動畫跑得動
+    }
+    gif.finish(); const b = gif.bytes(); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    return 'data:image/gif;base64,' + btoa(bin);
+  }
+  async function finish(cv, scene, frm) {
+    let url;
+    if (fr === 'film_gif' && !trial) {
+      const bar = h('i', { style: 'display:block;height:100%;width:0;background:#c99be0;border-radius:6px;transition:width .1s' });
+      body.replaceChildren(h('h3', {}, '沖洗中…'), h('div', { class: 'center' }, el('camera', 64)), h('p', { class: 'muted small center' }, '會動的照片要多等一下下'),
+        h('div', { style: 'height:12px;background:#f3ecf8;border-radius:6px;overflow:hidden' }, bar));
+      try { url = await gifShot(scene, frm, p => { bar.style.width = Math.round(p * 100) + '%'; }); }
+      catch (e) { console.error(e); toast('沖洗失敗了，相紙沒有用掉，再試一次看看'); return s.close(); }
+    } else url = fr === 'film_grid' && !trial ? gridShot(scene, frm, grid_n) : cv.toDataURL('image/jpeg', .88);
     if (trial) { S.meta.boothTrial = (S.meta.boothTrial || 0) + 1; saveMeta(); } else take(fr, 1);
-    const url = cv.toDataURL('image/jpeg', .88), id = uid();
+    const id = uid();
     db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); award('photo'); if (!trial) award('booth'); }); // 試用不算拍貼成就
     body.replaceChildren(h('h3', {}, '拍好了！'), h('img', { src: url, class: 'full', style: 'border-radius:12px; max-height:50vh; object-fit:contain' }),
       h('p', { class: 'muted small' }, trial ? (S.meta.boothTrial >= 2 ? '已經收進相簿。免費試用結束了，到雜貨攤用 30★ 買一台拍貼機，再買相紙就能繼續拍。' : '已經收進相簿。還可以免費試用 1 次。') : `已經收進相簿。${nameOf(fr)}還剩 ${count(fr)} 張。`),

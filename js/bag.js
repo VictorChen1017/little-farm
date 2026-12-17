@@ -1,6 +1,6 @@
 import { S, saveMeta, uid, award, todayStr } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
-import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, FILM_PRICE } from './items.js';
+import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, filmPrice } from './items.js';
 import { fmtLeft } from './hunt.js';
 import { GAMES } from './games.js';
 import { bOpen } from './unlock.js';
@@ -86,8 +86,9 @@ export function mount(view) {
     const own = S.meta.booth;
     return [h('h3', {}, '特別道具'), h('div', { class: 'card row' }, el('camera', 40), h('div', { class: 'grow' }, h('b', {}, '拍貼機'), h('div', { class: 'muted small' }, own ? '已經有了：按農場右上角的相機就能用，每拍一次用一張相紙' : '挑幾隻動物一起拍拍貼照')),
       h('button', { class: 'btn small primary', disabled: own || S.meta.stars < 30, onclick: () => confirmSheet('用 30★ 買拍貼機？', '買！', () => { S.meta.stars -= 30; S.meta.booth = 1; saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast('買了拍貼機！記得也買幾張相紙'); render(); }) }, own ? '已擁有' : '30★ 買')),
-      h('div', { class: 'list' }, ...FILMS.map(id => row(id, `拍一次用一張　背包裡有 ${count(id)} 張`,
-        h('button', { class: 'btn small primary', disabled: S.meta.stars < FILM_PRICE, onclick: () => { S.meta.stars -= FILM_PRICE; give(id, 1); saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${FILM_PRICE}★ 買`))))];
+      h('div', { class: 'list' }, ...FILMS.map(id => { const pr = filmPrice(id), note = { film_grid: '一張照片拍出好幾格連拍　', film_gif: '拍出來動物會動（GIF）　' }[id] || '';
+        return row(id, `${note}拍一次用一張　背包裡有 ${count(id)} 張`,
+        h('button', { class: 'btn small primary', disabled: S.meta.stars < pr, onclick: () => { S.meta.stars -= pr; give(id, 1); saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${pr}★ 買`)); }))];
   }
   const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
   function barter() {

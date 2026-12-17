@@ -69,7 +69,7 @@ export function dlName(prefix, t = Date.now()) {
   return `${prefix}-${ds}-${String(q.n).padStart(2, '0')}`.replace(/[\\/:*?"<>|\s]+/g, '');
 }
 export async function saveImage(dataUrl, name) {
-  const blob = await (await fetch(dataUrl)).blob(), ext = blob.type.includes('png') ? 'png' : 'jpg';
+  const blob = await (await fetch(dataUrl)).blob(), ext = blob.type.includes('png') ? 'png' : blob.type.includes('gif') ? 'gif' : 'jpg';
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}.${ext}`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }

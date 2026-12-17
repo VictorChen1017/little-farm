@@ -131,7 +131,7 @@ export function mount(view, focusId) {
     } });
     async function exportZip() {
       const enc = new TextEncoder(), files = [{ name: 'save.json', data: enc.encode(await exportSave()) }];
-      for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) files.push({ name: `photos/${fmtDate(p.at).replaceAll('/', '-')}-${id}.jpg`, data: Uint8Array.from(atob(p.data.split(',')[1]), ch => ch.charCodeAt(0)) }); }
+      for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) files.push({ name: `photos/${fmtDate(p.at).replaceAll('/', '-')}-${id}.${p.data.startsWith('data:image/gif') ? 'gif' : 'jpg'}`, data: Uint8Array.from(atob(p.data.split(',')[1]), ch => ch.charCodeAt(0)) }); }
       files.push({ name: '讀我.txt', data: enc.encode('這是小農場的存檔。\n在遊戲裡「圖鑑 → 齒輪設定 → 匯入存檔」選這個 zip 就能接著玩。\nphotos 資料夾是你在農場拍的照片。\n') });
       award('save'); const a = h('a', { href: URL.createObjectURL(zip(files)), download: `little-farm-${fmtDate(Date.now()).replaceAll('/', '')}.zip` }); document.body.append(a); a.click(); a.remove();
     }

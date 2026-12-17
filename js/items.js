@@ -6,7 +6,7 @@ import { rollTable } from './loot.js';
 
 export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
   feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'],
-  goldflake: ['goldflake', '砂金'], film_dot: ['film_dot', '粉紅點點相紙'], film_tape: ['film_tape', '和紙膠帶相紙'], film_night: ['film_night', '星空相紙'], nugget: ['nugget', '金塊'], ginkgo: ['ginkgo', '銀杏'] };
+  goldflake: ['goldflake', '砂金'], film_dot: ['film_dot', '粉紅點點相紙'], film_tape: ['film_tape', '和紙膠帶相紙'], film_night: ['film_night', '星空相紙'], film_grid: ['film_grid', '連拍相紙'], film_gif: ['film_gif', '會動的相紙'], nugget: ['nugget', '金塊'], ginkgo: ['ginkgo', '銀杏'] };
 
 // fx：農場裡的反應（全部是整隻動物的動作或疊加效果，任何畫出來的動物都適用）
 export const FOODS = {
@@ -101,8 +101,10 @@ export const BARTER = [{ id: 'honey', n: 5 }, { id: 'bean', n: 5 }];
 export const BARTER_DAILY = 3;
 // 每日特價：羽毛、布料輪流，每天 1 個
 export const SPECIAL = ['feather', 'cloth'], SPECIAL_PRICE = 10;
-// 拍貼機相紙：每張 10★，不限次數
-export const FILMS = ['film_dot', 'film_tape', 'film_night'], FILM_PRICE = 10;
+// 拍貼機相紙：一般每張 10★，不限次數；特殊相紙（連拍、會動）比較貴
+export const FILMS = ['film_dot', 'film_tape', 'film_night', 'film_grid', 'film_gif'], FILM_PRICE = 10;
+export const SPECIAL_FILMS = { film_grid: 15, film_gif: 30 };
+export const filmPrice = id => SPECIAL_FILMS[id] ?? FILM_PRICE;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
   { out: 'mochi', n: 2, need: { rice: 2 } },
