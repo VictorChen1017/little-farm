@@ -74,7 +74,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     for (let i = 0; i < 5; i++) { const ic = el(STAMPS[i % STAMPS.length], 44); x.drawImage(ic, 50 + Math.random() * (W - 140), 50 + Math.random() * (H - 280), 44, 44); }
     x.fillStyle = f.tape || f.tapes[0]; x.globalAlpha = .85; x.save(); x.translate(80, 40); x.rotate(-.3); x.fillRect(-60, -16, 120, 32); x.restore(); x.save(); x.translate(W - 80, 40); x.rotate(.3); x.fillRect(-60, -16, 120, 32); x.restore(); x.globalAlpha = 1;
     const d = new Date(), ds = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
-    x.fillStyle = f.paper === '#fffaf0' ? '#4a3b32' : f.ink; x.textAlign = 'center'; x.font = '40px Iansui, sans-serif'; x.fillText(cs.map(c => c.name).join(' ♡ '), W / 2, H - 80, W - 80);
+    x.fillStyle = f.paper === '#fffaf0' ? '#4a3b32' : f.ink; x.textAlign = 'center'; x.font = '40px Iansui, sans-serif'; x.fillText(cs.map(c => c.name).join('、'), W / 2, H - 80, W - 80);
     x.font = '24px Iansui, sans-serif'; x.fillStyle = f.sub; x.fillText(`${S.meta.owner || ''}的小屋　${ds}`, W / 2, H - 36);
     blip(1200, .08, 'square');
     decorate(cv, f, layers);
@@ -114,7 +114,8 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     const sizer = h('input', { type: 'range', min: 24, max: 420, value: 56, class: 'grow', oninput: e => { if (sel >= 0) { texts[sel].size = +e.target.value; draw(); } } });
     const input = h('input', { class: 'input grow', maxlength: 14, placeholder: '自己打字…' });
     const fonts = h('div', { class: 'row' }, ...[['hand', '手寫風'], ['brush', '毛筆風']].map(([k, n]) => h('button', { class: 'chip' + (k === font ? ' on' : ''), onclick: ev => { font = k; fonts.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); if (sel >= 0) { texts[sel].font = k; if (k === 'brush') loadBrush(''); draw(); } } }, n)));
-    body.replaceChildren(h('h3', {}, '排一排、加點字吧'), cv,
+    const stage = h('div', { class: 'booth-stage' }, cv);
+    body.replaceChildren(h('h3', {}, '排一排、加點字吧'), stage,
       h('p', { class: 'muted small' }, '動物、文字、貼紙都可以用手指拖曳；點一下選到後，可以調大小、前後順序或刪掉。'),
       h('div', { class: 'row wrap' }, ...PHRASES.map(p => h('button', { class: 'chip', onclick: () => add(p) }, p))),
       h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')),
@@ -125,6 +126,11 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
       h('div', { class: 'row' }, h('span', { class: 'small' }, '大小'), sizer, h('button', { class: 'btn small', onclick: () => { if (sel >= 0) { texts.splice(sel, 1); sel = -1; draw(); } } }, '刪掉選到的')),
       h('button', { class: 'btn primary wide', onclick: () => { sel = -1; draw(); finish(cv); } }, '完成'));
     draw();
+    // 往下捲時照片往上收合成小張，不蓋到按鈕
+    const sc = body.closest('.sheet'), full = () => Math.min(innerHeight * .46, (innerWidth - 56) * 760 / 600);
+    const fit = () => { if (!cv.isConnected) return sc?.removeEventListener('scroll', fit); const hgt = Math.max(innerHeight * .2, full() - Math.max(0, sc.scrollTop - top0)); cv.style.height = hgt + 'px'; pad.style.height = (full() - hgt) + 'px'; };
+    const pad = h('div', {}); body.append(pad); sc && (sc.scrollTop = 0); const top0 = sc ? stage.getBoundingClientRect().top - sc.getBoundingClientRect().top - 18 : 0;
+    sc?.addEventListener('scroll', fit, { passive: true }); fit();
   }
   function finish(cv) {
     const url = cv.toDataURL('image/jpeg', .88), id = uid();

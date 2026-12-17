@@ -186,6 +186,7 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 
 .booth-btn { position: relative; } .booth-btn[data-tag]:not([data-tag=''])::after { content: attr(data-tag); position: absolute; top: -6px; right: -10px; background: var(--pink, #f4a7b9); color: #fff; font-size: 11px; border-radius: 8px; padding: 1px 5px; border: 1.5px solid var(--ink); animation: bob 1s infinite; }
 
-.booth-cv { position: sticky; top: -12px; z-index: 2; box-shadow: 0 4px 10px rgba(74,59,50,.12); display: block; margin: 6px auto; aspect-ratio: 600 / 760; height: min(46vh, calc((100vw - 56px) * 760 / 600)); max-width: 100%; border-radius: 12px; touch-action: none; }
+.booth-stage { position: sticky; top: -18px; z-index: 2; margin: 0 -16px; padding: 6px 16px 8px; background: var(--card, #fffaf0); box-shadow: 0 6px 8px -6px rgba(74,59,50,.25); }
+.booth-cv { box-shadow: 0 4px 10px rgba(74,59,50,.12); display: block; margin: 6px auto; aspect-ratio: 600 / 760; height: min(46vh, calc((100vw - 56px) * 760 / 600)); max-width: 100%; border-radius: 12px; touch-action: none; }
 .chip.swatch { width: 34px; min-width: 34px; padding: 0; } .chip.swatch.on { outline: 3px solid var(--ink); }
 .chip > canvas { width: 30px; height: 30px; }
