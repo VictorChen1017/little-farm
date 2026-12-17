@@ -1,5 +1,5 @@
 // 先拿網路的新版本，沒網路時用快取
-const C = 'little-farm-v61';
+const C = 'little-farm-v62';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
