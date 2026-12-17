@@ -23,13 +23,13 @@ export const LOOT = {
   },
   'spot:snowdrift': { name: '冰原．雪堆', pools: [
     { rolls: 1, entries: [{ id: 'icefish', w: 2 }, { id: 'snowcone', w: 2 }, { id: 'frostberry', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'pebble', w: 1, n: [2, 2] }, { id: 'clay', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'pebble', w: 1 }, { id: 'clay', w: 1 }] }] },
   'spot:pine': { name: '針葉林．松樹下', pools: [
     { rolls: 1, entries: [{ id: 'pinecone', w: 3 }, { id: 'frostberry', w: 1 }, { id: 'mushroom', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'twig', w: 2, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'twig', w: 2 }, { id: 'leaf', w: 1 }] }] },
   'spot:reed': { name: '沼澤．蘆葦叢', pools: [
     { rolls: 1, entries: [{ id: 'bug', w: 3 }, { id: 'snail', w: 1 }, { id: 'waterlettuce', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'clay', w: 2, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }, { id: 'twig', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'clay', w: 2 }, { id: 'leaf', w: 1 }, { id: 'twig', w: 1 }] }] },
   fish: { name: '湖邊釣魚', pools: [{ rolls: 1, entries: [
       { id: 'shrimp', w: 18, n: [1, 3] }, { id: 'fish', w: 16, n: [1, 2] }, { id: 'icefish', w: 6, n: [1, 2] },
       { id: 'lotusroot', w: 10, n: [1, 2] }, { id: 'waterlettuce', w: 10, n: [1, 2] }, { id: 'lotus', w: 6 },
@@ -41,25 +41,25 @@ export const LOOT = {
     ] }] },
   'spot:acacia': { name: '莽原．金合歡樹下', pools: [
     { rolls: 1, entries: [{ id: 'veg', w: 2 }, { id: 'carrot', w: 1 }, { id: 'berry', w: 1 }, { id: 'bug', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'twig', w: 2, n: [2, 2] }, { id: 'pebble', w: 1, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'twig', w: 2 }, { id: 'pebble', w: 1 }, { id: 'leaf', w: 1 }] }] },
   'spot:jar': { name: '小屋．點心罐', pools: [
     { rolls: 1, entries: [{ id: 'eggcake', w: 2 }, { id: 'redturtle', w: 2 }, { id: 'starcandy', w: 3 }, { id: 'fish', w: 2 }, { id: 'bone', w: 2 }] },
-    { rolls: 1, entries: [{ id: 'rice', w: 2, n: [2, 2] }, { id: 'petal', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'rice', w: 2 }, { id: 'petal', w: 1 }] }] },
   'spot:clover': { name: '花草原．草地', pools: [
     { rolls: 1, entries: [{ id: 'snail', w: 2 }, { id: 'carrot', w: 1 }, { id: 'berry', w: 1 }, { id: 'azalea', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'petal', w: 1, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }, { id: 'twig', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'petal', w: 1 }, { id: 'leaf', w: 1 }, { id: 'twig', w: 1 }] }] },
   'spot:shroom': { name: '林間小徑．蘑菇叢', pools: [
     { rolls: 1, entries: [{ id: 'mushroom', w: 2 }, { id: 'magicmush', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'twig', w: 2, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'twig', w: 2 }, { id: 'leaf', w: 1 }] }] },
   'spot:creek': { name: '河川．溪邊石縫', pools: [
     { rolls: 1, entries: [{ id: 'shrimp', w: 2 }, { id: 'waterlettuce', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'pebble', w: 2, n: [2, 2] }, { id: 'clay', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'pebble', w: 2 }, { id: 'clay', w: 1 }] }] },
   'spot:lotus': { name: '荷花池塘．荷花', pools: [
     { rolls: 1, entries: [{ id: 'lotusroot', w: 1 }, { id: 'waterlettuce', w: 1 }, { id: 'lotus', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'clay', w: 1, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }, { id: 'petal', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'clay', w: 1 }, { id: 'leaf', w: 1 }, { id: 'petal', w: 1 }] }] },
   'spot:cactus': { name: '暖沙石園．仙人掌', pools: [
     { rolls: 1, entries: [{ id: 'cactusflower', w: 1 }, { id: 'cactusice', w: 1 }, { id: 'desertrose', w: 1 }] },
-    { rolls: 1, entries: [{ id: 'pebble', w: 1, n: [2, 2] }, { id: 'clay', w: 1, n: [2, 2] }, { id: 'twig', w: 1, n: [2, 2] }] }] },
+    { rolls: 1, entries: [{ id: 'pebble', w: 1 }, { id: 'clay', w: 1 }, { id: 'twig', w: 1 }] }] },
 };
 
 // bpLeft()：還沒拿到的圖紙清單（由 items.js 傳入，避免循環引用）

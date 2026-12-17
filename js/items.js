@@ -63,7 +63,7 @@ export const FOODS = {
   georyu: { n: '地理龍', i: 'georyu', aff: -1, full: 0, fx: 'scared', keep: true, d: '一條叫地理龍的蛇…動物看到會嚇一跳。用了不會消失。' },
   creekwater: { n: '實驗室溪水樣本', i: 'creekwater', aff: 2, full: 5, fx: 'drink', d: '實驗室採回來的溪水，聽說很好喝。' },
   labpc: { n: '實驗室電腦', i: 'labpc', aff: 0, full: 0, fx: 'overwork', keep: true, d: '一打開就停不下來…用了不會消失。' },
-  curry: { n: '小小福的咖喱豬排', i: 'curry', aff: 3, full: 50, fx: 'yum', meat: 1, d: '小小福的咖喱豬排飯，香噴噴。草食的動物不吃。' },
+  curry: { n: '小小福的咖喱肉排', i: 'curry', aff: 3, full: 50, fx: 'yum', meat: 1, d: '小小福的咖喱肉排飯，什麼肉都能做，香噴噴。草食的動物不吃。' },
   mos: { n: '小福的摩斯', i: 'mos', aff: 3, full: 40, fx: 'yum', d: '小福買的摩斯漢堡，吃了飽飽。' },
   gradvid: { n: '畢業典禮影片', i: 'film', aff: 3, full: 0, fx: 'cry', d: '看了會掉眼淚的那種。' },
 };
@@ -87,6 +87,14 @@ export const SHOP_DAILY = 5;
 // 雜貨攤收購：每天最多賣 SELL_DAILY 個，避免小星星太好賺
 export const SELL = [{ id: 'goldflake', p: 1 }, { id: 'nugget', p: 5 }];
 export const SELL_DAILY = 8;
+// 收購常見材料：1 個 1★，每天 10 個（和金子分開算）
+export const SELL_MATS = ['twig', 'pebble', 'clay', 'leaf', 'petal'];
+export const SELL_MAT_DAILY = 10;
+// 以物易物：5 個常見材料（自動從最多的扣）換 1 個，每天 3 次
+export const BARTER = [{ id: 'honey', n: 5 }, { id: 'bean', n: 5 }];
+export const BARTER_DAILY = 3;
+// 每日特價：羽毛、布料輪流，每天 1 個
+export const SPECIAL = ['feather', 'cloth'], SPECIAL_PRICE = 10;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
   { out: 'mochi', n: 2, need: { rice: 2 } },
@@ -97,7 +105,7 @@ export const RECIPES = [
   { out: 'flowercrown', need: { petal: 3, leaf: 1 } },
   { out: 'necklace', need: { pebble: 3, twig: 1 } },
   { out: 'eggcake', need: { rice: 1, honey: 1 } },
-  { out: 'curry', need: { rice: 1, boar: 1 } },
+  { out: 'curry', need: { rice: 1, meat: 1 } },
   { out: 'mos', need: { rice: 1, veg: 1, bean: 1 } },
   { out: 'resmap', bp: 1, src: 'fish', need: { leaf: 2, petal: 1 } },
   { out: 'latebell', bp: 1, need: { pebble: 1, leaf: 1 } },
@@ -118,18 +126,21 @@ export const RECIPES = [
   { out: 'knitcap', bp: 1, late: 1, need: { cloth: 2, pebble: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
-export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定', goldflake: '清清河川淘金（可賣給雜貨攤）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
+export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
-export const nameOf = id => FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || food(id)?.n || id;
-export const count = id => S.meta.inv[id] || 0;
+export const nameOf = id => id === 'meat' ? '任何肉' : FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || food(id)?.n || id;
+// 'meat' 是配方用的萬用材料：任何陸地肉都算
+export const count = id => id === 'meat' ? MEATS.reduce((t, m) => t + (S.meta.inv[m] || 0), 0) : S.meta.inv[id] || 0;
 export function give(id, n = 1) {
   if (WEARS.includes(id)) { if (!S.meta.owned.includes(id)) S.meta.owned.push(id); }
   else S.meta.inv[id] = count(id) + n;
   saveMeta();
 }
-export function take(id, n = 1) { S.meta.inv[id] = Math.max(0, count(id) - n); if (!S.meta.inv[id]) delete S.meta.inv[id]; saveMeta(); }
+export function take(id, n = 1) {
+  if (id === 'meat') { for (let k = 0; k < n; k++) { const m = MEATS.filter(m => S.meta.inv[m]).sort((a, b) => S.meta.inv[b] - S.meta.inv[a])[0]; if (m) take(m, 1); } return; }
+  S.meta.inv[id] = Math.max(0, count(id) - n); if (!S.meta.inv[id]) delete S.meta.inv[id]; saveMeta(); }
 export const canCraft = r => Object.entries(r.need).every(([k, v]) => count(k) >= v);
 export const known = r => !r.bp || S.meta.bps.includes(r.out);
 
@@ -143,7 +154,7 @@ export function claim(l) {
 
 // 圖示：emoji、'b字' 圓形字章、'rt' 紅龜粿
 export function iconEl(id, size = 40) {
-  const f = food(id), ic = f?.i || MATS[id]?.[0] || id;
+  const f = food(id), ic = id === 'meat' ? 'meatSteak' : f?.i || MATS[id]?.[0] || id;
   const cv = document.createElement('canvas'), k = 2; cv.width = cv.height = size * k; cv.style.width = cv.style.height = size + 'px';
   const x = cv.getContext('2d'); x.scale(k, k); drawIcon(x, ic, size / 2, size / 2, size * .8); return cv;
 }

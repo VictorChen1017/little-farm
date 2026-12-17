@@ -1,6 +1,6 @@
 import { S, saveMeta, uid, award, todayStr } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
-import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep } from './items.js';
+import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON } from './items.js';
 import { fmtLeft } from './hunt.js';
 import { GAMES } from './games.js';
 import { el } from './art.js';
@@ -59,13 +59,38 @@ export function mount(view) {
           S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(it.id)}！`); render();
         } }, `${it.p}★ 買`)))),
       left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null,
+      ...special(), ...barter(),
       ...accShop(),
       h('h3', {}, '收購'), h('p', { class: 'muted small' }, `老闆今天還收 ${sleft} 個。`),
       h('div', { class: 'list' }, ...SELL.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small', disabled: sleft <= 0 || count(it.id) <= 0, onclick: () => {
           if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
-        } }, `賣 ${it.p}★`)))));
+        } }, `賣 ${it.p}★`)))),
+      ...sellMats());
+  }
+  const row = (id, sub, btn) => h('div', { class: 'card row' }, iconEl(id, 40), h('div', { class: 'grow' }, h('b', {}, nameOf(id)), h('div', { class: 'muted small' }, sub)), btn);
+  function special() {
+    const sh = S.meta.shop, id = SPECIAL[Math.floor(Date.parse(sh.d) / 864e5) % SPECIAL.length], done = sh.sp;
+    return [h('h3', {}, '今日特價'), row(id, done ? '今天的特價賣完了' : `只有 1 個，明天換別的　背包裡有 ${count(id)} 個`,
+      h('button', { class: 'btn small primary', disabled: done || S.meta.stars < SPECIAL_PRICE, onclick: () => {
+        S.meta.stars -= SPECIAL_PRICE; sh.sp = 1; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(id)}！`); render(); } }, `${SPECIAL_PRICE}★ 買`))];
+  }
+  const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
+  function barter() {
+    const sh = S.meta.shop, bl = BARTER_DAILY - (sh.tr || 0);
+    return [h('h3', {}, '以物易物'), h('p', { class: 'muted small' }, `用常見材料（小樹枝、小石頭、黏土、葉子、花瓣、糯米）交換，會從你最多的那種開始扣。今天還能換 ${bl} 次。`),
+      h('div', { class: 'list' }, ...BARTER.map(b => row(b.id, `${b.n} 個常見材料換 1 個　背包裡有 ${count(b.id)} 個`,
+        h('button', { class: 'btn small primary', disabled: bl <= 0 || commonTotal() < b.n, onclick: () => {
+          for (let k = 0; k < b.n; k++) { const m = COMMON.filter(m => count(m)).sort((p, q) => count(q) - count(p))[0]; take(m, 1); }
+          give(b.id, 1); sh.tr = (sh.tr || 0) + 1; saveMeta(); blip(990, .12, 'triangle'); toast(`換到${nameOf(b.id)}！`); render(); } }, '換'))))];
+  }
+  function sellMats() {
+    const sh = S.meta.shop, ml = SELL_MAT_DAILY - (sh.sm || 0);
+    return [h('h3', {}, '收購材料'), h('p', { class: 'muted small' }, `常見材料 1 個 1★，老闆今天還收 ${ml} 個。`),
+      h('div', { class: 'list' }, ...SELL_MATS.map(id => row(id, `背包裡有 ${count(id)} 個`,
+        h('button', { class: 'btn small', disabled: ml <= 0 || count(id) <= 0, onclick: () => {
+          take(id, 1); S.meta.stars += 1; sh.sm = (sh.sm || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); toast(`賣掉${nameOf(id)}，拿到 1★`); render(); } }, '賣 1★'))))];
   }
   // 飾品櫃：用小星星買飾品（不算在每日進貨次數裡），買了到衣櫃就能幫動物戴上
   let season = 'xmas';
