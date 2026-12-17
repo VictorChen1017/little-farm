@@ -54,7 +54,7 @@ export const BASES = {
   },
   blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
 };
-export const BASE_ORDER = ['cat', 'rabbit', 'salmon', 'dog', 'turtle', 'gecko'];
+export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko'];
 
 export const BIOMES = [
   { id: 'house', name: '溫暖小屋', ground: '#ead2b0', hill: '#e3c9a5' },
@@ -65,7 +65,7 @@ export const BIOMES = [
 ];
 export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄', swim: '游泳' };
 export const SNACKS = { fish: ['🐟', '小魚乾'], bone: ['🦴', '骨頭餅乾'], carrot: ['🥕', '胡蘿蔔'], veg: ['🥬', '青菜'], bug: ['🦗', '小蟋蟀'], berry: ['🍓', '草莓'], shrimp: ['🦐', '小蝦米'] };
-export const TOYS = ['⚽', '🧶', '🍃'];
+export const TOYS = ['ball', 'yarn', 'leaf'];
 export const TRAITS = ['愛撒嬌', '貪吃', '好奇寶寶', '愛睡覺', '活潑', '害羞', '慢條斯理', '黏人'];
 export const NAMES = ['麻糬', '小湯圓', '豆花', '芝麻', '布丁', '奶茶', '可可', '米香', '花生', '咕嚕', '小餅乾', '泡芙', '糖糖', '棉花', '桂圓', '紅豆', '白白', '球球', '小栗子', '蜜柑', '小饅頭', '鬆餅', '阿福', '多多', '飯糰', '綠豆', '豆皮', '雪花', '蛋捲', '小葡萄'];
 export const pick = a => a[Math.floor(Math.random() * a.length)];

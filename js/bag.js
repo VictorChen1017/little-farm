@@ -2,6 +2,7 @@ import { S, saveMeta, uid, award } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
 import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food } from './items.js';
 import { readyCount, fmtLeft } from './hunt.js';
+import { el } from './art.js';
 
 let tab = 'items';
 export function mount(view) {
@@ -9,7 +10,7 @@ export function mount(view) {
   let tm;
   function render() {
     const rc = readyCount();
-    const hunt = h('div', { class: 'card row hunt-card' }, h('b', { class: 'big' }, '🏹'),
+    const hunt = h('div', { class: 'card row hunt-card' }, el('arrow', 36),
       h('div', { class: 'grow' }, rc ? `林間小徑有 ${rc} 個草叢在沙沙作響` : '草叢都靜悄悄的', h('div', { class: 'muted small' }, `下次刷新 ${fmtLeft()}`)),
       h('button', { class: 'btn', onclick: async () => { const f = await import('./farm.js'); f.focusBiome(2); go('farm'); } }, '去看看'));
     const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['custom', '自創']].map(([k, n]) =>

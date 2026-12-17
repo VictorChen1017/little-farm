@@ -7,6 +7,7 @@ import { BASES, BIOMES, TOYS, pick } from './bases.js';
 import { h, sheet, toast, blip, go } from './ui.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
+import * as art from './art.js';
 
 let focusId = null, lastCam = 0;
 export function focus(id) { focusId = id; }
@@ -137,11 +138,11 @@ function buildBiome(i, BW, H, GT, dpr) {
 
 export function mount(view) {
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
-  const ICONS = ['🏠', '🌼', '🌳', '🪷', '🌵'];
-  const chips = BIOMES.map((b, i) => h('button', { class: 'chip ico', title: b.name, onclick: () => flyTo(i * BW + BW / 2 - W / 2) }, ICONS[i]));
+  const ICONS = ['house', 'flower', 'tree', 'lotus', 'cactus'];
+  const chips = BIOMES.map((b, i) => h('button', { class: 'chip ico', title: b.name, onclick: () => flyTo(i * BW + BW / 2 - W / 2) }, art.el(ICONS[i], 26)));
   const here = h('span', { class: 'here' });
   const stars = h('span', { class: 'stars' });
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'row' }, ...chips, here), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, '📷')));
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'row' }, ...chips, here), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });
   wrap.append(cv, top, resting); view.append(wrap);
   const x = cv.getContext('2d');
@@ -160,7 +161,7 @@ export function mount(view) {
   const now0 = Date.now();
   const missYou = S.meta.lastOpen && now0 - S.meta.lastOpen > 2 * 864e5;
   S.meta.lastOpen = now0; saveMeta();
-  if (missYou) setTimeout(() => toast('好久不見！大家都好想你 🧡'), 400);
+  if (missYou) setTimeout(() => toast('好久不見！大家都好想你'), 400);
 
   function biomeIdx(c) { return Math.max(0, BIOMES.findIndex(b => b.id === c.habitat)); }
   function placeAll() {
@@ -218,7 +219,7 @@ export function mount(view) {
       let sp = speed(r); if (r.c.move === 'dash') sp *= (r.t % 1.2) < .45 ? 1 : 0;
       if (r.state === 'chase') sp = Math.max(sp, 60);
       if (dist < 4) {
-        if (r.state === 'chase') { const ty = toys.find(t => t.r === r); toys = toys.filter(t => t.r !== r); if (ty) { r.state = 'act'; r.act = ['jump', ty.e]; r.timer = 1.6; addAff(r.c, 2); burst(r, '💛'); blip(880); return; } }
+        if (r.state === 'chase') { const ty = toys.find(t => t.r === r); toys = toys.filter(t => t.r !== r); if (ty) { r.state = 'act'; r.act = ['jump', '好好玩！', ty.e]; r.timer = r.actDur = 1.6; addAff(r.c, 2); burst(r, 'heartYellow'); blip(880); return; } }
         r.state = 'idle'; r.timer = .8 + Math.random() * 2; return;
       }
       if (Math.abs(dx) > 2) r.face = dx > 0 ? 1 : -1;
@@ -261,14 +262,13 @@ export function mount(view) {
     x.restore();
     const topY = sy + yo * k - s.h * k * scy;
     r.box = [sx - s.w * k / 2, topY, sx + s.w * k / 2, sy];
-    x.font = '18px Iansui, sans-serif'; x.textAlign = 'center';
-    if (r.state === 'sleep') { x.fillStyle = '#7f8fb8'; x.fillText('z', sx + 18 + Math.sin(T) * 3, topY - 2 - (T * 8 % 14)); x.fillText('Z', sx + 28, topY - 16 - (T * 6 % 10)); }
-    else if (r.state === 'act' && r.act) { bubble(sx, topY - 8, r.act[1]); }
-    x.font = '22px sans-serif'; x.fillStyle = '#000';
-    if (r.dizzyT > 0) x.fillText('💫', sx + Math.cos(T * 4) * 18, topY + 4);
-    if (r.boostT > 0) x.fillText('👒', sx, topY + 6);
-    if (r.fx === 'dance' && r.state === 'act' && Math.random() < dtNow * 2) burst(r, pick(['♪', '🎵']), 1);
-    if (daily(r.c).gift && r.state !== 'sleep') { const gy = topY - 26 + Math.sin(T * 3) * 3; x.font = '24px sans-serif'; x.fillStyle = '#000'; x.fillText('🎁', sx, gy); r.gift = [sx - 16, gy - 24, sx + 16, gy + 4]; } else r.gift = null;
+    x.textAlign = 'center';
+    if (r.state === 'sleep') { const f = (T * .7) % 1; x.globalAlpha = 1 - f; art.draw(x, 'zz', sx + 22 + Math.sin(T * 2) * 4, topY - f * 26, 26); x.globalAlpha = 1; }
+    else if (r.state === 'act' && r.act) { bubble(sx, topY - 8, r.act[1], r.act[2]); }
+    if (r.dizzyT > 0) art.draw(x, 'dizzy', sx + Math.cos(T * 4) * 18, topY + 2 + Math.sin(T * 4) * 4, 24);
+    if (r.boostT > 0) art.draw(x, 'strawhat', sx, topY + 4, 40);
+    if (r.fx === 'dance' && r.state === 'act' && Math.random() < dtNow * 2) burst(r, 'note', 1);
+    if (daily(r.c).gift && r.state !== 'sleep') { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
   }
   const BUSH_X = [.22, .52, .8], bushPos = j => [2 * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
   let bushHit = [];
@@ -278,15 +278,16 @@ export function mount(view) {
       const [bx, by] = bushPos(j), sx = bx - cam; if (sx < -80 || sx > W + 80) continue;
       const on = ready(j), sh = on ? Math.sin(T * 18 + j) * 3 * (Math.sin(T * 2 + j * 2) > .2 ? 1 : 0) : 0, rnd = rng(j + 5);
       blob(x, sx - 26 + sh, by - 22, 30, 24, '#5f9e5c', rnd); blob(x, sx + 24 - sh, by - 20, 28, 22, '#6fae6a', rnd); blob(x, sx + sh, by - 36, 32, 26, '#7fbf78', rnd);
-      if (on) { x.font = '20px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#000'; x.fillText('❗', sx, by - 70 + Math.sin(T * 4) * 3); }
+      if (on) art.draw(x, 'alert', sx, by - 76 + Math.sin(T * 4) * 3, 30);
       bushHit.push([j, sx - 55, by - 70, sx + 55, by]);
     }
   }
-  function bubble(bx, by, text) {
-    x.font = '15px Iansui, sans-serif'; const w = x.measureText(text).width + 16;
+  function bubble(bx, by, text, icon) {
+    x.font = '15px Iansui, sans-serif'; const tw = x.measureText(text).width, iw = icon ? 22 : 0, w = tw + 16 + iw;
     x.fillStyle = 'rgba(255,253,247,.95)'; x.strokeStyle = INK; x.lineWidth = 1.5;
-    x.beginPath(); x.roundRect(bx - w / 2, by - 24, w, 22, 10); x.fill(); x.stroke();
-    x.fillStyle = '#4a3b32'; x.textBaseline = 'middle'; x.fillText(text, bx, by - 12); x.textBaseline = 'alphabetic';
+    x.beginPath(); x.roundRect(bx - w / 2, by - 26, w, 24, 11); x.fill(); x.stroke();
+    if (icon) art.draw(x, icon, bx - w / 2 + 8 + iw / 2, by - 14, 20);
+    x.fillStyle = '#4a3b32'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(text, bx + iw / 2, by - 13); x.textBaseline = 'alphabetic';
   }
   function burst(r, e, n = 4) { for (let i = 0; i < n; i++) parts.push({ x: r.x + (Math.random() - .5) * 40, y: (r.box?.[1] ?? r.y - 60) + 10, vy: -30 - Math.random() * 30, vx: (Math.random() - .5) * 30, life: 1.4, e }); }
 
@@ -303,10 +304,10 @@ export function mount(view) {
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
     drawBushes(t / 1000);
     for (const r of runtime) update(r, dt);
-    x.fillStyle = '#000'; for (const ty of toys) { x.font = '26px sans-serif'; x.textAlign = 'center'; x.fillText(ty.e, ty.x - cam, ty.y); }
+    for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
     for (const r of [...runtime].sort((a, b) => a.y - b.y)) drawR(r);
     parts = parts.filter(p => (p.life -= dt) > 0);
-    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; x.fillStyle = '#000'; x.globalAlpha = Math.min(1, p.life); x.font = '22px sans-serif'; x.fillText(p.e, p.x - cam, p.y); }
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; x.globalAlpha = Math.min(1, p.life); art.draw(x, p.e, p.x - cam, p.y, 22); }
     x.globalAlpha = 1;
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
@@ -337,7 +338,7 @@ export function mount(view) {
     const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly; drag.dist += Math.hypot(dx, dy);
     if (drag.r && drag.dist > 12) {
       drag.petAcc += Math.hypot(dx, dy);
-      if (drag.petAcc > 70) { drag.petAcc = 0; burst(drag.r, '💗', 1); blip(700 + Math.random() * 200, .1); drag.r.happy = 3; if (drag.r.state !== 'sleep') { drag.r.state = 'act'; drag.r.act = ['wiggle', '好舒服～']; drag.r.timer = 1.2; } if (addAff(drag.r.c, 1) && !drag.r.c._pet) { drag.r.c._pet = 1; } }
+      if (drag.petAcc > 70) { drag.petAcc = 0; burst(drag.r, 'heart', 1); blip(700 + Math.random() * 200, .1); drag.r.happy = 3; if (drag.r.state !== 'sleep') { drag.r.state = 'act'; drag.r.act = ['wiggle', '好舒服～', 'heart']; drag.r.timer = drag.r.actDur = 1.2; } if (addAff(drag.r.c, 1) && !drag.r.c._pet) { drag.r.c._pet = 1; } }
     } else if (!drag.r) { cam -= dx; vel = dx / Math.max(1, e.timeStamp - drag.lt) * 1000; drag.lt = e.timeStamp; }
     drag.lx = e.clientX; drag.ly = e.clientY;
   });
@@ -352,32 +353,32 @@ export function mount(view) {
   function claimGift(r) {
     const n = 1 + levelOf(r.c.affection); daily(r.c).gift = false;
     S.meta.stars += n; const g = pick(GIFTS), m = pick(Object.keys(MATS)); give(m, 1);
-    diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, '⭐', 3); blip(990, .18, 'triangle');
+    diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, 'star', 3); blip(990, .18, 'triangle');
     toast(`${r.c.name} 送你${g}（+${n}★，${MATS[m][1]} ×1）`);
   }
   function mood(r) {
-    if (r.state === 'sleep') return '睡得好香 💤';
+    if (r.state === 'sleep') return '睡得好香';
     if (r.happy > 0) return '好開心 ♪';
     if (missYou) return '有點想你';
     if (curFull(r.c) < 25) return '肚子有點餓';
     return ['心情不錯', '好奇地張望', '悠悠哉哉', '在發呆'][Math.floor(r.t / 7) % 4];
   }
   const FX = {
-    sparkle: ['jump', '✨ 甜甜的！', 2.2, '✨'], yum: ['wiggle', '好好吃！', 2.2, '💛'], full: ['stretch', '飽飽了～', 2.2, '😋'],
-    pond: ['jump', '好吃！', 2.2, '💚'], dance: ['dance', '♪～', 5, '🎵'], think: ['stand', '💭 想起很久以前的故事…', 5, '💭'],
-    obsess: ['wiggle', '😍 亮晶晶…', 5, '🪙'], glow: ['stand', '🔦 照亮你！', 2.5, '✨'], dig: ['jump', '叩叩叩！', 2.2, '🪨'],
-    proud: ['spin', '🎓 考上了！', 3, '🎆'], cry: ['shrink', '嗚嗚好感動', 4, '💧'], dizzy: ['wiggle', '頭暈暈…', 4, '💫'],
+    sparkle: ['jump', '甜甜的！', 2.2, 'sparkle', 'star'], yum: ['wiggle', '好好吃！', 2.2, 'heartYellow', 'heart'], full: ['stretch', '飽飽了～', 2.2, 'heartYellow', 'millet'],
+    pond: ['jump', '好吃！', 2.2, 'heartGreen', 'lotus'], dance: ['dance', '啦啦啦～', 5, 'note', 'note'], think: ['stand', '想起很久以前的故事…', 5, 'thought', 'thought'],
+    obsess: ['wiggle', '亮晶晶…', 5, 'coin', 'coin'], glow: ['stand', '照亮你！', 2.5, 'sparkle', 'torch'], dig: ['jump', '叩叩叩！', 2.2, 'pebble', 'hammer'],
+    proud: ['spin', '考上了！', 3, 'firework', 'cap'], cry: ['shrink', '嗚嗚好感動', 4, 'drop', 'drop'], dizzy: ['wiggle', '頭暈暈…', 4, 'dizzy', 'dizzy'],
   };
   function react(r, fx, fav) {
     r.fx = fx; r.happy = 4;
     if (fx === 'doze') { r.state = 'sleep'; r.timer = 9; r.doze = 1; toast(`${r.c.name} 聽著聽著就打起瞌睡了`); blip(300, .3); return; }
     if (fx === 'explore') { r.boostT = 10; r.state = 'walk'; [r.tx, r.ty] = spot(r); toast(`${r.c.name} 戴上草帽，出發冒險！`); blip(1100); return; }
-    const [kind, msg, dur, em] = FX[fx] || FX.yum;
-    r.state = 'act'; r.act = [kind, fav ? '💖 最愛這個！' : fx === 'pond' && r.c.habitat !== 'pond' ? '嗯…還可以' : msg]; r.timer = r.actDur = dur;
-    burst(r, fav ? '💖' : em, fx === 'proud' ? 8 : 4); blip(fav ? 1040 : 820);
+    const [kind, msg, dur, em, ic] = FX[fx] || FX.yum;
+    r.state = 'act'; r.act = [kind, fav ? '最愛這個！' : fx === 'pond' && r.c.habitat !== 'pond' ? '嗯…還可以' : msg, fav ? 'heartRed' : ic]; r.timer = r.actDur = dur;
+    burst(r, fav ? 'heartRed' : em, fx === 'proud' ? 8 : 4); blip(fav ? 1040 : 820);
     if (fx === 'glow') r.glowT = 15;
     if (fx === 'dizzy') r.dizzyT = 8;
-    if (fx === 'proud') burst(r, '🎉', 4);
+    if (fx === 'proud') burst(r, 'confetti', 4);
     if (fx === 'dig') { const dl = daily(r.c); if (!dl.dug) { dl.dug = 1; const m = pick(['pebble', 'clay', 'pebble']); give(m); toast(`${r.c.name} 挖到了${MATS[m][1]}！`); } else toast('今天已經挖過囉'); }
   }
   function openCard(r) {
@@ -425,7 +426,7 @@ export function mount(view) {
         c.letters ||= []; c.letters.unshift({ t: Date.now(), text: t });
         const dl = daily(c); if (!dl.letter) { dl.letter = 1; addAff(c, 3); }
         diary(c, '收到了你寫的卡片，偷偷收進小窩'); saveC(c); award('letter'); s.close();
-        r.state = 'act'; r.act = ['jump', '💌 謝謝你！']; r.timer = r.actDur = 2.4; burst(r, '💌', 3); blip(880);
+        r.state = 'act'; r.act = ['jump', '謝謝你！', 'letter']; r.timer = r.actDur = 2.4; burst(r, 'letter', 3); blip(880);
       } }, '寄出'));
       ta.focus();
     }

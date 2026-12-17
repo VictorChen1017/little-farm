@@ -1,6 +1,7 @@
 import { S, saveMeta } from './store.js';
 import { pick } from './bases.js';
 import { ACC } from './acc.js';
+import * as art from './art.js';
 
 export const MATS = { twig: ['🪵', '小樹枝'], pebble: ['🪨', '小石頭'], clay: ['🏺', '黏土'], leaf: ['🍃', '葉子'], petal: ['🌸', '花瓣'],
   feather: ['🪶', '羽毛'], rice: ['🍚', '糯米'], bean: ['🫘', '紅豆'], honey: ['🍯', '蜂蜜'], cloth: ['🧵', '布料'] };
@@ -19,7 +20,7 @@ export const FOODS = {
   berry: { n: '莓果', i: '🍓', aff: 2, full: 15, fx: 'yum', d: '酸酸甜甜。' },
   lotusroot: { n: '蓮藕', i: 'b藕', aff: 1, full: 25, fx: 'pond', d: '池塘的朋友特別愛吃。' },
   waterlettuce: { n: '水芙蓉', i: 'b芙', aff: 1, full: 15, fx: 'pond', d: '浮在水面的小植物，池塘的朋友很喜歡。' },
-  abai: { n: '阿拜', i: 'b拜', aff: 1, full: 100, fx: 'full', d: '一口就飽足感全滿！' },
+  abai: { n: '阿拜', i: 'art:millet', aff: 1, full: 100, fx: 'full', d: '用小米做的原住民傳統食物，一口就飽足感全滿！' },
   snail: { n: '蝸牛肉', i: '🐌', aff: -2, full: 10, fx: 'dizzy', d: '看起來怪怪的…吃了可能會頭暈一下。' },
   profrec: { n: '楊教授的錄音檔', i: '🎧', aff: 1, full: 0, fx: 'doze', d: '聽著聽著就…' },
   ticket: { n: '演唱會門票', i: '🎫', aff: 3, full: 0, fx: 'dance', d: '要去聽演唱會了！' },
@@ -83,7 +84,8 @@ export function iconEl(id, size = 40) {
 }
 export function drawIcon(x, ic, cx, cy, s) {
   x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (ic === 'rt') {
+  if (ic?.startsWith?.('art:')) { art.draw(x, ic.slice(4), cx, cy, s * 1.1); }
+  else if (ic === 'rt') {
     x.translate(cx, cy); x.fillStyle = '#d9534f'; x.strokeStyle = '#4a3b32'; x.lineWidth = s * .05;
     x.beginPath(); x.ellipse(0, 0, s * .42, s * .34, 0, 0, 7); x.fill(); x.stroke();
     x.strokeStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.ellipse(0, 0, s * .2, s * .15, 0, 0, 7);

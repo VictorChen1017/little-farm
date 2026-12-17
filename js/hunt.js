@@ -1,6 +1,7 @@
 import { S, saveMeta, award } from './store.js';
 import { h, sheet, toast, blip } from './ui.js';
 import { rollLoot, claim } from './items.js';
+import * as art from './art.js';
 
 // 網路時間：讀取網站回應的 Date 標頭；離線時用手機時間
 let offset = 0;
@@ -22,56 +23,84 @@ export const fmtLeft = () => { const t = Math.ceil(nextIn() / 1000); return `${M
 
 export function openHunt(i, after) {
   if (!ready(i)) return toast(`這個草叢靜悄悄的，${fmtLeft()} 後再來看看`);
-  const W = 320, H = 280, cv = h('canvas', { class: 'hunt-cv' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
+  const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const info = h('div', { class: 'row between' }, h('span', {}, '手指按住瞄準，放開射箭'), h('b', { class: 'arrows' }));
-  let arrows = 3, aim = null, shot = null, over = false, t = 0, last = performance.now(), alive = true;
-  const s = sheet(h('div', { class: 'center' }, h('h3', {}, '🏹 草叢裡有動靜！'), cv, info), { onClose: () => { alive = false; } });
-  const tgt = () => [W / 2 + Math.sin(t * 1.3) * 90 + Math.sin(t * 2.9) * 18, 190 + Math.sin(t * 1.9) * 22];
+  const info = h('p', { class: 'muted small' }, '按住畫面往後拉開弓，拉越多射越遠；弓上的準心是方向，放開射箭');
+  let arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
+  const s = sheet(h('div', { class: 'center' }, h('h3', {}, '草叢裡有動靜！'), cv, info), { onClose: () => { alive = false; } });
+  const BX = W / 2, BY = H - 34, MAXP = 130;
+  const tgt = () => [W / 2 + Math.sin(t * 1.2) * 100 + Math.sin(t * 2.7) * 16, 118 + Math.sin(t * 1.7) * 26];
   const leaf = (lx, ly, r, c) => { x.fillStyle = c; x.strokeStyle = '#4a3b32'; x.lineWidth = 2; x.beginPath(); x.ellipse(lx, ly, r, r * .8, 0, 0, 7); x.fill(); x.stroke(); };
+  const aimOf = () => {
+    if (!pull) return { ang: -Math.PI / 2, pw: 0 };
+    const dx = pull.x0 - pull.x, dy = pull.y0 - pull.y, len = Math.hypot(dx, dy);
+    const pw = Math.min(1, len / MAXP), sway = pw > .6 ? Math.sin(t * 5) * .035 * pw : 0;
+    let ang = len > 6 ? Math.atan2(dy, dx) : -Math.PI / 2; ang = Math.max(-Math.PI + .25, Math.min(-.25, ang)) + sway;
+    return { ang, pw };
+  };
+  function drawArrow(ax, ay, ang, k = 1) {
+    x.save(); x.translate(ax, ay); x.rotate(ang); x.scale(k, k); x.strokeStyle = '#4a3b32'; x.lineWidth = 3; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(-34, 0); x.lineTo(0, 0); x.stroke();
+    x.fillStyle = '#4a3b32'; x.beginPath(); x.moveTo(4, 0); x.lineTo(-4, -4); x.lineTo(-4, 4); x.fill();
+    x.fillStyle = '#f4a7b9'; x.beginPath(); x.moveTo(-34, 0); x.lineTo(-40, -6); x.lineTo(-30, 0); x.lineTo(-40, 6); x.fill(); x.restore();
+  }
   function frame(now) {
     if (!alive) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now; if (!over) t += dt;
-    x.fillStyle = '#cfe6c4'; x.fillRect(0, 0, W, H);
-    for (let k = 0; k < 7; k++) leaf(20 + k * 47, 150 + (k % 2) * 10, 46, k % 2 ? '#7fbf78' : '#6fae6a');
-    x.fillStyle = '#6fae6a'; x.fillRect(0, 170, W, H);
-    const [tx, ty] = tgt(), sh = Math.sin(t * 30) * 3;
-    for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh, ty - 6 + Math.abs(k) * 6, 13, '#9ed39b');
-    x.font = '16px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#000'; x.fillText('✨', tx + sh, ty - 22);
-    for (let k = 0; k < 8; k++) leaf(k * 46, 262, 30, '#5f9e5c');
-    const bx = W / 2, by = H - 8;
-    const ang = aim ? Math.atan2(aim[1] - by, aim[0] - bx) : -Math.PI / 2;
-    x.save(); x.translate(bx, by); x.rotate(ang + Math.PI / 2); x.strokeStyle = '#9a7356'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 34, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.restore();
-    if (aim && !shot) {
-      const ax = aim[0] + Math.sin(t * 3.1) * 7, ay = aim[1] + Math.cos(t * 2.3) * 7; aim.real = [ax, ay];
-      x.strokeStyle = '#d96c6c'; x.lineWidth = 2; x.beginPath(); x.arc(ax, ay, 12, 0, 7); x.moveTo(ax - 18, ay); x.lineTo(ax + 18, ay); x.moveTo(ax, ay - 18); x.lineTo(ax, ay + 18); x.stroke();
-    }
+    const sky = x.createLinearGradient(0, 0, 0, 90); sky.addColorStop(0, '#d7ecd0'); sky.addColorStop(1, '#bfe0b4'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    for (let k = 0; k < 8; k++) leaf(k * 44, 70 + (k % 2) * 12, 40, k % 2 ? '#7fbf78' : '#6fae6a');
+    x.fillStyle = '#6fae6a'; x.fillRect(0, 90, W, 90);
+    const [tx, ty] = tgt(), sh = over ? 0 : Math.sin(t * 30) * 3;
+    for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh, ty + Math.abs(k) * 6, 13, '#9ed39b');
+    art.draw(x, 'sparkle', tx + sh, ty - 18, 16);
+    for (let k = 0; k < 9; k++) leaf(k * 40, 178, 26, '#5f9e5c');
+    x.fillStyle = '#e9dcc0'; x.fillRect(0, 190, W, H);
+    for (const a of stuck) drawArrow(a[0], a[1], a[2], .55);
+    const { ang, pw } = aimOf(), back = pw * 30;
+    // 弓
+    x.save(); x.translate(BX, BY); x.rotate(ang);
+    x.strokeStyle = '#9a7356'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.arc(-8, 0, 40, -1.15, 1.15); x.stroke();
+    const ex = -8 + Math.cos(1.15) * 40, ey = Math.sin(1.15) * 40;
+    x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ex, -ey); x.lineTo(-8 - back - 4, 0); x.lineTo(ex, ey); x.stroke();
+    if (!shot && arrows) { x.rotate(0); drawArrow(34 - back, 0, 0, 1); }
+    // 準心（裝在弓上）
+    x.strokeStyle = pw > .05 ? '#d96c6c' : 'rgba(217,108,108,.5)'; x.lineWidth = 2;
+    x.beginPath(); x.arc(56, 0, 8, 0, 7); x.moveTo(46, 0); x.lineTo(66, 0); x.moveTo(56, -10); x.lineTo(56, 10); x.stroke();
+    x.restore();
+    // 力道
+    x.fillStyle = 'rgba(255,250,240,.9)'; x.fillRect(W - 22, H - 110, 12, 92); x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.strokeRect(W - 22, H - 110, 12, 92);
+    x.fillStyle = pw > .85 ? '#d96c6c' : '#e8956b'; x.fillRect(W - 21, H - 19 - 90 * pw, 10, 90 * pw);
+    for (let k = 0; k < arrows; k++) art.draw(x, 'arrow', 18 + k * 22, H - 18, 22);
     if (shot) {
-      shot.p = Math.min(1, shot.p + dt / .28);
-      const px = bx + (shot.to[0] - bx) * shot.p, py = by + (shot.to[1] - by) * shot.p, a = Math.atan2(shot.to[1] - by, shot.to[0] - bx);
-      x.save(); x.translate(px, py); x.rotate(a); x.strokeStyle = '#4a3b32'; x.lineWidth = 3; x.beginPath(); x.moveTo(-26, 0); x.lineTo(0, 0); x.stroke();
-      x.fillStyle = '#f4a7b9'; x.beginPath(); x.moveTo(-26, 0); x.lineTo(-32, -5); x.lineTo(-28, 0); x.lineTo(-32, 5); x.fill(); x.restore();
-      if (shot.p >= 1 && !shot.end) { shot.end = 1; land(Math.hypot(shot.to[0] - tx, shot.to[1] - ty)); }
+      shot.p = Math.min(1, shot.p + dt / .35);
+      const e = shot.p, px = BX + (shot.to[0] - BX) * e, py = BY + (shot.to[1] - BY) * e - Math.sin(e * Math.PI) * 18;
+      drawArrow(px, py, shot.ang, 1 - e * .45);
+      if (shot.p >= 1 && !shot.end) { shot.end = 1; stuck.push([shot.to[0], shot.to[1], shot.ang]); land(Math.hypot(shot.to[0] - tx, shot.to[1] - ty)); }
     }
-    info.lastChild.textContent = '🏹'.repeat(arrows);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H - 40]; };
-  cv.addEventListener('pointerdown', e => { if (over || shot) return; cv.setPointerCapture(e.pointerId); aim = pos(e); });
-  cv.addEventListener('pointermove', e => { if (aim && !shot) { const a = pos(e); aim[0] = a[0]; aim[1] = a[1]; } });
-  cv.addEventListener('pointerup', () => { if (!aim || shot || over) return; shot = { to: aim.real || [aim[0], aim[1]], p: 0 }; arrows--; blip(500, .1, 'triangle'); });
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  cv.addEventListener('pointerdown', e => { if (over || shot || !arrows) return; cv.setPointerCapture(e.pointerId); const [px, py] = pos(e); pull = { x0: px, y0: py, x: px, y: py }; });
+  cv.addEventListener('pointermove', e => { if (!pull) return; const [px, py] = pos(e); pull.x = px; pull.y = py; });
+  const release = () => {
+    if (!pull) return; const { ang, pw } = aimOf(); pull = null;
+    if (pw < .12) return;
+    const range = 30 + pw * 240;
+    shot = { to: [BX + Math.cos(ang) * range, BY + Math.sin(ang) * range], ang, p: 0 }; arrows--; blip(300 + pw * 500, .12, 'triangle');
+  };
+  cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
   function land(d) {
     if (d < 24) {
       over = true; blip(1040, .2); award('hunt');
       const got = [claim(rollLoot())]; if (d < 11) got.push(claim(rollLoot()));
       finish(d < 11 ? '正中紅心！' : '射中了！', got);
     } else if (!arrows) { over = true; finish('沒射中…草叢裡掉出一點東西', [claim({ id: 'leaf', n: 1 })]); }
-    else { shot = null; aim = null; toast('差一點點！'); }
+    else { shot = null; toast(d < 50 ? '差一點點！' : '太遠或太近了，調整拉弓的力道'); }
   }
   function finish(title, got) {
     done(i);
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
-      h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, 350);
+      h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, 450);
   }
 }
