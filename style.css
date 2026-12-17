@@ -158,3 +158,9 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 .farm-top .chips { display: flex; gap: 5px; overflow-x: auto; flex: 1 1 100%; min-width: 0; scrollbar-width: none; padding: 2px; }
 .farm-top .chips::-webkit-scrollbar { display: none; }
 .farm-top .chips .chip { flex: 0 0 auto; }
+
+/* 底稿解鎖樹：每類一排，子節點前面畫一個小箭頭 */
+.tree-row { margin: 10px 0 4px; }
+.tree-name { margin: 0 0 4px 4px; }
+.card.pick.child { position: relative; }
+.card.pick.child::before { content: '→'; position: absolute; left: -11px; top: 50%; transform: translateY(-50%); color: #b8a68a; font-size: 16px; }

@@ -2,6 +2,7 @@ import { S, uid, saveC, saveD, saveMeta, diary, checkBadges, deleteCreature, del
 import { h, go, sheet, toast } from './ui.js';
 import { BASES, BIOMES, MOVES, TRAITS, NAMES, pick, BASE_ORDER } from './bases.js';
 import { thumb } from './acc.js';
+import { openList } from './unlock.js';
 import { el as artEl } from './art.js';
 
 export async function newCreature(base) {
@@ -50,10 +51,10 @@ export function nameSheet(c) {
       diary(c, `來到了${BIOMES.find(b => b.id === c.habitat).name}`);
       await saveC(c); s.close(); checkBadges();
       if (c.base !== 'blank') {
-        S.meta.unlocks = (S.meta.unlocks || 0) + 1; saveMeta();
-        const nb = BASE_ORDER[1 + S.meta.unlocks];
-        if (nb) setTimeout(() => toast(`解鎖新底稿：${BASES[nb].name}！`), 900);
-        if (nb === 'salmon') award('salmon');
+        const before = new Set(openList()); S.meta.unlocks = (S.meta.unlocks || 0) + 1; saveMeta();
+        const nb = openList().filter(id => !before.has(id) && id !== c.base);
+        if (nb.length) setTimeout(() => toast(`解鎖新底稿：${nb.map(id => BASES[id].name).join('、')}！`), 900);
+        if (nb.includes('salmon')) award('salmon');
       }
       const farm = await import('./farm.js'); farm.focus(c.id); go('farm');
     } }, '放進農場')));

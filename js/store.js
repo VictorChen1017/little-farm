@@ -19,6 +19,8 @@ export async function load() {
   S.meta = { ...structuredClone(DEF_META), ...S.meta };
   applyBiomeNames();
   S.meta.unlocks ??= S.creatures.filter(c => !c.isDraft && c.base !== 'blank').length;
+  // 改成解鎖樹之前已經打開的底稿，繼續保留
+  S.meta.legacyOpen ??= ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle', 'deer', 'bear', 'polarbear', 'penguin', 'seal'].slice(0, 2 + S.meta.unlocks);
   const OLD = ['🍙', '🍩', '🧋', '🍫', '🍕', '🌶️', '🍄', '💎', '📚', '🧸', '🎁', '🌈'], NEW = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
   for (const c of S.meta.custom) if (OLD.includes(c.i)) c.i = NEW[OLD.indexOf(c.i)];
   for (const c of S.creatures) { c.letters ||= []; c.diet = BASES[c.base]?.diet || 'omni'; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); }
