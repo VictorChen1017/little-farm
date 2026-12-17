@@ -2,6 +2,10 @@ import { S } from './store.js';
 import { el as artEl } from './art.js';
 export const ib = (name, text, size = 22) => [artEl(name, size, 'bi'), text];
 export const $ = (s, r = document) => r.querySelector(s);
+// replaceChildren/append 遇到 null 會印出 "null" 字樣，統一略過空值
+for (const m of ['replaceChildren', 'append']) { const f = Element.prototype[m]; Element.prototype[m] = function (...k) { return f.apply(this, k.filter(x => x != null && x !== false)); }; }
+// 芫荽字型是按字分批下載的：畫到 canvas 前要先把用到的字載好，不然會變成系統字
+export const fontReady = (str, spec = '40px Iansui') => Promise.race([document.fonts?.load(spec, str).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
 export function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {

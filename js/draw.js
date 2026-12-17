@@ -5,7 +5,7 @@ import { makeLayers, replay, LAYERS } from './render.js';
 import { thumb } from './acc.js';
 import { el as artEl, sprite } from './art.js';
 import { newCreature, editCreature } from './flows.js';
-import { TREE, isOpen, lockHint } from './unlock.js';
+import { TREE, isOpen, lockHint, lockConds } from './unlock.js';
 
 function preview(base) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 192;
@@ -19,12 +19,12 @@ export function mount(view) {
   const card = (id, child) => {
     const locked = !isOpen(id);
     return h('button', { class: 'card pick' + (locked ? ' locked' : '') + (child ? ' child' : ''), onclick: () => locked ? toast(`${lockHint(id)}就會解鎖`) : newCreature(id) },
-      h('i', { class: 'tape ' + (child ? 't2' : 't1') }), locked ? h('div', { class: 'lock' }, artEl('lock', 40)) : preview(id), h('b', {}, locked && !child ? '？？？' : BASES[id].name),
-      h('span', { class: 'muted small' }, locked ? lockHint(id) : BIOMES.find(b => b.id === BASES[id].habitat).name));
+      h('i', { class: 'tape ' + (child ? 't2' : 't1') }), locked ? h('div', { class: 'lock' }, artEl('lock', 40)) : preview(id), h('b', {}, locked && child ? '？？？' : BASES[id].name),
+      locked ? h('ul', { class: 'conds' }, ...lockConds(id).map(([t, ok]) => h('li', { class: ok ? 'ok' : '' }, (ok ? '✓ ' : '・') + t))) : h('span', { class: 'muted small' }, BIOMES.find(b => b.id === BASES[id].habitat).name));
   };
   view.append(h('div', { class: 'page' },
     h('h2', {}, '畫一位新朋友'),
-    h('p', { class: 'muted' }, '選一個底稿開始，或自由創作。畫完的範例動物越多，就會開啟新的類別；畫過某一類的第一隻，同類的其他動物也會解鎖。'),
+    h('p', { class: 'muted' }, '選一個底稿開始，或自由創作。每隻動物要同時達成兩個條件才會解鎖：牠住的生態區已經打開，而且畫過需要的動物（或畫滿需要的數量）。'),
     ...TREE.map(g => h('div', { class: 'tree-row' }, h('div', { class: 'tree-name muted small' }, g.name), h('div', { class: 'grid3' }, ...g.nodes.map(([id], i) => card(id, i > 0))))),
     h('div', { class: 'tree-row' }, h('div', { class: 'tree-name muted small' }, '自由'), h('div', { class: 'grid3' }, h('button', { class: 'card pick', onclick: () => newCreature('blank') }, h('i', { class: 'tape t3' }), preview('blank'), h('b', {}, '自由創作'), h('span', { class: 'muted small' }, '想畫什麼都可以')))),
     drafts.length ? h('h3', {}, '還沒畫完的草稿') : null,

@@ -1,4 +1,6 @@
-import { S, saveC, saveMeta, levelOf, BADGES, exportSave, importSave, checkBadges } from './store.js';
+import { CHANGELOG } from './changelog.js';
+import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, award, exportSave, importSave, checkBadges } from './store.js';
+import { give, nameOf } from './items.js';
 import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName } from './ui.js';
 import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
@@ -29,8 +31,8 @@ export function mount(view, focusId) {
   }
   function detail(c) {
     const b = BASES[c.base] || BASES.blank;
-    const name = h('input', { class: 'input', value: c.name, maxlength: 12, onchange: () => { c.name = name.value.trim() || c.name; saveC(c); render(); } });
-    const hab = h('select', { class: 'input', onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
+    const name = h('input', { class: 'input', value: c.name, maxlength: 12, onchange: () => { c.name = name.value.trim() || c.name; saveC(c); award('rename'); render(); } });
+    const hab = h('select', { class: 'input', onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.filter(x => bOpen(x.id) || x.id === c.habitat).map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
     const mv = h('select', { class: 'input', onchange: () => { c.move = mv.value; saveC(c); } }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
     const s = sheet(h('div', { class: 'detail' },
       h('div', { class: 'center' }, thumb(c, 170)),
@@ -59,23 +61,48 @@ export function mount(view, focusId) {
       h('p', { class: 'muted small' }, 'iPhone 也可以長按圖片「加入照片」'),
       h('button', { class: 'btn primary wide', onclick: () => saveImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '下載圖片')));
   }
+  // 成就章：四個階段，前一階段全部完成才看得到下一階段；完成一階段可以領獎勵
   function badges() {
-    sheet(h('div', {}, h('h3', {}, '成就章'), h('ul', { class: 'badges' }, ...Object.entries(BADGES).map(([k, v]) =>
-      h('li', { class: S.meta.badges.includes(k) ? 'got' : '' }, S.meta.badges.includes(k) ? artEl('medal', 22) : artEl('lock', 22), ' ' + v)))));
+    checkBadges(); S.meta.stageGot ||= [];
+    const got = id => S.meta.badges.includes(id), body = h('div', {});
+    const render = () => { let open = true;
+      body.replaceChildren(h('h3', {}, '成就章'), h('p', { class: 'muted small' }, '跟著成就章，一步一步發現農場裡的各種玩法。'), ...STAGES.map((st, i) => {
+        const n = st.ids.filter(got).length, done = n === st.ids.length, show = open; open = open && done;
+        const prize = [`${st.stars}★`, ...Object.entries(st.items).map(([k, v]) => `${nameOf(k)} ×${v}`)].join('、');
+        if (!show) return h('div', { class: 'bstage locked' }, h('b', {}, `第 ${i + 1} 階段　？？？`), h('div', { class: 'muted small' }, '完成上一個階段就會打開'));
+        return h('div', { class: 'bstage' + (done ? ' done' : '') }, h('div', { class: 'row', style: 'align-items:center' }, h('b', { class: 'grow' }, `第 ${i + 1} 階段　${st.name}`), h('span', { class: 'muted small' }, `${n} / ${st.ids.length}`)),
+          h('ul', { class: 'badges' }, ...st.ids.map(id => h('li', { class: got(id) ? 'got' : '' }, got(id) ? artEl('medal', 22) : artEl('lock', 22), h('span', {}, ' ' + BADGES[id], got(id) ? null : h('small', { class: 'muted hint' }, BADGE_HINT[id]))))),
+          S.meta.stageGot.includes(i) ? h('div', { class: 'muted small center' }, `已領取：${prize}`)
+            : h('button', { class: 'btn wide' + (done ? ' primary' : ''), disabled: !done, onclick: () => { S.meta.stars += st.stars; for (const [k, v] of Object.entries(st.items)) give(k, v); S.meta.stageGot.push(i); saveMeta(); toast(`領到了 ${prize}！`); render(); } }, done ? `領取階段獎勵：${prize}` : `階段獎勵：${prize}`));
+      })); };
+    render(); sheet(body);
   }
+  // 相簿：拍貼機一本，其他照片按月份分本；點進去一頁 4 張，可以左右翻頁
   async function album() {
-    const grid = h('div', { class: 'album' });
-    const s = sheet(h('div', {}, h('h3', {}, '相簿'), S.meta.album.length ? grid : h('p', { class: 'muted' }, '在農場按右上角的相機就能拍照')));
-    for (const id of S.meta.album) {
-      const p = await db.get('p:' + id); if (!p) continue;
-      grid.append(h('div', { class: 'photo' }, h('i', { class: 'tape t2' }), h('img', { src: p.data, onclick: () => viewPhoto(p) }), h('span', { class: 'muted small' }, fmtDate(p.at))));
-    }
-    function viewPhoto(p) {
-      s.close();
-      const v = sheet(h('div', { class: 'center' }, h('img', { src: p.data, class: 'full' }),
-        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => saveImage(p.data, dlName(`${S.meta.owner || '我'}的小屋-${p.biome || '農場'}`, p.at)) }, '下載'),
-          h('button', { class: 'btn warn', onclick: () => confirmSheet('刪除這張照片？', '刪除', async () => { S.meta.album = S.meta.album.filter(i => i !== p.id); await db.del('p:' + p.id); saveMeta(); v.close(); album(); }) }, '刪除'))));
-    }
+    const all = []; for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) all.push(p); }
+    const books = [], booth = all.filter(p => p.biome === '拍貼機');
+    if (booth.length) books.push({ title: '拍貼機', list: booth });
+    for (const p of all.filter(p => p.biome !== '拍貼機')) { const d = new Date(p.at), t = `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`; let b = books.find(b => b.title === t); if (!b) books.push(b = { title: t, list: [] }); b.list.push(p); }
+    const s = sheet(h('div', {}, h('h3', {}, '相簿'), books.length ? h('div', { class: 'books' }, ...books.map(b => h('button', { class: 'book', onclick: () => { s.close(); openBook(b, 0); } },
+      h('i', { class: 'tape t2' }), h('img', { src: b.list[0].data }), h('b', {}, b.title), h('span', { class: 'muted small' }, `${b.list.length} 張`)))) : h('p', { class: 'muted' }, '在農場按右上角的相機就能拍照')));
+  }
+  function openBook(b, pg) {
+    const N = 4, pages = Math.max(1, Math.ceil(b.list.length / N)), page = h('div', { class: 'album' }), lbl = h('span', { class: 'muted small' });
+    const show = (k, dir = 0) => { pg = Math.max(0, Math.min(pages - 1, k)); lbl.textContent = `${pg + 1} / ${pages}`; prev.disabled = pg === 0; next.disabled = pg === pages - 1;
+      page.replaceChildren(...b.list.slice(pg * N, pg * N + N).map((p, j) => h('div', { class: 'photo' }, h('i', { class: 'tape t2' }), h('img', { src: p.data, onclick: () => { v.close(); viewPhoto(b, pg * N + j); } }), h('span', { class: 'muted small' }, fmtDate(p.at)))));
+      if (dir) { page.classList.remove('flip-l', 'flip-r'); void page.offsetWidth; page.classList.add(dir > 0 ? 'flip-l' : 'flip-r'); } };
+    const prev = h('button', { class: 'btn small', onclick: () => show(pg - 1, -1) }, '‹ 上一頁'), next = h('button', { class: 'btn small', onclick: () => show(pg + 1, 1) }, '下一頁 ›');
+    let sx = null; page.addEventListener('pointerdown', e => { sx = e.clientX; }); page.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 50) show(pg + (e.clientX < sx ? 1 : -1), e.clientX < sx ? 1 : -1); sx = null; });
+    const v = sheet(h('div', {}, h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => { v.close(); album(); } }, '‹ 相簿'), h('h3', { class: 'grow', style: 'margin:0' }, b.title)),
+      page, h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, prev, lbl, next)));
+    show(pg);
+  }
+  function viewPhoto(b, i) {
+    const p = b.list[i];
+    const v = sheet(h('div', { class: 'center' }, h('img', { src: p.data, class: 'full', style: 'max-height:62vh;object-fit:contain' }),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { v.close(); openBook(b, Math.floor(i / 4)); } }, '‹ 回到這頁'),
+        h('button', { class: 'btn', onclick: () => saveImage(p.data, dlName(`${S.meta.owner || '我'}的小屋-${p.biome || '農場'}`, p.at)) }, '下載'),
+        h('button', { class: 'btn warn', onclick: () => confirmSheet('刪除這張照片？', '刪除', async () => { S.meta.album = S.meta.album.filter(x => x !== p.id); await db.del('p:' + p.id); saveMeta(); v.close(); b.list.splice(i, 1); b.list.length ? openBook(b, Math.min(Math.floor(i / 4), Math.ceil(b.list.length / 4) - 1)) : album(); }) }, '刪除'))));
   }
   function settings() {
     const file = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden', onchange: () => {
@@ -105,6 +132,8 @@ export function mount(view, focusId) {
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn primary', onclick: exportZip }, '匯出 zip'),
         h('button', { class: 'btn', onclick: () => file.click() }, '匯入存檔'), file),
+      h('details', { class: 'changelog' }, h('summary', { class: 'muted small' }, '改版紀錄'),
+        h('div', { class: 'list' }, ...CHANGELOG.map(([v, t]) => h('div', { class: 'cl-row' }, h('b', {}, v), h('span', { class: 'small' }, t))))),
       IS_BETA ? h('button', { class: 'btn wide', onclick: () => { s.close(); devPanel(); } }, '開發者工具（測試版限定）') : null,
       h('p', { class: 'muted small center' }, `版本 ${VERSION}${IS_BETA ? '（測試版）' : ''}`)));
   }

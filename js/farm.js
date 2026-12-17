@@ -4,14 +4,18 @@ import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js'
 import { fishReady, openFish } from './fish.js';
 import { goldReady, openGold } from './gold.js';
 import { biomeReady } from './games.js';
+import { bRange, bOpenIdx, bHint, bNeed } from './unlock.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
-import { h, sheet, toast, blip, go, ib } from './ui.js';
+import { h, sheet, toast, blip, go, ib, fontReady } from './ui.js';
 import { applyBiomeNames } from './store.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
+import { openBooth } from './booth.js';
+import { isNight, weatherOf } from './weather.js';
+import { rollTable } from './loot.js';
 
 let focusId = null, lastCam = null;
 export function focus(id) { focusId = id; }
@@ -59,6 +63,8 @@ const trib = (x, pts, w, sand, water) => { const go = () => { x.beginPath(); x.m
 const riverBand = (BW, yf) => [BW * (.32 + .3 * yf), 22 + 78 * yf];
 const mix = (a, b) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => (v + B[i]) >> 1)})`; };
 
+// 給拍貼機用：畫一張某個生態區的背景圖
+export function biomeImage(i, w = 600, hh = 600) { return buildBiome(i, w, hh, Math.round(hh * .42), 1); }
 function buildBiome(i, BW, H, GT, dpr) {
   const c = document.createElement('canvas'); c.width = Math.ceil(BW * dpr); c.height = Math.ceil(H * dpr);
   const x = c.getContext('2d'); x.scale(dpr, dpr);
@@ -192,7 +198,7 @@ function buildBiome(i, BW, H, GT, dpr) {
 
 export function renameBiome(i, after) {
   const b = BIOMES[i], inp = h('input', { class: 'input', maxlength: 8, value: b.name, placeholder: b.def });
-  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) S.meta.bnames[b.id] = v; else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
+  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) { S.meta.bnames[b.id] = v; award('rename'); } else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
   const s = sheet(h('div', {}, h('h3', {}, '幫這一區取名字'), h('p', { class: 'muted small' }, `原本叫「${b.def}」，最多 8 個字。`), inp,
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => done('') }, '改回原名'), h('button', { class: 'btn primary', onclick: () => done(inp.value.trim()) }, '就叫這個'))));
   setTimeout(() => inp.focus(), 50);
@@ -201,7 +207,10 @@ export function mount(view) {
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
   const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', savanna: 'acacia', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
   const curB = () => Math.max(0, Math.min(NB - 1, Math.floor((cam + W / 2) / BW)));
-  const goB = i => flyTo(Math.max(0, Math.min(NB - 1, i)) * BW + BW / 2 - W / 2);
+  const goB = i => { i = Math.max(0, Math.min(NB - 1, i)); if (!bOpenIdx(i)) lockToast(i); flyTo(i * BW + BW / 2 - W / 2); };
+  const lockToast = i => toast(`「${BIOMES[i].name}」還是新地圖，${bHint(BIOMES[i].id)}`);
+  // 鏡頭只能在打開的生態區裡移動，邊緣可以稍微看到下一張新地圖
+  function clampCam(v) { const [lo, hi] = bRange(), pk = Math.min(W * .3, 130); return Math.max(lo * BW - (lo > 0 ? pk : 0), Math.min(v, (hi + 1) * BW - W + (hi < NB - 1 ? pk : 0))); }
   // 上方導覽：◀ 目前區域 ▶，點中間打開地圖選單（區域再多也不會擠在一起）
   const hereIco = h('span', { class: 'nav-ico' }), hereName = h('span', {});
   const here = h('button', { class: 'nav-here', title: '打開地圖', onclick: openMap }, hereIco, hereName, h('span', { class: 'nav-map' }, '▾'));
@@ -209,12 +218,27 @@ export function mount(view) {
   function openMap() {
     const ci = curB();
     const s = sheet(h('div', {}, h('h3', {}, '農場地圖'), h('p', { class: 'muted small' }, '由左到右，從寒冷走到溫暖。點一下就能過去。'),
-      h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (biomeReady(b.id) ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
-        art.el(ICONS[i], 30), h('span', {}, b.name)))),
+      h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => bOpenIdx(i) ? h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (biomeReady(b.id) ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
+        art.el(ICONS[i], 30), h('span', {}, b.name)) : h('button', { class: 'map-cell locked', onclick: () => lockToast(i) }, art.el('lock', 30), h('span', {}, '新地圖', h('small', { class: 'muted' }, `再畫 ${Math.max(1, bNeed(b.id))} 隻動物`))))),
       h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
   }
   const stars = h('span', { class: 'stars' });
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
+  // 拍貼機入口（相機選單、玩耍選單）：沒買時顯示鎖頭，點了先問要不要免費試用（共 2 次）
+  const boothLocked = () => !S.meta.booth;
+  const boothLabel = () => boothLocked() ? ib('lock', '拍貼機') : ib('booth', '拍貼機');
+  function enterBooth(opts) {
+    if (S.meta.booth) return openBooth(opts);
+    const left = 2 - (S.meta.boothTrial || 0);
+    if (left <= 0) return boothInfo();
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `可以挑幾隻動物一起拍拍貼照、加字和貼紙。還沒買之前可以免費試用 ${left} 次，試完到雜貨攤用 30★ 買一台就能一直拍。`),
+      h('div', { class: 'row' }, h('button', { class: 'btn grow', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤'),
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `免費試用（剩 ${left} 次）`))));
+  }
+  function boothInfo() {
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '免費試用已經用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 3★）就能繼續拍。'),
+      h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
+  }
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });
   wrap.append(cv, top, resting); view.append(wrap);
   const x = cv.getContext('2d');
@@ -225,9 +249,10 @@ export function mount(view) {
     cv.width = W * dpr; cv.height = H * dpr;
     GT = Math.round(H * .42); GB = H - 14; BW = Math.max(Math.round(W * 1.5), 560);
     bgs = [];
-    cam = Math.max(0, Math.min(cam, BW * NB - W));
+    cam = clampCam(cam);
   }
   resize();
+  fontReady(BIOMES.map(b => b.name).join('') + '新地圖再畫隻0123456789', '20px Iansui').then(() => { bgs = []; });
   if (lastCam == null) cam = BIOMES.findIndex(b => b.id === 'house') * BW + BW / 2 - W / 2;
   const ro = new ResizeObserver(() => { const ow = W, oh = H; resize(); if (ow !== W || oh !== H) placeAll(); }); ro.observe(wrap);
 
@@ -261,7 +286,7 @@ export function mount(view) {
   placeAll();
   if (focusId) { const r = runtime.find(r => r.c.id === focusId); if (r) cam = r.x - W / 2; focusId = null; }
   if (focusB >= 0) { cam = focusB * BW + BW / 2 - W / 2; focusB = -1; }
-  cam = Math.max(0, Math.min(cam, BW * NB - W));
+  cam = clampCam(cam);
 
   const hour = () => new Date().getHours();
   const night = () => { const hr = hour(); return hr >= 21 || hr < 6; };
@@ -281,6 +306,11 @@ export function mount(view) {
     if (r.boostT > 0) { r.state = 'walk'; [r.tx, r.ty] = spot(r); return; }
     const i = biomeIdx(r.c), sleepy = r.c.traits?.includes('愛睡覺');
     if (night() && Math.random() < .8) { r.state = 'sleep'; r.timer = 8 + Math.random() * 10; return; }
+    // 感情好（親密度 3 級以上）的動物偶爾會跑去找同一區的好朋友一起玩
+    if (levelOf(r.c.affection) >= 3 && Math.random() < .18) {
+      const f = runtime.find(o => o !== r && o.c.habitat === r.c.habitat && levelOf(o.c.affection) >= 3 && o.state !== 'sleep' && !o.meet && Math.hypot(o.x - r.x, o.y - r.y) < BW * .6);
+      if (f) { r.meet = f; r.state = 'walk'; r.tx = f.x + (f.x > r.x ? -46 : 46); r.ty = f.y; return; }
+    }
     const q = Math.random();
     if (q < (sleepy ? .35 : .5)) {
       r.state = 'walk';
@@ -297,6 +327,10 @@ export function mount(view) {
       if (r.state === 'chase') sp = Math.max(sp, 60);
       if (dist < 4) {
         if (r.state === 'chase') { const ty = toys.find(t => t.r === r); toys = toys.filter(t => t.r !== r); if (ty) { r.state = 'act'; r.act = ['jump', '好好玩！', ty.e]; r.timer = r.actDur = 1.6; addAff(r.c, 2); burst(r, 'heartYellow'); blip(880); return; } }
+        if (r.meet) { const f = r.meet; r.meet = null; if (f.state !== 'sleep') { for (const o of [r, f]) { o.state = 'act'; o.act = ['jump', '一起玩！', 'heartRed']; o.timer = o.actDur = 2.4; burst(o, 'heartRed', 3); }
+          blip(990, .12); note(r, `${r.c.name} 和 ${f.c.name} 玩在一起`);
+          for (const [a, b] of [[r, f], [f, r]]) { const dl = daily(a.c); if (!(dl.played || []).includes(b.c.id)) { dl.played = [...(dl.played || []), b.c.id]; diary(a.c, `和${b.c.name}一起玩了好久`); saveC(a.c); } }
+          return; } }
         r.state = 'idle'; r.timer = .8 + Math.random() * 2; return;
       }
       if (Math.abs(dx) > 2) r.face = dx > 0 ? 1 : -1;
@@ -410,7 +444,10 @@ export function mount(view) {
     if (!spotReady(sp)) return;
     const [wx, wy] = spotPos(sp), got = rollSpot(sp.id), [{ id }, mm] = got, m = mm?.id, mn = mm?.n; S.meta.picks[sp.id] = netNow(); for (const g of got) give(g.id, g.n);
     pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
-    blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}！`);
+    // 晚上才撿得到的東西
+    let extra = '';
+    if (isNight() && Math.random() < .5) { const [n] = rollTable('night'); give(n.id, n.n); pops.push({ a: food(n.id)?.i || n.id, x: wx - 26, y: wy - 24, l: 1.4 }); extra = `，夜裡還發現了${nameOf(n.id)}`; award('night'); }
+    award('spot'); blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}${extra}！`);
   }
   function bubble(bx, by, text, icon) {
     x.font = '15px Iansui, sans-serif'; const tw = x.measureText(text).width, iw = icon ? 22 : 0, w = tw + 16 + iw;
@@ -424,12 +461,34 @@ export function mount(view) {
 
   let last = performance.now(), dtNow = 0;
   let lastCi = -1;
+  // ---- 夜空、螢火蟲、雨、雪
+  const STARS = Array.from({ length: 40 }, (_, k) => [((k * 97) % 100) / 100, ((k * 53) % 100) / 100, 1 + (k % 3) * .6]);
+  let drops = [];
+  function drawSkyFx(T, i0, i1, dt) {
+    const hr = hour(), nightNow = hr >= 20 || hr < 6;
+    if (nightNow) {
+      const sg = x.createLinearGradient(0, 0, 0, GT + 30); sg.addColorStop(0, 'rgba(28,36,84,.62)'); sg.addColorStop(1, 'rgba(28,36,84,0)'); x.fillStyle = sg; x.fillRect(0, 0, W, GT + 30);
+      for (let i = i0; i <= i1; i++) { const bx = i * BW - cam;
+        for (const [fx, fy, r] of STARS) { x.globalAlpha = .5 + .5 * Math.sin(T * 2 + fx * 40); x.fillStyle = '#fffbe0'; x.beginPath(); x.arc(bx + fx * BW, 8 + fy * (GT - 20), r, 0, 7); x.fill(); }
+        x.globalAlpha = 1;
+        if (i % 3 === 2) { x.save(); x.beginPath(); x.arc(bx + BW * .78, GT * .3, 16, 0, 7); x.arc(bx + BW * .78 + 8, GT * .3 - 5, 14, 0, 7, true); x.fillStyle = '#fff3c4'; x.fill('evenodd'); x.restore(); }
+        if (!['snow', 'desert'].includes(BIOMES[i].id)) for (let k = 0; k < 7; k++) { const fx = bx + ((k * 131 + T * 9 * (k % 2 ? 1 : -1)) % BW + BW) % BW, fy = GT + (GB - GT) * (.2 + ((k * 37) % 60) / 100) + Math.sin(T * 1.5 + k) * 14;
+          x.globalAlpha = .4 + .6 * Math.abs(Math.sin(T * 2.4 + k)); const g = x.createRadialGradient(fx, fy, 0, fx, fy, 9); g.addColorStop(0, 'rgba(255,250,170,1)'); g.addColorStop(1, 'rgba(255,250,170,0)'); x.fillStyle = g; x.fillRect(fx - 9, fy - 9, 18, 18); }
+        x.globalAlpha = 1; }
+    }
+    for (let i = i0; i <= i1; i++) { const w = weatherOf(BIOMES[i].id); if (w === 'clear') continue;
+      const bx = Math.max(0, i * BW - cam), ex = Math.min(W, (i + 1) * BW - cam), n = w === 'rain' ? 70 : 45;
+      for (let k = 0; k < n; k++) { const sx = bx + ((k * 173.3 + (w === 'snow' ? Math.sin(T + k) * 20 : 0)) % Math.max(1, ex - bx)), sp = w === 'rain' ? 420 : 40, sy = ((k * 89.7 + T * sp) % (H + 20)) - 10;
+        if (w === 'rain') { x.strokeStyle = 'rgba(120,150,190,.55)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx - 3, sy + 12); x.stroke(); }
+        else { x.fillStyle = '#ffffff'; x.strokeStyle = 'rgba(120,145,175,.7)'; x.lineWidth = 1; x.beginPath(); x.arc(sx, sy, 2.2 + (k % 3), 0, 7); x.fill(); x.stroke(); } }
+      x.fillStyle = w === 'rain' ? 'rgba(110,130,160,.10)' : 'rgba(150,170,200,.08)'; x.fillRect(bx, 0, ex - bx, H); }
+  }
   function frame(t) {
     if (!alive) return;
     const dt = dtNow = Math.min(.05, (t - last) / 1000); last = t;
     if (flyT !== null) { cam += (flyT - cam) * Math.min(1, dt * 6); if (Math.abs(flyT - cam) < 1) flyT = null; }
     else if (!drag && Math.abs(vel) > 5) { cam -= vel * dt; vel *= Math.pow(.04, dt); }
-    cam = Math.max(0, Math.min(cam, BW * NB - W)); lastCam = cam;
+    cam = clampCam(cam); lastCam = cam;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
@@ -441,15 +500,31 @@ export function mount(view) {
     parts = parts.filter(p => (p.life -= dt) > 0);
     for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; x.globalAlpha = Math.min(1, p.life); art.draw(x, p.e, p.x - cam, p.y, 22); }
     x.globalAlpha = 1;
+    drawSkyFx(t / 1000, i0, i1, dt);
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
+    drawLocks(i0, i1);
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
-    const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
+    const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; hereName.style.fontSize = BIOMES[ci].name.length > 5 ? '12.5px' : ''; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
     stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  const flyTo = v => { flyT = Math.max(0, Math.min(v, BW * NB - W)); vel = 0; };
+  // 還沒打開的生態區：蓋一層紙霧，交界處漸層過去，並立一張「新地圖」牌子
+  function drawLocks(i0, i1) {
+    const [lo, hi] = bRange();
+    for (let i = i0; i <= i1; i++) { if (i >= lo && i <= hi) continue;
+      const L = i * BW - cam, right = i > hi, g = x.createLinearGradient(right ? L : L + BW, 0, right ? L + 90 : L + BW - 90, 0);
+      g.addColorStop(0, 'rgba(246,239,226,0)'); g.addColorStop(1, 'rgba(246,239,226,.82)'); x.fillStyle = g; x.fillRect(L, 0, BW, H);
+      if ((right && i === hi + 1) || (!right && i === lo - 1)) {
+        const cw = 96, cx = right ? L + 10 : L + BW - 10 - cw, cy = H * .3;
+        x.save(); x.translate(cx + cw / 2, cy + 34); x.rotate(right ? -.04 : .04); x.fillStyle = '#fffaf0'; x.shadowColor = 'rgba(0,0,0,.15)'; x.shadowBlur = 6; x.fillRect(-cw / 2, -34, cw, 68); x.shadowColor = 'transparent';
+        x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.strokeRect(-cw / 2, -34, cw, 68); art.draw(x, 'lock', 0, -14, 22);
+        x.fillStyle = '#4a3b32'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '15px Iansui, sans-serif'; x.fillText('新地圖', 0, 8);
+        x.font = '12px Iansui, sans-serif'; x.fillStyle = '#8c7a6b'; x.fillText(`再畫 ${Math.max(1, bNeedI(i))} 隻`, 0, 24); x.restore();  } }
+  }
+  const bNeedI = i => bNeed(BIOMES[i].id);
+  const flyTo = v => { flyT = clampCam(v); vel = 0; };
 
   // ---- 觸控
   let drag = null;
@@ -459,6 +534,7 @@ export function mount(view) {
     const rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top;
     cv.setPointerCapture(e.pointerId); flyT = null; vel = 0;
     const g = hitGift(px, py);
+    const tb = Math.floor((px + cam) / BW); if (!bOpenIdx(tb)) { drag = { lockI: tb, r: null, x0: e.clientX, lx: e.clientX, ly: e.clientY, t0: e.timeStamp, dist: 0, petAcc: 0, lt: e.timeStamp }; return; }
     const spH = !hitR(px, py) && spotHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (spH) { pickSpot(spH[0]); return; }
     if (g) { claimGift(g); return; }
@@ -481,6 +557,7 @@ export function mount(view) {
   const up = e => {
     if (!drag) return;
     if (drag.r && drag.dist < 12 && e.timeStamp - drag.t0 < 500) openCard(drag.r);
+    if (drag.lockI != null && drag.dist < 12) lockToast(drag.lockI);
     if (e.timeStamp - drag.lt > 80) vel = 0;
     drag = null;
   };
@@ -490,7 +567,7 @@ export function mount(view) {
   function claimGift(r) {
     const n = 1 + levelOf(r.c.affection); daily(r.c).gift = false;
     S.meta.stars += n; const g = pick(GIFTS), m = pick(COMMON); give(m, 1);
-    diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, 'star', 3); blip(990, .18, 'triangle');
+    award('gift'); diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, 'star', 3); blip(990, .18, 'triangle');
     note(r, `${r.c.name} 送你${g}（+${n}★，${MATS[m][1]} ×1）`);
   }
   function mood(r) {
@@ -525,6 +602,7 @@ export function mount(view) {
     if (fx === 'proud') burst(r, 'confetti', 4);
     if (fx === 'dig') { const dl = daily(r.c); if (!dl.dug) { dl.dug = 1; const m = pick(['pebble', 'clay', 'pebble']); give(m); note(r, `${r.c.name} 挖到了${MATS[m][1]}！`); } else toast('今天已經挖過囉'); }
   }
+  let giveTab = 'all';
   function openCard(r) {
     const c = r.c, b = BASES[c.base] || BASES.blank, lv = levelOf(c.affection), fl = curFull(c);
     const s = sheet(h('div', { class: 'card-c' },
@@ -534,7 +612,7 @@ export function mount(view) {
         h('div', { class: 'small' }, '肚子 ', h('span', { class: 'bar' }, h('i', { style: `width:${fl}%` }))))),
       h('div', { class: 'grid4' },
         h('button', { class: 'btn', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
-        h('button', { class: 'btn', onclick: play }, ...ib('ball', '玩耍')),
+        h('button', { class: 'btn', onclick: playMenu }, ...ib('ball', '玩耍')),
         h('button', { class: 'btn', onclick: letter }, ...ib('letter', '寫卡片')),
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
         h('button', { class: 'btn', onclick: () => go('codex', c.id) }, ...ib('book', '圖鑑')),
@@ -543,12 +621,16 @@ export function mount(view) {
         h('button', { class: 'btn', onclick: pocket }, ...ib('pouch', '收起來'))),
       h('p', { class: 'muted small' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
     function giveMenu() {
-      const ids = [...Object.keys(FOODS).filter(k => count(k)), ...S.meta.custom.map(x => x.id)];
-      ids.sort((p, q) => (q === b.fav) - (p === b.fav));
-      s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`),
+      const QUIRK = ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
+      const cat = k => !FOODS[k] ? 'custom' : QUIRK.includes(FOODS[k].fx) ? 'fun' : 'food';
+      const all = [...Object.keys(FOODS).filter(k => count(k)), ...S.meta.custom.map(x => x.id)];
+      const ids = (giveTab === 'all' ? all : all.filter(k => cat(k) === giveTab)).sort((p, q) => (q === b.fav) - (p === b.fav));
+      const tabs = h('div', { class: 'row wrap' }, ...[['all', '全部'], ['food', '食物'], ['fun', '彩蛋道具'], ['custom', '自創']].map(([k, n]) =>
+        h('button', { class: 'chip' + (giveTab === k ? ' on' : ''), onclick: () => { giveTab = k; giveMenu(); } }, `${n} ${k === 'all' ? all.length : all.filter(x => cat(x) === k).length}`)));
+      s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`), all.length ? tabs : null,
         ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); feed(k); } },
           iconEl(k, 40), h('span', {}, food(k).n), h('span', { class: 'muted small' }, FOODS[k] && !isKeep(k) ? `×${count(k)}` : '∞'))))
-          : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
+          : all.length ? h('p', { class: 'muted' }, '這一類現在沒有東西。') : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
     }
     function feed(k) {
       const f = food(k), fav = k === b.fav, now = curFull(c);
@@ -556,6 +638,7 @@ export function mount(view) {
       if (nope) { r.state = 'act'; r.act = ['wiggle', nope]; r.timer = r.actDur = 2; note(r, `${c.name} 聞了一下就把頭轉開了`); return; }
       if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !isKeep(k)) take(k);
+      award('feed');
       if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       react(r, f.fx, fav);
       const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
@@ -577,8 +660,13 @@ export function mount(view) {
       } }, '寄出'));
       ta.focus();
     }
+    function playMenu() {
+      s.box.lastChild.replaceChildren(h('h3', {}, `要和 ${c.name} 玩什麼？`), h('div', { class: 'row' },
+        h('button', { class: 'btn grow', onclick: play }, ...ib('ball', '互動')),
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel())));
+    }
     function play() {
-      s.close(); const i = biomeIdx(c), e = pick(TOYS);
+      s.close(); award('play'); const i = biomeIdx(c), e = pick(TOYS);
       const t = { e, x: Math.min(Math.max(r.x + (Math.random() < .5 ? -1 : 1) * (80 + Math.random() * 80), i * BW + 40), (i + 1) * BW - 40), y: GT + 40 + Math.random() * (GB - GT - 50), r };
       toys = toys.filter(o => o.r !== r); toys.push(t);
       r.state = 'chase'; r.tx = t.x; r.ty = t.y;
@@ -595,6 +683,11 @@ export function mount(view) {
     }
   }
 
+  function camMenu() {
+    const s = sheet(h('div', {}, h('h3', {}, '要拍什麼呢？'), h('div', { class: 'row' },
+      h('button', { class: 'btn grow', onclick: () => { s.close(); setTimeout(photo, 350); } }, ...ib('camera', '拍下這一區')),
+      h('button', { class: 'btn grow' + (boothLocked() ? '' : ' primary'), onclick: () => { s.close(); enterBooth({ cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel()))));
+  }
   async function photo() {
     const k = Math.min(1, 720 / cv.width), t = document.createElement('canvas');
     t.width = cv.width * k; t.height = cv.height * k; t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);

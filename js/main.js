@@ -11,13 +11,14 @@ import { intro } from './intro.js';
 import { syncTime } from './hunt.js';
 import { whatsNew } from './devtools.js';
 import { IS_BETA } from './version.js';
+import { claimKey, checkSpecial } from './special.js';
 
 registerPages({ farm, draw, codex, wardrobe, editor, bag });
 document.addEventListener('gesturestart', e => e.preventDefault());
 // 暫時只認一根手指：畫布上第二根以後的觸點全部忽略（避免多指時畫面跳動）
 let activePtr = null;
 const onlyOne = e => {
-  if (e.target?.tagName !== 'CANVAS') return;
+  if (e.target?.tagName !== 'CANVAS' || e.target.classList.contains('booth-cv')) return; // 拍貼機可以雙指縮放
   if (e.type === 'pointerdown') { if (activePtr === null) activePtr = e.pointerId; else if (e.pointerId !== activePtr) { e.stopImmediatePropagation(); e.preventDefault(); } }
   else if (activePtr !== null && e.pointerId !== activePtr) { e.stopImmediatePropagation(); e.preventDefault(); }
 };
@@ -30,10 +31,11 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();
+  await claimKey();
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  if (!S.meta.owner || !S.meta.tut) intro(() => go('farm')); else whatsNew();
+  if (!S.meta.owner || !S.meta.tut) intro(() => { go('farm'); checkSpecial(); }); else { whatsNew(); setTimeout(checkSpecial, 400); }
   if (IS_BETA) document.body.classList.add('beta');
   syncTime();
 })();

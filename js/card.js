@@ -5,10 +5,10 @@ import { drawCreature } from './acc.js';
 import { tape } from './farm.js';
 import { BASES, BIOMES } from './bases.js';
 import { draw as art } from './art.js';
-import { fmtDate } from './ui.js';
+import { fmtDate, fontReady } from './ui.js';
 
 export async function makeCard(c) {
-  try { await document.fonts.load('40px Iansui'); } catch { }
+  await fontReady(c.name + (S.meta.owner || '') + ' 的小農場種類住在生日個性、/0123456789' + (BASES[c.base]?.name || '') + BIOMES.map(b => b.name).join('') + (c.traits || []).join(''));
   const W = 600, H = 860, k = 2, cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
   const x = cv.getContext('2d'); x.scale(k, k);
   const b = BASES[c.base] || BASES.blank, bm = BIOMES.find(q => q.id === c.habitat) || BIOMES[0];
