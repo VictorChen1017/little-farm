@@ -1,9 +1,14 @@
 // 版本號：dev 每一輪修改 +0.1（1.1、1.2…），Victor 驗收後合進 main 升大版號（2.0…）
-export const VERSION = '4.2';
+export const VERSION = '4.3';
 export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.0.0.1'].includes(location.hostname);
 // 大版本更新說明（圖文卡）：大版號進 main 時填寫，玩家更新後第一次打開會跳出一次
 // 格式：'2.0': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
+  '4.3': { title: '4.3 版更新了！', items: [
+    { art: 'dc_swing', text: '農場可以布置了！按右上角的「布置」，把鞦韆、路燈、聖誕樹擺到喜歡的地方。' },
+    { art: 'dc_fence', text: '雜貨攤多了一排布置小物，柵欄、花圃這些也能用材料自己做。' },
+    { art: 'hand', text: '新手提示框裡點一下就會動，剛開始玩的前 30 分鐘都是好天氣。' },
+  ] },
   '4.0': { title: '4.0 版更新了！', items: [
     { art: 'note', text: '農場有聲音了！八音盒、管樂團，還有每一區自己的環境音，在設定裡可以調音量。' },
     { art: 'pencil', text: '畫筆變多了，還能捏開畫布放大畫小細節。點「筆刷」看看藏了哪些筆。' },

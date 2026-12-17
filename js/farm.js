@@ -601,7 +601,7 @@ export function mount(view) {
   // ---- 布置模式（4.3）：右上角「布置」進入，下方收納盤；擺出去的小物存在 S.meta.decor
   S.meta.decor ??= [];
   let deco = false, dsel = null, lamps = [];
-  const U = () => Math.min(H * .3, W * .42) / 100;
+  const U = () => Math.min(H * .3, W * .42) / 140;
   const dBi = d => BIOMES.findIndex(b => b.id === d.b);
   const dPos = d => [dBi(d) * BW + d.x * BW, GT + d.y * (H - GT)];
   const dSize = d => DECOR[d.id].sz * U() * (d.s || 1) * (.78 + .32 * d.y);

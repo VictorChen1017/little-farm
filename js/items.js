@@ -130,6 +130,11 @@ export const RECIPES = [
   { out: 'eggcake', need: { rice: 1, honey: 1 } },
   { out: 'curry', need: { rice: 1, meat: 1 } },
   { out: 'mos', need: { rice: 1, veg: 1, bean: 1 } },
+  // 布置小物（4.3）：簡單的幾樣用常見材料就能做，不用圖紙
+  { out: 'dc_fence', decor: 1, need: { twig: 4 } },
+  { out: 'dc_stonepath', decor: 1, need: { pebble: 4 } },
+  { out: 'dc_flowerbed', decor: 1, need: { petal: 2, leaf: 1, clay: 1 } },
+  { out: 'dc_pot', decor: 1, need: { clay: 2, leaf: 1 } },
   { out: 'resmap', bp: 1, src: 'fish', need: { leaf: 2, petal: 1 } },
   { out: 'latebell', bp: 1, need: { pebble: 1, leaf: 1 } },
   { out: 'azalea', bp: 1, need: { petal: 2, leaf: 1 } },
@@ -153,11 +158,6 @@ export const RECIPES = [
   { out: 'obsglasses', mineral: 'obsidian', need: { obsidian: 2, twig: 1 } },
   { out: 'amberpend', mineral: 'amber', need: { amber: 1, twig: 1 } },
   { out: 'fossilpin', mineral: 'ammonite', need: { ammonite: 1, clay: 1 } },
-  // 布置小物（4.3）：簡單的幾樣用常見材料就能做，不用圖紙
-  { out: 'dc_fence', decor: 1, need: { twig: 4 } },
-  { out: 'dc_stonepath', decor: 1, need: { pebble: 4 } },
-  { out: 'dc_flowerbed', decor: 1, need: { petal: 2, leaf: 1, clay: 1 } },
-  { out: 'dc_pot', decor: 1, need: { clay: 2, leaf: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
 export const MAT_SRC = { ginkgo: '晚上到林間小徑的採集點撿', twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', film_dot: '雜貨攤（拍貼機用）', film_tape: '雜貨攤（拍貼機用）', film_night: '雜貨攤（拍貼機用）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
