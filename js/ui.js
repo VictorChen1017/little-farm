@@ -73,3 +73,5 @@ export async function saveImage(dataUrl, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}.${ext}`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+// iPhone / iPad（iPadOS 會假裝成 Mac，用觸控點數分辨）：只跟 iOS 有關的提示才顯示
+export const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
