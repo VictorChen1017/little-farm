@@ -65,17 +65,32 @@ export function addAff(c, n) {
   if (after > before) {
     diary(c, `和你更親近了（${'♥'.repeat(after)}）`);
     toast(`${c.name} 的親密度升到 ${after} 級！`);
+    if (after >= 3) award('lv3');
     if (after === 5) award('lv5');
   }
   saveC(c);
   return g;
 }
 
+// 成就章是「導引」：每個都提示一個還沒發現的玩法，依正常的遊玩順序分成四個階段
 export const BADGES = {
-  first: '畫出第一位朋友', five: '每個生態區都有住民', ten: '農場有 10 位朋友', dress: '第一次換裝',
-  lv5: '和一位朋友親密度滿格', photo: '拍下第一張照片', acc: '畫了自己的飾品', fix: '修改過一次畫像',
-  hunt: '第一次射中草叢', fish: '第一次釣到魚', craft: '第一次合成', letter: '寫了第一張卡片', salmon: '解鎖鮭魚', gold: '第一次淘到金', booth: '拍貼機',
+  first: '畫出第一位朋友', feed: '第一次餵東西', gift: '收下動物的小禮物', spot: '第一次採集', play: '和動物玩耍', dress: '第一次換裝',
+  hunt: '第一次射中草叢', craft: '第一次合成', shop: '在雜貨攤買東西', draw5: '農場有 5 位朋友', map: '打開新地圖', photo: '拍下第一張照片', rename: '幫朋友或地方取名字', salmon: '解鎖鮭魚',
+  fish: '第一次釣到魚', gold: '第一次淘到金', letter: '寫了第一張卡片', barter: '第一次以物易物', sell: '第一次賣東西', booth: '拍貼機', fix: '修改過一次畫像', acc: '畫了自己的飾品', lv3: '和一位朋友變成好朋友', ten: '農場有 10 位朋友',
+  lv5: '和一位朋友親密度滿格', night: '在夜裡撿到特別的東西', twenty: '農場有 20 位朋友', allmap: '打開所有地圖', five: '每個生態區都有住民',
 };
+export const BADGE_HINT = {
+  first: '到「畫畫」選一個底稿開始畫', feed: '在農場點一隻動物，選「給東西」', gift: '動物頭上冒出禮物時，點一下禮物', spot: '農場裡發亮、冒星星的地方可以點', play: '點一隻動物，選「玩耍」', dress: '到「衣櫃」幫動物戴飾品',
+  hunt: '林間小徑的草叢沙沙作響時，點它拉弓', craft: '背包裡的「合成」，用材料做東西', shop: '背包裡的「雜貨攤」', draw5: '再多畫幾位朋友', map: '畫的動物變多，右邊的新地圖就會打開', photo: '按農場右上角的相機', rename: '在圖鑑幫動物改名，或在地圖幫生態區改名', salmon: '畫滿 2 隻範例動物並打開清清河川',
+  fish: '荷花池塘的碼頭可以釣魚', gold: '清清河川可以淘金', letter: '在圖鑑點一隻動物，寫卡片給牠', barter: '雜貨攤的「以物易物」', sell: '把淘到的金子或多的材料賣給雜貨攤', booth: '相機選單或動物的「玩耍」裡的拍貼機', fix: '在圖鑑點「修改畫像」', acc: '到衣櫃畫一個自己的飾品', lv3: '每天餵牠、陪牠玩，親密度到 3 級', ten: '農場有 10 位朋友',
+  lv5: '親密度到滿格 5 級', night: '晚上 7 點後去採集看看', twenty: '畫滿 20 位朋友', allmap: '一路往右、再往左，打開所有生態區', five: '讓每個生態區都住著朋友',
+};
+export const STAGES = [
+  { name: '新手農夫', ids: ['first', 'feed', 'gift', 'spot', 'play', 'dress'], stars: 10, items: { film_dot: 2 } },
+  { name: '小小探險家', ids: ['hunt', 'craft', 'shop', 'draw5', 'map', 'photo', 'rename', 'salmon'], stars: 15, items: { film_tape: 2 } },
+  { name: '農場好幫手', ids: ['fish', 'gold', 'letter', 'barter', 'sell', 'booth', 'fix', 'acc', 'lv3', 'ten'], stars: 20, items: { film_night: 2 } },
+  { name: '大農場主', ids: ['lv5', 'night', 'twenty', 'allmap', 'five'], stars: 30, items: { film_dot: 1, film_tape: 1, film_night: 1 } },
+];
 export function award(id) {
   if (S.meta.badges.includes(id)) return;
   S.meta.badges.push(id); S.meta.stars += 3; saveMeta();
@@ -84,7 +99,13 @@ export function award(id) {
 export function checkBadges() {
   const live = S.creatures.filter(c => !c.isDraft);
   if (live.length >= 1) award('first');
+  if (live.length >= 5) award('draw5');
   if (live.length >= 10) award('ten');
+  if (live.length >= 20) award('twenty');
+  if (live.some(c => levelOf(c.affection) >= 3)) award('lv3');
+  if (live.some(c => levelOf(c.affection) >= 5)) award('lv5');
+  if ((S.meta.bopen || []).length > 3 || S.meta.devAll) award('map');
+  if ((S.meta.bopen || []).length >= BIOMES.length || S.meta.devAll) award('allmap');
   if (new Set(live.map(c => c.habitat)).size >= BIOMES.length) award('five');
 }
 

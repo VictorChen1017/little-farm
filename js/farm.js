@@ -198,7 +198,7 @@ function buildBiome(i, BW, H, GT, dpr) {
 
 export function renameBiome(i, after) {
   const b = BIOMES[i], inp = h('input', { class: 'input', maxlength: 8, value: b.name, placeholder: b.def });
-  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) S.meta.bnames[b.id] = v; else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
+  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) { S.meta.bnames[b.id] = v; award('rename'); } else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
   const s = sheet(h('div', {}, h('h3', {}, '幫這一區取名字'), h('p', { class: 'muted small' }, `原本叫「${b.def}」，最多 8 個字。`), inp,
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => done('') }, '改回原名'), h('button', { class: 'btn primary', onclick: () => done(inp.value.trim()) }, '就叫這個'))));
   setTimeout(() => inp.focus(), 50);
@@ -446,8 +446,8 @@ export function mount(view) {
     pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
     // 晚上才撿得到的東西
     let extra = '';
-    if (isNight() && Math.random() < .5) { const [n] = rollTable('night'); give(n.id, n.n); pops.push({ a: food(n.id)?.i || n.id, x: wx - 26, y: wy - 24, l: 1.4 }); extra = `，夜裡還發現了${nameOf(n.id)}`; }
-    blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}${extra}！`);
+    if (isNight() && Math.random() < .5) { const [n] = rollTable('night'); give(n.id, n.n); pops.push({ a: food(n.id)?.i || n.id, x: wx - 26, y: wy - 24, l: 1.4 }); extra = `，夜裡還發現了${nameOf(n.id)}`; award('night'); }
+    award('spot'); blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}${extra}！`);
   }
   function bubble(bx, by, text, icon) {
     x.font = '15px Iansui, sans-serif'; const tw = x.measureText(text).width, iw = icon ? 22 : 0, w = tw + 16 + iw;
@@ -567,7 +567,7 @@ export function mount(view) {
   function claimGift(r) {
     const n = 1 + levelOf(r.c.affection); daily(r.c).gift = false;
     S.meta.stars += n; const g = pick(GIFTS), m = pick(COMMON); give(m, 1);
-    diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, 'star', 3); blip(990, .18, 'triangle');
+    award('gift'); diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, 'star', 3); blip(990, .18, 'triangle');
     note(r, `${r.c.name} 送你${g}（+${n}★，${MATS[m][1]} ×1）`);
   }
   function mood(r) {
@@ -638,6 +638,7 @@ export function mount(view) {
       if (nope) { r.state = 'act'; r.act = ['wiggle', nope]; r.timer = r.actDur = 2; note(r, `${c.name} 聞了一下就把頭轉開了`); return; }
       if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !isKeep(k)) take(k);
+      award('feed');
       if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       react(r, f.fx, fav);
       const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
@@ -665,7 +666,7 @@ export function mount(view) {
         h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel())));
     }
     function play() {
-      s.close(); const i = biomeIdx(c), e = pick(TOYS);
+      s.close(); award('play'); const i = biomeIdx(c), e = pick(TOYS);
       const t = { e, x: Math.min(Math.max(r.x + (Math.random() < .5 ? -1 : 1) * (80 + Math.random() * 80), i * BW + 40), (i + 1) * BW - 40), y: GT + 40 + Math.random() * (GB - GT - 50), r };
       toys = toys.filter(o => o.r !== r); toys.push(t);
       r.state = 'chase'; r.tx = t.x; r.ty = t.y;

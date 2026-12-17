@@ -56,7 +56,7 @@ export function mount(view) {
       h('div', { class: 'list' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small primary', disabled: left <= 0 || S.meta.stars < it.p, onclick: () => {
-          S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(it.id)}！`); render();
+          S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(it.id)}！`); render();
         } }, `${it.p}★ 買`)))),
       left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null,
       ...special(), ...tools(), ...barter(),
@@ -65,7 +65,7 @@ export function mount(view) {
       h('div', { class: 'list' }, ...SELL.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small', disabled: sleft <= 0 || count(it.id) <= 0, onclick: () => {
-          if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
+          if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sell'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
         } }, `賣 ${it.p}★`)))),
       ...sellMats());
   }
@@ -74,14 +74,14 @@ export function mount(view) {
     const sh = S.meta.shop, id = SPECIAL[Math.floor(Date.parse(sh.d) / 864e5) % SPECIAL.length], done = sh.sp;
     return [h('h3', {}, '今日特價'), row(id, done ? '今天的特價賣完了' : `只有 1 個，明天換別的　背包裡有 ${count(id)} 個`,
       h('button', { class: 'btn small primary', disabled: done || S.meta.stars < SPECIAL_PRICE, onclick: () => {
-        S.meta.stars -= SPECIAL_PRICE; sh.sp = 1; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(id)}！`); render(); } }, `${SPECIAL_PRICE}★ 買`))];
+        S.meta.stars -= SPECIAL_PRICE; sh.sp = 1; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${SPECIAL_PRICE}★ 買`))];
   }
   function tools() {
     const own = S.meta.booth;
     return [h('h3', {}, '特別道具'), h('div', { class: 'card row' }, el('camera', 40), h('div', { class: 'grow' }, h('b', {}, '拍貼機'), h('div', { class: 'muted small' }, own ? '已經有了：按農場右上角的相機就能用，每拍一次用一張相紙' : '挑幾隻動物一起拍拍貼照')),
-      h('button', { class: 'btn small primary', disabled: own || S.meta.stars < 30, onclick: () => confirmSheet('用 30★ 買拍貼機？', '買！', () => { S.meta.stars -= 30; S.meta.booth = 1; saveMeta(); blip(990, .12, 'triangle'); toast('買了拍貼機！記得也買幾張相紙'); render(); }) }, own ? '已擁有' : '30★ 買')),
+      h('button', { class: 'btn small primary', disabled: own || S.meta.stars < 30, onclick: () => confirmSheet('用 30★ 買拍貼機？', '買！', () => { S.meta.stars -= 30; S.meta.booth = 1; saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast('買了拍貼機！記得也買幾張相紙'); render(); }) }, own ? '已擁有' : '30★ 買')),
       h('div', { class: 'list' }, ...FILMS.map(id => row(id, `拍一次用一張　背包裡有 ${count(id)} 張`,
-        h('button', { class: 'btn small primary', disabled: S.meta.stars < FILM_PRICE, onclick: () => { S.meta.stars -= FILM_PRICE; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(id)}！`); render(); } }, `${FILM_PRICE}★ 買`))))];
+        h('button', { class: 'btn small primary', disabled: S.meta.stars < FILM_PRICE, onclick: () => { S.meta.stars -= FILM_PRICE; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${FILM_PRICE}★ 買`))))];
   }
   const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
   function barter() {
@@ -90,14 +90,14 @@ export function mount(view) {
       h('div', { class: 'list' }, ...BARTER.map(b => row(b.id, `${b.n} 個常見材料換 1 個　背包裡有 ${count(b.id)} 個`,
         h('button', { class: 'btn small primary', disabled: bl <= 0 || commonTotal() < b.n, onclick: () => {
           for (let k = 0; k < b.n; k++) { const m = COMMON.filter(m => count(m)).sort((p, q) => count(q) - count(p))[0]; take(m, 1); }
-          give(b.id, 1); sh.tr = (sh.tr || 0) + 1; saveMeta(); blip(990, .12, 'triangle'); toast(`換到${nameOf(b.id)}！`); render(); } }, '換'))))];
+          give(b.id, 1); sh.tr = (sh.tr || 0) + 1; saveMeta(); award('barter'); blip(990, .12, 'triangle'); award('shop'); toast(`換到${nameOf(b.id)}！`); render(); } }, '換'))))];
   }
   function sellMats() {
     const sh = S.meta.shop, ml = SELL_MAT_DAILY - (sh.sm || 0);
     return [h('h3', {}, '收購材料'), h('p', { class: 'muted small' }, `常見材料 1 個 1★，老闆今天還收 ${ml} 個。`),
       h('div', { class: 'list' }, ...SELL_MATS.map(id => row(id, `背包裡有 ${count(id)} 個`,
         h('button', { class: 'btn small', disabled: ml <= 0 || count(id) <= 0, onclick: () => {
-          take(id, 1); S.meta.stars += 1; sh.sm = (sh.sm || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); toast(`賣掉${nameOf(id)}，拿到 1★`); render(); } }, '賣 1★'))))];
+          take(id, 1); S.meta.stars += 1; sh.sm = (sh.sm || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sell'); toast(`賣掉${nameOf(id)}，拿到 1★`); render(); } }, '賣 1★'))))];
   }
   // 飾品櫃：用小星星買飾品（不算在每日進貨次數裡），買了到衣櫃就能幫動物戴上
   let season = 'xmas';
@@ -109,7 +109,7 @@ export function mount(view) {
       h('div', { class: 'list' }, ...ids.map(id => { const a = ACC[id], own = S.meta.owned.includes(id);
         return h('div', { class: 'card row' }, icon(id), h('div', { class: 'grow' }, h('b', {}, a.name), h('div', { class: 'muted small' }, own ? '已經有了' : `${a.price}★`)),
           h('button', { class: 'btn small primary', disabled: own || S.meta.stars < a.price, onclick: () => confirmSheet(`用 ${a.price}★ 買「${a.name}」？`, '買！', () => {
-            S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : '買')); }))];
+            S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : '買')); }))];
   }
   function custom() {
     let icon = CUSTOM_ICONS[0], fx = 'yum';

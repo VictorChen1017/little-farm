@@ -209,3 +209,7 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 @keyframes flipL { from { opacity: .2; transform: translateX(30px); } } @keyframes flipR { from { opacity: .2; transform: translateX(-30px); } }
 .conds { list-style: none; margin: 2px 0 0; padding: 0; text-align: left; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .conds li.ok { color: #6f9a63; }
+.bstage { border: 1.5px solid #c9b597; border-radius: 12px; padding: 10px 12px; margin: 10px 0; background: rgba(255,255,255,.4); }
+.bstage.done { border-color: var(--ink); background: #fff8dc; }
+.bstage.locked { border-style: dashed; color: var(--muted); }
+.badges small.hint { display: block; font-size: 12px; margin-left: 26px; }

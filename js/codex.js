@@ -1,5 +1,6 @@
 import { CHANGELOG } from './changelog.js';
-import { S, saveC, saveMeta, levelOf, BADGES, exportSave, importSave, checkBadges } from './store.js';
+import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, award, exportSave, importSave, checkBadges } from './store.js';
+import { give, nameOf } from './items.js';
 import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName } from './ui.js';
 import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
@@ -30,7 +31,7 @@ export function mount(view, focusId) {
   }
   function detail(c) {
     const b = BASES[c.base] || BASES.blank;
-    const name = h('input', { class: 'input', value: c.name, maxlength: 12, onchange: () => { c.name = name.value.trim() || c.name; saveC(c); render(); } });
+    const name = h('input', { class: 'input', value: c.name, maxlength: 12, onchange: () => { c.name = name.value.trim() || c.name; saveC(c); award('rename'); render(); } });
     const hab = h('select', { class: 'input', onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.filter(x => bOpen(x.id) || x.id === c.habitat).map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
     const mv = h('select', { class: 'input', onchange: () => { c.move = mv.value; saveC(c); } }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
     const s = sheet(h('div', { class: 'detail' },
@@ -60,9 +61,21 @@ export function mount(view, focusId) {
       h('p', { class: 'muted small' }, 'iPhone 也可以長按圖片「加入照片」'),
       h('button', { class: 'btn primary wide', onclick: () => saveImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '下載圖片')));
   }
+  // 成就章：四個階段，前一階段全部完成才看得到下一階段；完成一階段可以領獎勵
   function badges() {
-    sheet(h('div', {}, h('h3', {}, '成就章'), h('ul', { class: 'badges' }, ...Object.entries(BADGES).map(([k, v]) =>
-      h('li', { class: S.meta.badges.includes(k) ? 'got' : '' }, S.meta.badges.includes(k) ? artEl('medal', 22) : artEl('lock', 22), ' ' + v)))));
+    checkBadges(); S.meta.stageGot ||= [];
+    const got = id => S.meta.badges.includes(id), body = h('div', {});
+    const render = () => { let open = true;
+      body.replaceChildren(h('h3', {}, '成就章'), h('p', { class: 'muted small' }, '跟著成就章，一步一步發現農場裡的各種玩法。'), ...STAGES.map((st, i) => {
+        const n = st.ids.filter(got).length, done = n === st.ids.length, show = open; open = open && done;
+        const prize = [`${st.stars}★`, ...Object.entries(st.items).map(([k, v]) => `${nameOf(k)} ×${v}`)].join('、');
+        if (!show) return h('div', { class: 'bstage locked' }, h('b', {}, `第 ${i + 1} 階段　？？？`), h('div', { class: 'muted small' }, '完成上一個階段就會打開'));
+        return h('div', { class: 'bstage' + (done ? ' done' : '') }, h('div', { class: 'row', style: 'align-items:center' }, h('b', { class: 'grow' }, `第 ${i + 1} 階段　${st.name}`), h('span', { class: 'muted small' }, `${n} / ${st.ids.length}`)),
+          h('ul', { class: 'badges' }, ...st.ids.map(id => h('li', { class: got(id) ? 'got' : '' }, got(id) ? artEl('medal', 22) : artEl('lock', 22), h('span', {}, ' ' + BADGES[id], got(id) ? null : h('small', { class: 'muted hint' }, BADGE_HINT[id]))))),
+          S.meta.stageGot.includes(i) ? h('div', { class: 'muted small center' }, `已領取：${prize}`)
+            : h('button', { class: 'btn wide' + (done ? ' primary' : ''), disabled: !done, onclick: () => { S.meta.stars += st.stars; for (const [k, v] of Object.entries(st.items)) give(k, v); S.meta.stageGot.push(i); saveMeta(); toast(`領到了 ${prize}！`); render(); } }, done ? `領取階段獎勵：${prize}` : `完成後可以領：${prize}`));
+      })); };
+    render(); sheet(body);
   }
   // 相簿：拍貼機一本，其他照片按月份分本；點進去一頁 4 張，可以左右翻頁
   async function album() {
