@@ -1,7 +1,7 @@
 // 拍貼機：挑 1~4 隻動物一起拍一張拍貼，存進相簿也可以下載。
 import { S, saveMeta, visible, uid, award } from './store.js';
 import * as db from './db.js';
-import { h, sheet, toast, blip, dlName, saveImage } from './ui.js';
+import { h, sheet, toast, blip, dlName, saveImage, confirmSheet } from './ui.js';
 import { thumb, ACC, drawItem } from './acc.js';
 import { el } from './art.js';
 import { BIOMES } from './bases.js';
@@ -55,8 +55,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     h('button', { class: 'btn primary wide', onclick: shoot }, ...[el('camera', 22), ' 喀嚓！']));
   function shoot() {
     const cs = all.filter(c => pick.includes(c.id)); if (!cs.length) return toast('先選至少一隻動物');
-    if (trial) { S.meta.boothTrial = (S.meta.boothTrial || 0) + 1; saveMeta(); }
-    else { if (!count(fr)) return toast(`${nameOf(fr)}用完了，去雜貨攤買幾張吧`); take(fr, 1); }
+    if (!trial && !count(fr)) return toast(`${nameOf(fr)}用完了，去雜貨攤買幾張吧`); // 按「完成」才會用掉相紙／試用次數
     const f = FRAMES[fr], W = 600, H = 760, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     x.fillStyle = f.paper; x.fillRect(0, 0, W, H);
     x.fillStyle = f.bg; x.beginPath(); x.roundRect(30, 30, W - 60, H - 170, 24); x.fill();
@@ -124,7 +123,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     }
     cv.addEventListener('pointerdown', e => { rect = cv.getBoundingClientRect(); const [mx, my] = pos(e); sel = texts.findLastIndex(t => t.img || t.st ? Math.abs(mx - t.x) < t.size * .6 && Math.abs(my - t.y) < t.size * .6 : Math.abs(mx - t.x) < t.s.length * t.size * .55 + 10 && Math.abs(my - t.y) < t.size * .7);
       if (sel >= 0) { drag = [mx - texts[sel].x, my - texts[sel].y]; cv.setPointerCapture(e.pointerId); } draw(); });
-    cv.addEventListener('pointermove', e => { if (!drag || sel < 0) return; const [mx, my] = pos(e); texts[sel].x = mx - drag[0]; texts[sel].y = my - drag[1]; draw(); });
+    cv.addEventListener('pointermove', e => { if (!drag || sel < 0) return; const [mx, my] = pos(e); texts[sel].x = Math.max(0, Math.min(W, mx - drag[0])); texts[sel].y = Math.max(0, Math.min(H, my - drag[1])); draw(); });
     const up = () => { drag = null; rect = null; draw(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     const sizer = {};
     const input = h('input', { class: 'input grow', maxlength: 14, placeholder: '自己打字…' });
@@ -136,16 +135,13 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
         h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')), fonts),
       drawer('拼貼', h('div', { class: 'row wrap' }, ...STICKERS.map(k => h('button', { class: 'chip', onclick: () => addStamp(k) }, el(k, 24))))),
       myAcc.length ? drawer('飾品', h('div', { class: 'row wrap' }, ...myAcc.map(id => h('button', { class: 'chip', title: ACC[id].name, onclick: () => addAcc(id) }, accImg(id))))) : null,
-      h('button', { class: 'btn primary wide', onclick: () => { sel = -1; paintNow(); finish(cv); } }, '完成'));
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => confirmSheet('不拍了嗎？這張不會存起來，也不會用掉相紙。', '不拍了', () => s.close()) }, '取消'), h('button', { class: 'btn primary grow', onclick: () => { sel = -1; paintNow(); finish(cv); } }, '完成')));
     draw();
-    // 往下捲時照片往上收合成小張，不蓋到按鈕
-    const sc = body.closest('.sheet'), full = () => Math.min(innerHeight * .46, (innerWidth - 56) * 760 / 600);
-    const fit = () => { if (!cv.isConnected) return sc?.removeEventListener('scroll', fit); const hgt = Math.max(innerHeight * .2, full() - Math.max(0, sc.scrollTop - top0)); cv.style.height = hgt + 'px'; pad.style.height = (full() - hgt) + 'px'; draw(); };
-    const pad = h('div', {}); body.append(pad); sc && (sc.scrollTop = 0); const top0 = sc ? stage.getBoundingClientRect().top - sc.getBoundingClientRect().top - 18 : 0;
-    sc?.addEventListener('scroll', fit, { passive: true }); fit();
+    body.closest('.sheet')?.scrollTo(0, 0);
   }
   function drawer(name, ...kids) { return h('details', { class: 'drawer' }, h('summary', {}, name), ...kids); }
   function finish(cv) {
+    if (trial) { S.meta.boothTrial = (S.meta.boothTrial || 0) + 1; saveMeta(); } else take(fr, 1);
     const url = cv.toDataURL('image/jpeg', .88), id = uid();
     db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); award('photo'); if (trial && S.meta.boothTrial >= 2) award('booth'); });
     body.replaceChildren(h('h3', {}, '拍好了！'), h('img', { src: url, class: 'full', style: 'border-radius:12px; max-height:50vh; object-fit:contain' }),
