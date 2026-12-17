@@ -97,7 +97,7 @@ export function mount(view, focusId) {
     }
     const s = sheet(h('div', {}, h('h3', {}, '設定'),
       h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.sound, onchange: e => { S.meta.sound = e.target.checked; saveMeta(); } }), '音效'),
-      h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); tutorial(); } }, '重看教學')),
+      h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱'), h('button', { class: 'btn', onclick: () => { s.close(); tutorial(); } }, '重看教學')),
       h('h4', {}, '備份'),
       h('p', { class: 'muted small' }, '存檔放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip（含所有畫作、物品和照片），之後再匯入就能接著玩。'),
       h('div', { class: 'row wrap' },

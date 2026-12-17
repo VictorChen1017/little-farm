@@ -5,6 +5,7 @@ import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
 import { h, sheet, toast, blip, go, ib } from './ui.js';
+import { applyBiomeNames } from './store.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
@@ -142,21 +143,28 @@ function buildBiome(i, BW, H, GT, dpr) {
   };
   D[b.id]();
   // 告示牌（紙卡＋紙膠帶）
-  const sw = 108, sx = BW * .5, sy = Math.max(70, GT * .3);
+  x.font = '20px Iansui, "PingFang TC", sans-serif'; const sw = Math.max(108, x.measureText(b.name).width + 32), sx = BW * .5, sy = Math.max(70, GT * .3);
   x.save(); x.translate(sx + sw / 2, sy + 22); x.rotate(-0.04);
   x.fillStyle = '#fffaf0'; x.shadowColor = 'rgba(0,0,0,.12)'; x.shadowBlur = 6; x.shadowOffsetY = 2; x.fillRect(-sw / 2, -20, sw, 40); x.shadowColor = 'transparent';
   x.fillStyle = '#4a3b32'; x.font = '20px Iansui, "PingFang TC", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(b.name, 0, 1);
   x.restore();
-  tape(x, sx + 6, sy + 6, 40, -0.6, ['#f4a7b9', '#9bb7e8', '#f3e27a', '#9ed39b', '#f2b880'][i]);
+  tape(x, sx + 6, sy + 6, 40, -0.6, ['#f4a7b9', '#9bb7e8', '#f3e27a', '#9ed39b', '#f2b880', '#c99be0'][i % 6]);
   x.fillStyle = x.createPattern(paper(), 'repeat'); x.fillRect(0, 0, BW, H);
   return c;
 }
 
+export function renameBiome(i, after) {
+  const b = BIOMES[i], inp = h('input', { class: 'input', maxlength: 8, value: b.name, placeholder: b.def });
+  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) S.meta.bnames[b.id] = v; else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
+  const s = sheet(h('div', {}, h('h3', {}, '幫這一區取名字'), h('p', { class: 'muted small' }, `原本叫「${b.def}」，最多 8 個字。`), inp,
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => done('') }, '改回原名'), h('button', { class: 'btn primary', onclick: () => done(inp.value.trim()) }, '就叫這個'))));
+  setTimeout(() => inp.focus(), 50);
+}
 export function mount(view) {
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
   const ICONS = ['house', 'flower', 'tree', 'river', 'lotus', 'cactus'], NB = BIOMES.length;
   const chips = BIOMES.map((b, i) => h('button', { class: 'chip ico', title: b.name, onclick: () => flyTo(i * BW + BW / 2 - W / 2) }, art.el(ICONS[i], 24)));
-  const here = h('span', { class: 'here' });
+  const here = h('button', { class: 'here', title: '幫這區改名', onclick: () => renameBiome(Math.min(NB - 1, Math.floor((cam + W / 2) / BW)), () => { bgs = []; }) });
   const stars = h('span', { class: 'stars' });
   const top = h('div', { class: 'farm-top' }, h('div', { class: 'row' }, ...chips, here), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });

@@ -17,6 +17,7 @@ export async function load() {
     else if (k.startsWith('d:')) S.drawings.set(v.id, v);
   }
   S.meta = { ...structuredClone(DEF_META), ...S.meta };
+  applyBiomeNames();
   S.meta.unlocks ??= S.creatures.filter(c => !c.isDraft && c.base !== 'blank').length;
   const OLD = ['🍙', '🍩', '🧋', '🍫', '🍕', '🌶️', '🍄', '💎', '📚', '🧸', '🎁', '🌈'], NEW = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
   for (const c of S.meta.custom) if (OLD.includes(c.i)) c.i = NEW[OLD.indexOf(c.i)];
@@ -24,6 +25,8 @@ export async function load() {
   if (!S.meta.riverMoved) { S.meta.riverMoved = 1; saveMeta(); }
   S.creatures.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
+// 玩家可以幫生態區改名（例如把溫暖小屋改成動物農莊）
+export function applyBiomeNames() { for (const b of BIOMES) { b.def ??= b.name; b.name = S.meta?.bnames?.[b.id] || b.def; } }
 export const saveMeta = () => db.set('meta', S.meta);
 window.__S = S; window.__saveMeta = saveMeta;
 export const saveC = c => db.set('c:' + c.id, c);

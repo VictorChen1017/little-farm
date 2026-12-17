@@ -108,7 +108,7 @@ img.full { width: 100%; border-radius: 6px; }
 
 input[type=range] { accent-color: var(--accent); }
 .chip.ico { min-width: 34px; padding: 3px 3px; font-size: 18px; }
-.here { background: rgba(255,250,240,.9); border-radius: 14px; padding: 3px 10px; font-size: 15px; white-space: nowrap; }
+.here { border: 0; color: inherit; font-family: inherit; cursor: pointer; background: rgba(255,250,240,.9); border-radius: 14px; padding: 3px 10px; font-size: 15px; white-space: nowrap; }
 .farm-top .row { gap: 5px; flex-wrap: wrap; }
 
 .pick.locked { opacity: .7; } .lock { width: 100%; max-width: 96px; aspect-ratio: 1; display: grid; place-items: center; font-size: 44px; color: #c9b597; border: 2px dashed #d9c7ad; border-radius: 12px; }
@@ -147,3 +147,5 @@ textarea.input.letter { width: 100%; min-height: 140px; resize: vertical; line-h
 .need { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; white-space: nowrap; }
 .cardimg { max-height: 62vh; width: auto; max-width: 100%; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+.here::after { content: ' ✎'; opacity: .5; font-size: 12px; }
