@@ -54,10 +54,22 @@ export const FOODS = {
   mic: { n: '麥克風', i: 'mic', aff: 2, full: 0, fx: 'dance', keep: true, d: '一起唱歌跳舞！用了不會消失。' },
   island: { n: '海島冒險王音檔', i: 'radio', aff: 2, full: 0, fx: 'explore', d: '戴上草帽，出發冒險！' },
   offer: { n: '碩士推甄錄取書', i: 'paper', aff: 4, full: 0, fx: 'proud', d: '值得放煙火慶祝。' },
+  chatlog: { n: '簡教授與陳市長的對話紀錄', i: 'chatlog', aff: 1, full: 0, fx: 'eyeroll', d: '讀著讀著，白眼就翻上去了。' },
+  latebell: { n: '郭老師的晚下課通知', i: 'latebell', aff: 0, full: 0, fx: 'faint', d: '「再講五分鐘就好」…' },
+  cookerdoll: { n: '閱覽室的電鍋娃娃', i: 'cookerdoll', aff: 3, full: 0, fx: 'happy', keep: true, d: '閱覽室那隻圓滾滾的電鍋娃娃，抱了會很開心。用了不會消失。' },
+  resmap: { n: '研究用的地圖', i: 'resmap', aff: 1, full: 5, fx: 'chew', d: '一張很重要的研究用地圖…被當成點心了。' },
+  alcohol: { n: '可食用消毒酒精', i: 'alcohol', aff: 0, full: 0, fx: 'drunk', d: '說是可食用…喝了會醉倒一下下，睡醒就沒事。' },
+  azalea: { n: '杜鵑花', i: 'azalea', aff: 1, full: 5, fx: 'overwork', d: '杜鵑花開了，代表又要開始爆肝了。' },
+  georyu: { n: '地理龍', i: 'georyu', aff: -1, full: 0, fx: 'scared', keep: true, d: '一條叫地理龍的蛇…動物看到會嚇一跳。用了不會消失。' },
+  creekwater: { n: '實驗室溪水樣本', i: 'creekwater', aff: 2, full: 5, fx: 'drink', d: '實驗室採回來的溪水，聽說很好喝。' },
+  labpc: { n: '實驗室電腦', i: 'labpc', aff: 0, full: 0, fx: 'overwork', keep: true, d: '一打開就停不下來…用了不會消失。' },
+  curry: { n: '小小福的咖喱豬排', i: 'curry', aff: 3, full: 50, fx: 'yum', meat: 1, d: '小小福的咖喱豬排飯，香噴噴。草食的動物不吃。' },
+  mos: { n: '小福的摩斯', i: 'mos', aff: 3, full: 40, fx: 'yum', d: '小福買的摩斯漢堡，吃了飽飽。' },
   gradvid: { n: '畢業典禮影片', i: 'film', aff: 3, full: 0, fx: 'cry', d: '看了會掉眼淚的那種。' },
 };
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
-  proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹' };
+  proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',
+  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', scared: '嚇一跳' };
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
 export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap'];
 
@@ -81,6 +93,17 @@ export const RECIPES = [
   { out: 'flowercrown', need: { petal: 3, leaf: 1 } },
   { out: 'necklace', need: { pebble: 3, twig: 1 } },
   { out: 'eggcake', need: { rice: 1, honey: 1 } },
+  { out: 'curry', need: { rice: 1, boar: 1 } },
+  { out: 'mos', need: { rice: 1, veg: 1, bean: 1 } },
+  { out: 'resmap', bp: 1, need: { leaf: 2, petal: 1 } },
+  { out: 'latebell', bp: 1, need: { pebble: 1, leaf: 1 } },
+  { out: 'azalea', bp: 1, need: { petal: 2, leaf: 1 } },
+  { out: 'alcohol', bp: 1, need: { rice: 2, berry: 1 } },
+  { out: 'chatlog', bp: 1, need: { leaf: 2, honey: 1 } },
+  { out: 'creekwater', bp: 1, need: { clay: 1, leaf: 1 } },
+  { out: 'labpc', bp: 1, late: 1, need: { pebble: 2, feather: 1 } },
+  { out: 'cookerdoll', bp: 1, late: 1, need: { clay: 1, cloth: 1 } },
+  { out: 'georyu', bp: 1, late: 1, need: { clay: 2, feather: 1 } },
   { out: 'hammer', bp: 1, need: { twig: 1, pebble: 1 } },
   { out: 'vine', bp: 1, need: { leaf: 2, twig: 1 } },
   { out: 'pottery', bp: 1, need: { clay: 2 } },

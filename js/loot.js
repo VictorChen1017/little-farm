@@ -17,6 +17,7 @@ export const LOOT = {
       { id: 'boar', w: 2 }, { id: 'goat', w: 2 }, { id: 'muntjac', w: 2 }, { id: 'squirrel', w: 1 }, { id: 'sambar', w: 1 }, { id: 'macaque', w: 1 },
       // 朋友彩蛋道具
       { id: 'profrec', w: 2 }, { id: 'ticket', w: 2 }, { id: 'flyer', w: 2 }, { id: 'chip', w: 2 }, { id: 'island', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 },
+      { id: 'chatlog', w: 1 }, { id: 'latebell', w: 1 }, { id: 'alcohol', w: 1 }, { id: 'mos', w: 1 },
     ] }],
   },
   'spot:snowdrift': { name: '冰原．雪堆', pools: [
@@ -32,7 +33,7 @@ export const LOOT = {
       { id: 'shrimp', w: 18, n: [1, 3] }, { id: 'fish', w: 16, n: [1, 2] }, { id: 'icefish', w: 6, n: [1, 2] },
       { id: 'lotusroot', w: 10, n: [1, 2] }, { id: 'waterlettuce', w: 10, n: [1, 2] }, { id: 'lotus', w: 6 },
       { id: 'clay', w: 6, n: [1, 2] }, { id: 'pebble', w: 6, n: [1, 2] }, { id: 'cloth', w: 3 }, { id: 'feather', w: 2 },
-      { bp: 1, w: 4 }, { id: 'island', w: 2 }, { id: 'chip', w: 1 }, { id: 'flyer', w: 1 },
+      { bp: 1, w: 4 }, { id: 'island', w: 2 }, { id: 'resmap', w: 1 }, { id: 'chip', w: 1 }, { id: 'flyer', w: 1 },
     ] }] },
   gold: { name: '河邊淘金（每一盤）', pools: [{ rolls: 1, entries: [
       { id: 'goldflake', w: 12, n: [1, 2] }, { id: 'pebble', w: 5, n: [1, 2] }, { id: 'clay', w: 3 }, { id: 'nugget', w: 1 },
@@ -44,7 +45,7 @@ export const LOOT = {
     { rolls: 1, entries: [{ id: 'eggcake', w: 2 }, { id: 'redturtle', w: 2 }, { id: 'starcandy', w: 3 }, { id: 'fish', w: 2 }, { id: 'bone', w: 2 }] },
     { rolls: 1, entries: [{ id: 'rice', w: 2, n: [2, 2] }, { id: 'petal', w: 1, n: [2, 2] }] }] },
   'spot:clover': { name: '花草原．草地', pools: [
-    { rolls: 1, entries: [{ id: 'snail', w: 2 }, { id: 'carrot', w: 1 }, { id: 'berry', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'snail', w: 2 }, { id: 'carrot', w: 1 }, { id: 'berry', w: 1 }, { id: 'azalea', w: 1 }] },
     { rolls: 1, entries: [{ id: 'petal', w: 1, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }, { id: 'twig', w: 1, n: [2, 2] }] }] },
   'spot:shroom': { name: '林間小徑．蘑菇叢', pools: [
     { rolls: 1, entries: [{ id: 'mushroom', w: 2 }, { id: 'magicmush', w: 1 }] },
