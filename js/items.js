@@ -4,6 +4,7 @@ import { ACC, drawItem } from './acc.js';
 import * as art from './art.js';
 import { rollTable } from './loot.js';
 import { MINERALS, BOOKS } from './minerals.js';
+import { DECOR } from './decor.js';
 
 export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
   feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'],
@@ -129,6 +130,11 @@ export const RECIPES = [
   { out: 'eggcake', need: { rice: 1, honey: 1 } },
   { out: 'curry', need: { rice: 1, meat: 1 } },
   { out: 'mos', need: { rice: 1, veg: 1, bean: 1 } },
+  // 布置小物（4.3）：簡單的幾樣用常見材料就能做，不用圖紙
+  { out: 'dc_fence', decor: 1, need: { twig: 4 } },
+  { out: 'dc_stonepath', decor: 1, need: { pebble: 4 } },
+  { out: 'dc_flowerbed', decor: 1, need: { petal: 2, leaf: 1, clay: 1 } },
+  { out: 'dc_pot', decor: 1, need: { clay: 2, leaf: 1 } },
   { out: 'resmap', bp: 1, src: 'fish', need: { leaf: 2, petal: 1 } },
   { out: 'latebell', bp: 1, need: { pebble: 1, leaf: 1 } },
   { out: 'azalea', bp: 1, need: { petal: 2, leaf: 1 } },
@@ -159,7 +165,7 @@ for (const id of ['quartz', 'mica', 'feldspar', 'calcite']) MAT_SRC[id] = '清�
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
-export const nameOf = id => id === 'meat' ? '任何肉' : FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || food(id)?.n || id;
+export const nameOf = id => id === 'meat' ? '任何肉' : FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || DECOR[id]?.n || food(id)?.n || id;
 // 'meat' 是配方用的萬用材料：任何陸地肉都算
 export const count = id => id === 'meat' ? MEATS.reduce((t, m) => t + (S.meta.inv[m] || 0), 0) : S.meta.inv[id] || 0;
 export function give(id, n = 1) {

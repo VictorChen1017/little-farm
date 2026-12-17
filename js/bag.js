@@ -7,6 +7,7 @@ import { bOpen } from './unlock.js';
 import { el } from './art.js';
 import { coachOnce } from './coach.js';
 import { ACC, ACC_ORDER, SEASONS, drawItem } from './acc.js';
+import { DECOR, DECOR_IDS } from './decor.js';
 
 let tab = 'items';
 // 買下拍貼機而且手上有相紙 → 成就「買下拍貼機與相紙」
@@ -53,13 +54,13 @@ export function mount(view) {
       if (!known(r)) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, r.late ? '需要進階圖紙，打獵時有機會找到' : '需要圖紙，打獵時有機會找到')));
       const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
       return h('div', { class: 'card row', 'data-coach': 'craft-' + r.out }, iconEl(r.out, 40),
-        h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : '')),
+        h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : r.decor ? '（布置小物）' : '')),
           h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${nameOf(k)} ${count(k)}/${v}`))),
           ...Object.entries(r.need).filter(([k, v]) => count(k) < v).map(([k]) => h('div', { class: 'muted small' }, `${nameOf(k)}：${MAT_SRC[k] || '背包裡的食物'}`))),
         h('button', { class: 'btn small primary', disabled: !canCraft(r) || own, onclick: () => {
           for (const [k, v] of Object.entries(r.need)) take(k, v);
           give(r.out, r.n || 1); award('craft'); if ((S.meta.crafts = (S.meta.crafts || 0) + 1) >= 5) award('craft5'); blip(990, .15, 'triangle');
-          toast(WEARS.includes(r.out) ? `做好了${nameOf(r.out)}！到衣櫃幫動物戴上吧` : `做好了${nameOf(r.out)}！`); render();
+          toast(WEARS.includes(r.out) ? `做好了${nameOf(r.out)}！到衣櫃幫動物戴上吧` : r.decor ? `做好了${nameOf(r.out)}！按農場右上角的「布置」擺出來` : `做好了${nameOf(r.out)}！`); render();
         } }, own ? '已擁有' : '合成'));
     }));
   }
@@ -73,7 +74,7 @@ export function mount(view) {
           S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(it.id)}！`); render();
         } }, `${it.p}★ 買`)))),
       left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null,
-      ...special(), ...tools(), ...barter(),
+      ...special(), ...tools(), ...decor(), ...barter(),
       ...accShop(),
       h('h3', {}, '收購'), h('p', { class: 'muted small' }, `老闆今天還收 ${sleft} 個。`),
       h('div', { class: 'list' }, ...SELL.filter(it => !it.mineral || count(it.id) > 0).map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
@@ -97,6 +98,14 @@ export function mount(view) {
       h('div', { class: 'list' }, ...FILMS.map(id => { const pr = filmPrice(id), note = { film_grid: '一張照片拍出好幾格連拍　', film_gif: '拍出來動物會動（GIF）　' }[id] || '';
         return row(id, `${note}拍一次用一張　背包裡有 ${count(id)} 張`,
         h('button', { class: 'btn small primary', disabled: S.meta.stars < pr, onclick: () => { S.meta.stars -= pr; give(id, 1); saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${pr}★ 買`)); }))];
+  }
+  // 布置小物：用小星星買（不算每日進貨次數），買了到農場按「布置」擺出來
+  function decor() {
+    const placed = id => (S.meta.decor || []).filter(d => d.id === id).length;
+    return [h('h3', {}, '布置小物'), h('p', { class: 'muted small' }, '買了以後按農場右上角的「布置」就能擺出來。柵欄、石板路、花圃、盆栽也能在「合成」用材料做。'),
+      h('div', { class: 'list' }, ...DECOR_IDS.map(id => { const p = DECOR[id].p, n = count(id), m = placed(id);
+        return row(id, `背包裡有 ${n} 個${m ? `，農場上擺了 ${m} 個` : ''}`,
+          h('button', { class: 'btn small primary', disabled: S.meta.stars < p, onclick: () => { S.meta.stars -= p; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！到農場按「布置」擺出來`); render(); } }, `${p}★ 買`)); }))];
   }
   const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
   function barter() {
