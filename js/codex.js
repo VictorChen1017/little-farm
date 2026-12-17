@@ -1,5 +1,5 @@
 import { S, saveC, saveMeta, levelOf, BADGES, exportSave, importSave, checkBadges } from './store.js';
-import { h, go, sheet, fmtDate, toast, confirmSheet, ib } from './ui.js';
+import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName } from './ui.js';
 import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
 import { thumb } from './acc.js';
@@ -55,7 +55,7 @@ export function mount(view, focusId) {
     const url = await makeCard(c);
     sheet(h('div', { class: 'center' }, h('h3', {}, `${c.name} 的小卡片`), h('img', { src: url, class: 'full cardimg' }),
       h('p', { class: 'muted small' }, 'iPhone 也可以長按圖片「加入照片」'),
-      h('a', { class: 'btn primary wide', href: url, download: `${c.name}-小卡片.png` }, '下載圖片')));
+      h('button', { class: 'btn primary wide', onclick: () => saveImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '下載圖片')));
   }
   function badges() {
     sheet(h('div', {}, h('h3', {}, '成就章'), h('ul', { class: 'badges' }, ...Object.entries(BADGES).map(([k, v]) =>
@@ -71,7 +71,7 @@ export function mount(view, focusId) {
     function viewPhoto(p) {
       s.close();
       const v = sheet(h('div', { class: 'center' }, h('img', { src: p.data, class: 'full' }),
-        h('div', { class: 'row' }, h('a', { class: 'btn', href: p.data, download: `farm-${p.id}.jpg` }, '下載'),
+        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => saveImage(p.data, dlName(`${S.meta.owner || '我'}的小屋-${p.biome || '農場'}`, p.at)) }, '下載'),
           h('button', { class: 'btn warn', onclick: () => confirmSheet('刪除這張照片？', '刪除', async () => { S.meta.album = S.meta.album.filter(i => i !== p.id); await db.del('p:' + p.id); saveMeta(); v.close(); album(); }) }, '刪除'))));
     }
   }

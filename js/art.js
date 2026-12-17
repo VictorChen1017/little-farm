@@ -35,6 +35,7 @@ const A = {
   flower: x => { for (let i = 0; i < 5; i++) { const a = i * 1.2566; E(x, Math.cos(a) * 9, Math.sin(a) * 9, 7, 7); paint(x, '#fffaf0', 1.5); } E(x, 0, 0, 6, 6); paint(x, '#f3d36b', 1.5); },
   tree: x => { path(x, [[-3, 4], [3, 4], [3, 18], [-3, 18]], 1); paint(x, '#9a7356', 1.5); E(x, 0, -5, 15, 13); paint(x, '#6fae6a'); E(x, -6, -2, 6, 5); x.fillStyle = 'rgba(255,255,255,.25)'; x.fill(); },
   lotus: x => { E(x, 0, 10, 17, 6); paint(x, '#7fbf78', 1.5); for (const [a, c] of [[-.6, '#f6c1cf'], [.6, '#f6c1cf'], [0, '#f4a7b9']]) { x.save(); x.rotate(a); E(x, 0, -4, 6, 12); paint(x, c, 1.5); x.restore(); } },
+  river: x => { x.beginPath(); x.moveTo(-6, -17); x.quadraticCurveTo(-14, -2, -2, 6); x.quadraticCurveTo(8, 12, 4, 17); x.lineTo(16, 17); x.quadraticCurveTo(18, 6, 8, 0); x.quadraticCurveTo(0, -8, 4, -17); x.closePath(); paint(x, '#8ec9dc'); for (const [a, b] of [[-4, -8], [4, 6]]) { x.beginPath(); x.moveTo(a - 3, b); x.quadraticCurveTo(a, b - 3, a + 4, b); x.strokeStyle = '#fff'; x.lineWidth = 1.6; x.stroke(); } },
   cactus: x => { x.beginPath(); x.roundRect(-5, -16, 10, 32, 5); paint(x, '#8cc084'); x.beginPath(); x.roundRect(-14, -6, 7, 12, 3.5); paint(x, '#8cc084'); x.beginPath(); x.roundRect(7, -10, 7, 12, 3.5); paint(x, '#8cc084'); },
   camera: x => { x.beginPath(); x.roundRect(-16, -9, 32, 22, 5); paint(x, '#fffaf0'); path(x, [[-6, -9], [-3, -14], [5, -14], [8, -9]]); paint(x, '#fffaf0'); E(x, 0, 2, 7, 7); paint(x, '#9bb7e8'); },
   hand: x => { x.beginPath(); x.roundRect(-4, -18, 8, 20, 4); paint(x, '#fbe3cc'); x.beginPath(); x.roundRect(-12, -2, 24, 18, 8); paint(x, '#fbe3cc'); },
@@ -100,6 +101,11 @@ const A = {
   vine: x => { x.save(); x.scale(.32, .32); ACC.vine.draw(x); x.restore(); },
   gradcap: x => { x.save(); x.scale(.35, .35); ACC.gradcap.draw(x); x.restore(); },
   pottery: x => { x.save(); x.scale(.38, .38); ACC.pottery.draw(x); x.restore(); },
+  jar: x => { x.beginPath(); x.roundRect(-13, -10, 26, 26, 7); paint(x, 'rgba(220,236,240,.85)'); x.beginPath(); x.roundRect(-11, -16, 22, 7, 2); paint(x, '#d98b6c'); for (const [a, b] of [[-5, 4], [4, 8], [0, 11], [6, 1]]) { E(x, a, b, 4, 4); paint(x, '#e0b07a', 1); } },
+  cactusflower: x => { x.beginPath(); x.roundRect(-6, -2, 12, 18, 6); paint(x, '#8cc084'); for (let i = 0; i < 6; i++) { x.save(); x.translate(0, -6); x.rotate(i * 1.047); E(x, 0, -6, 4, 7); paint(x, '#f4a7b9', 1.4); x.restore(); } E(x, 0, -6, 3, 3); paint(x, '#f3d36b', 1); },
+  cactusice: x => { path(x, [[-12, -4], [12, -4], [5, 16], [-5, 16]], 1); paint(x, '#f6e3c4'); x.beginPath(); x.moveTo(-13, -4); x.quadraticCurveTo(-14, -18, 0, -18); x.quadraticCurveTo(14, -18, 13, -4); x.closePath(); paint(x, '#d77bb8'); E(x, -3, -12, 3, 2); x.fillStyle = 'rgba(255,255,255,.6)'; x.fill(); },
+  desertrose: x => { for (const [a, r, c] of [[-.9, 10, '#e2c3a3'], [.9, 10, '#e2c3a3'], [0, 12, '#d9b08c'], [-.4, 8, '#ecd3b8'], [.4, 8, '#ecd3b8']]) { x.save(); x.rotate(a); E(x, 0, -6, r * .5, r); paint(x, c, 1.4); x.restore(); } E(x, 0, 6, 14, 5); paint(x, '#c9b597', 1.4); },
+  magicmush: x => { path(x, [[-5, 0], [5, 0], [6, 14], [-6, 14]], 1); paint(x, '#fffaf0'); x.beginPath(); x.moveTo(-16, 2); x.quadraticCurveTo(0, -24, 16, 2); x.closePath(); paint(x, '#c99be0'); for (const [a, b, c] of [[-6, -6, '#9fd3e0'], [5, -8, '#f3e27a'], [1, -2, '#f4a7b9']]) { E(x, a, b, 2.6, 2.6); x.fillStyle = c; x.fill(); } },
 };
 const cache = new Map();
 export function sprite(name, px = 48) {

@@ -26,7 +26,7 @@ export function openHunt(i, after) {
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const info = h('p', { class: 'muted small' }, '按住畫面往後拉弓，拉越多射越遠，弓上的紅色記號指向箭的方向。射進草叢就算中，射到閃閃發亮的地方會多一份獎勵。');
-  let arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
+  let shake = null, bits = [], arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, '草叢裡有動靜！'), cv, info), { onClose: () => { alive = false; } });
   const BX = W / 2, BY = H - 34, MAXP = 130;
   const tgt = () => [W / 2 + Math.sin(t * 1.2) * 100 + Math.sin(t * 2.7) * 16, 118 + Math.sin(t * 1.7) * 26];
@@ -53,7 +53,20 @@ export function openHunt(i, after) {
     const [tx, ty] = tgt(), sh = over ? 0 : Math.sin(t * 30) * 3;
     for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh, ty + Math.abs(k) * 6, 13, '#9ed39b');
     art.draw(x, 'sparkle', tx + sh, ty - 18, 16);
+    // 射進草叢的箭：畫在前排葉子後面，再往裡鑽、淡出
+    if (shot?.hit) {
+      if (shot.p < 1) shot.p = Math.min(1, shot.p + dt / .35); else shot.sink = Math.min(1, (shot.sink || 0) + dt / .3);
+      const e = shot.p, q = shot.sink || 0, px = BX + (shot.to[0] - BX) * e + Math.cos(shot.ang) * q * 16, py = BY + (shot.to[1] - BY) * e - Math.sin(e * Math.PI) * 18 + Math.sin(shot.ang) * q * 16;
+      x.globalAlpha = 1 - q; drawArrow(px, py, shot.ang, (1 - e * .45) * (1 - q * .4)); x.globalAlpha = 1;
+      if (q >= 1 && !shot.end) { shot.end = 1; shake = { x: shot.to[0], y: shot.to[1], t: .9, tx, ty }; for (let n = 0; n < 7; n++) bits.push({ x: shot.to[0], y: shot.to[1], vx: (Math.random() - .5) * 120, vy: -60 - Math.random() * 80, r: Math.random() * 6, l: 1 }); blip(220, .2, 'triangle'); }
+    }
     for (let k = 0; k < 9; k++) leaf(k * 40, 178, 26, '#5f9e5c');
+    if (shake) {
+      shake.t -= dt; const a = Math.max(0, shake.t) * 9;
+      for (let k = -1; k <= 1; k++) leaf(shake.x + k * 15 + Math.sin(t * 45 + k) * a, shake.y + 4 + Math.abs(k) * 5 + Math.cos(t * 40 + k) * a * .5, 14, '#7fbf78');
+      if (shake.t <= 0 && !shake.done) { shake.done = 1; land(Math.hypot(shot.to[0] - shake.tx, shot.to[1] - shake.ty), shot.to[1]); }
+    }
+    for (const q of bits) { q.l -= dt; q.vy += 260 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.l > 0) { x.globalAlpha = q.l; x.save(); x.translate(q.x, q.y); x.rotate(q.r + t * 6); leaf(0, 0, 5, '#9ed39b'); x.restore(); x.globalAlpha = 1; } }
     x.fillStyle = '#e9dcc0'; x.fillRect(0, 190, W, H);
     for (const a of stuck) drawArrow(a[0], a[1], a[2], .55);
     const { ang, pw } = aimOf(), back = pw * 30;
@@ -78,7 +91,7 @@ export function openHunt(i, after) {
     x.fillStyle = 'rgba(255,250,240,.9)'; x.fillRect(W - 22, H - 110, 12, 92); x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.strokeRect(W - 22, H - 110, 12, 92);
     x.fillStyle = pw > .85 ? '#d96c6c' : '#e8956b'; x.fillRect(W - 21, H - 19 - 90 * pw, 10, 90 * pw);
     for (let k = 0; k < arrows; k++) art.draw(x, 'arrow', 18 + k * 22, H - 18, 22);
-    if (shot) {
+    if (shot && !shot.hit) {
       shot.p = Math.min(1, shot.p + dt / .35);
       const e = shot.p, px = BX + (shot.to[0] - BX) * e, py = BY + (shot.to[1] - BY) * e - Math.sin(e * Math.PI) * 18;
       drawArrow(px, py, shot.ang, 1 - e * .45);
@@ -94,7 +107,8 @@ export function openHunt(i, after) {
     if (!pull) return; const { ang, pw } = aimOf(); pull = null;
     if (pw < .12) return;
     const range = 30 + pw * 240;
-    shot = { to: [BX + Math.cos(ang) * range, BY + Math.sin(ang) * range], ang, p: 0 }; arrows--; blip(300 + pw * 500, .12, 'triangle');
+    const to = [BX + Math.cos(ang) * range, BY + Math.sin(ang) * range];
+    shot = { to, ang, p: 0, hit: to[1] >= 48 && to[1] <= 196 }; arrows--; blip(300 + pw * 500, .12, 'triangle');
   };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
   function land(d, ly) {
@@ -108,6 +122,6 @@ export function openHunt(i, after) {
   function finish(title, got) {
     done(i);
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
-      h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, 450);
+      h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, 250);
   }
 }

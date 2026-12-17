@@ -57,3 +57,15 @@ export function blip(f = 660, d = 0.12, type = 'sine') {
   } catch { }
 }
 export const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+
+// 下載圖片：用 blob 連結讓手機也吃到自訂檔名；檔名 = 前綴-日期-當日流水號
+export function dlName(prefix, t = Date.now()) {
+  const d = new Date(t), ds = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const m = (window.__S?.meta) || {}; const q = m.dlSeq && m.dlSeq.d === ds ? m.dlSeq : { d: ds, n: 0 }; q.n++; m.dlSeq = q; window.__saveMeta?.();
+  return `${prefix}-${ds}-${String(q.n).padStart(2, '0')}`.replace(/[\\/:*?"<>|\s]+/g, '');
+}
+export async function saveImage(dataUrl, name) {
+  const blob = await (await fetch(dataUrl)).blob(), ext = blob.type.includes('png') ? 'png' : 'jpg';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}.${ext}`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}

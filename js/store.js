@@ -1,5 +1,6 @@
 import * as db from './db.js';
 import { toast } from './ui.js';
+import { BIOMES } from './bases.js';
 
 export const S = { meta: null, creatures: [], drawings: new Map() };
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -19,10 +20,12 @@ export async function load() {
   S.meta.unlocks ??= S.creatures.filter(c => !c.isDraft && c.base !== 'blank').length;
   const OLD = ['🍙', '🍩', '🧋', '🍫', '🍕', '🌶️', '🍄', '💎', '📚', '🧸', '🎁', '🌈'], NEW = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
   for (const c of S.meta.custom) if (OLD.includes(c.i)) c.i = NEW[OLD.indexOf(c.i)];
-  for (const c of S.creatures) { c.letters ||= []; c.full ??= 60; c.fullAt ||= Date.now(); }
+  for (const c of S.creatures) { c.letters ||= []; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); } }
+  if (!S.meta.riverMoved) { S.meta.riverMoved = 1; saveMeta(); }
   S.creatures.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 export const saveMeta = () => db.set('meta', S.meta);
+window.__S = S; window.__saveMeta = saveMeta;
 export const saveC = c => db.set('c:' + c.id, c);
 export const saveD = d => db.set('d:' + d.id, d);
 export async function deleteCreature(c) {
@@ -63,7 +66,7 @@ export function addAff(c, n) {
 }
 
 export const BADGES = {
-  first: '畫出第一位朋友', five: '五個生態區都有住民', ten: '農場有 10 位朋友', dress: '第一次換裝',
+  first: '畫出第一位朋友', five: '每個生態區都有住民', ten: '農場有 10 位朋友', dress: '第一次換裝',
   lv5: '和一位朋友親密度滿格', photo: '拍下第一張照片', acc: '畫了自己的飾品', fix: '修改過一次畫像',
   hunt: '第一次射中草叢', craft: '第一次合成', letter: '寫了第一張卡片', salmon: '解鎖鮭魚',
 };
@@ -76,7 +79,7 @@ export function checkBadges() {
   const live = S.creatures.filter(c => !c.isDraft);
   if (live.length >= 1) award('first');
   if (live.length >= 10) award('ten');
-  if (new Set(live.map(c => c.habitat)).size >= 5) award('five');
+  if (new Set(live.map(c => c.habitat)).size >= BIOMES.length) award('five');
 }
 
 export async function exportSave() {

@@ -107,7 +107,7 @@ img.full { width: 100%; border-radius: 6px; }
 @media (min-width: 700px) { .grid3 { grid-template-columns: repeat(4, 1fr); } }
 
 input[type=range] { accent-color: var(--accent); }
-.chip.ico { min-width: 40px; padding: 4px 6px; font-size: 18px; }
+.chip.ico { min-width: 34px; padding: 3px 3px; font-size: 18px; }
 .here { background: rgba(255,250,240,.9); border-radius: 14px; padding: 3px 10px; font-size: 15px; white-space: nowrap; }
 .farm-top .row { gap: 5px; flex-wrap: wrap; }
 
