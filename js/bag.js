@@ -59,7 +59,7 @@ export function mount(view) {
           S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(it.id)}！`); render();
         } }, `${it.p}★ 買`)))),
       left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null,
-      ...special(), ...barter(),
+      ...special(), ...tools(), ...barter(),
       ...accShop(),
       h('h3', {}, '收購'), h('p', { class: 'muted small' }, `老闆今天還收 ${sleft} 個。`),
       h('div', { class: 'list' }, ...SELL.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
@@ -75,6 +75,11 @@ export function mount(view) {
     return [h('h3', {}, '今日特價'), row(id, done ? '今天的特價賣完了' : `只有 1 個，明天換別的　背包裡有 ${count(id)} 個`,
       h('button', { class: 'btn small primary', disabled: done || S.meta.stars < SPECIAL_PRICE, onclick: () => {
         S.meta.stars -= SPECIAL_PRICE; sh.sp = 1; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(id)}！`); render(); } }, `${SPECIAL_PRICE}★ 買`))];
+  }
+  function tools() {
+    const own = S.meta.booth;
+    return [h('h3', {}, '特別道具'), h('div', { class: 'card row' }, el('camera', 40), h('div', { class: 'grow' }, h('b', {}, '拍貼機'), h('div', { class: 'muted small' }, own ? '已經有了：按農場右上角的相機就能用' : '挑幾隻動物一起拍拍貼照')),
+      h('button', { class: 'btn small primary', disabled: own || S.meta.stars < 30, onclick: () => confirmSheet('用 30★ 買拍貼機？', '買！', () => { S.meta.stars -= 30; S.meta.booth = 1; saveMeta(); blip(990, .12, 'triangle'); toast('買了拍貼機！按農場右上角的相機試試看'); render(); }) }, own ? '已擁有' : '30★ 買'))];
   }
   const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
   function barter() {

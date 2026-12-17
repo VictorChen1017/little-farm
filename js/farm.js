@@ -12,6 +12,7 @@ import { applyBiomeNames } from './store.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
+import { openBooth } from './booth.js';
 
 let focusId = null, lastCam = null;
 export function focus(id) { focusId = id; }
@@ -214,7 +215,7 @@ export function mount(view) {
       h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
   }
   const stars = h('span', { class: 'stars' });
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });
   wrap.append(cv, top, resting); view.append(wrap);
   const x = cv.getContext('2d');
@@ -281,6 +282,11 @@ export function mount(view) {
     if (r.boostT > 0) { r.state = 'walk'; [r.tx, r.ty] = spot(r); return; }
     const i = biomeIdx(r.c), sleepy = r.c.traits?.includes('愛睡覺');
     if (night() && Math.random() < .8) { r.state = 'sleep'; r.timer = 8 + Math.random() * 10; return; }
+    // 感情好（親密度 3 級以上）的動物偶爾會跑去找同一區的好朋友一起玩
+    if (levelOf(r.c.affection) >= 3 && Math.random() < .18) {
+      const f = runtime.find(o => o !== r && o.c.habitat === r.c.habitat && levelOf(o.c.affection) >= 3 && o.state !== 'sleep' && !o.meet && Math.hypot(o.x - r.x, o.y - r.y) < BW * .6);
+      if (f) { r.meet = f; r.state = 'walk'; r.tx = f.x + (f.x > r.x ? -46 : 46); r.ty = f.y; return; }
+    }
     const q = Math.random();
     if (q < (sleepy ? .35 : .5)) {
       r.state = 'walk';
@@ -297,6 +303,10 @@ export function mount(view) {
       if (r.state === 'chase') sp = Math.max(sp, 60);
       if (dist < 4) {
         if (r.state === 'chase') { const ty = toys.find(t => t.r === r); toys = toys.filter(t => t.r !== r); if (ty) { r.state = 'act'; r.act = ['jump', '好好玩！', ty.e]; r.timer = r.actDur = 1.6; addAff(r.c, 2); burst(r, 'heartYellow'); blip(880); return; } }
+        if (r.meet) { const f = r.meet; r.meet = null; if (f.state !== 'sleep') { for (const o of [r, f]) { o.state = 'act'; o.act = ['jump', '一起玩！', 'heartRed']; o.timer = o.actDur = 2.4; burst(o, 'heartRed', 3); }
+          blip(990, .12); note(r, `${r.c.name} 和 ${f.c.name} 玩在一起`);
+          for (const [a, b] of [[r, f], [f, r]]) { const dl = daily(a.c); if (!(dl.played || []).includes(b.c.id)) { dl.played = [...(dl.played || []), b.c.id]; diary(a.c, `和${b.c.name}一起玩了好久`); saveC(a.c); } }
+          return; } }
         r.state = 'idle'; r.timer = .8 + Math.random() * 2; return;
       }
       if (Math.abs(dx) > 2) r.face = dx > 0 ? 1 : -1;
@@ -595,6 +605,12 @@ export function mount(view) {
     }
   }
 
+  function camMenu() {
+    if (!S.meta.booth) return photo();
+    const s = sheet(h('div', {}, h('h3', {}, '要拍什麼呢？'), h('div', { class: 'row' },
+      h('button', { class: 'btn grow', onclick: () => { s.close(); setTimeout(photo, 350); } }, ...ib('camera', '拍下這一區')),
+      h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(); } }, ...ib('heartRed', '拍貼機')))));
+  }
   async function photo() {
     const k = Math.min(1, 720 / cv.width), t = document.createElement('canvas');
     t.width = cv.width * k; t.height = cv.height * k; t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);

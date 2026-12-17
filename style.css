@@ -180,3 +180,6 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 @media (max-width: 360px) { .nav-map { display: none; } .nav-arrow { width: 28px; height: 28px; flex-basis: 28px; font-size: 19px; } .nav-here { font-size: 14px; padding-right: 9px; gap: 4px; } .farm-top { gap: 4px; } .farm-top .stars { padding: 4px 7px; } }
 
 .hunt-card .game-row { margin: 0 0 6px; gap: 10px; } .hunt-card .game-row.off { opacity: .6; }
+
+.changelog { margin: 6px 0 10px; } .changelog summary { cursor: pointer; } .changelog .list { max-height: 50vh; overflow-y: auto; margin-top: 6px; }
+.cl-row { display: flex; gap: 10px; padding: 6px 2px; border-bottom: 1px dashed #e3d6c2; } .cl-row b { flex: 0 0 52px; color: var(--muted); font-weight: normal; }

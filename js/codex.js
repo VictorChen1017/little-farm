@@ -1,3 +1,4 @@
+import { CHANGELOG } from './changelog.js';
 import { S, saveC, saveMeta, levelOf, BADGES, exportSave, importSave, checkBadges } from './store.js';
 import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName } from './ui.js';
 import { el as artEl } from './art.js';
@@ -105,6 +106,8 @@ export function mount(view, focusId) {
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn primary', onclick: exportZip }, '匯出 zip'),
         h('button', { class: 'btn', onclick: () => file.click() }, '匯入存檔'), file),
+      h('details', { class: 'changelog' }, h('summary', { class: 'muted small' }, '改版紀錄'),
+        h('div', { class: 'list' }, ...CHANGELOG.map(([v, t]) => h('div', { class: 'cl-row' }, h('b', {}, v), h('span', { class: 'small' }, t))))),
       IS_BETA ? h('button', { class: 'btn wide', onclick: () => { s.close(); devPanel(); } }, '開發者工具（測試版限定）') : null,
       h('p', { class: 'muted small center' }, `版本 ${VERSION}${IS_BETA ? '（測試版）' : ''}`)));
   }
