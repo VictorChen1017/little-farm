@@ -5,7 +5,7 @@
 ## 1. 發佈流程
 
 - `main` = 正式版（`/little-farm/`），`dev` = 測試版（`/little-farm/beta/`，存檔用另一個 IndexedDB `little-farm-beta`，設定裡有開發工具）。
-- 每一輪在 `dev`：`js/version.js` 的 `VERSION` +0.1，`sw.js` 快取名 `little-farm-vN` +1，`js/changelog.js` 最上面加一行。
+- 每一輪在 `dev`：`js/version.js` 的 `VERSION` +0.1，`sw.js` 的 `V` +1（不加的話玩家會一直用手機裡的舊版），`js/changelog.js` 最上面加一行。
 - 驗收後 `dev` 合併到 `main`，升大版（3.0、4.0…），填 `WHATS_NEW['N.0']`，並留快照分支 `release-N.0`。
 - `.github/workflows/pages.yml`（在 main）同時部署 main 根目錄與 dev 的 `/beta`，最後一步會檢查線上的 `version.js`，綠燈 = 已上線。
 
@@ -24,7 +24,9 @@
  農場地圖(farm.js) ─ 每區：採集點(spot) ─▶ 常見材料、夜間加碼
                     ├ 林間小徑：打獵(hunt) ─▶ 稀有材料、肉、圖紙
                     ├ 荷花池塘：釣魚(fish) ─▶ 魚、專屬圖紙
-                    └ 清清河川：淘金(gold) ─▶ 砂金/金塊
+                    ├ 清清河川：淘金(gold) ─▶ 砂金/金塊
+                    ├ 霧霧沼澤（晚上）：抓螢火蟲(firefly) ─▶ 螢火蟲罐、金色螢火蟲，或放走加親密度
+                    └ 河川＋暖沙石園：敲石頭(rock) ─▶ 礦物（沙石園出化石、台灣礦物）→ 礦物標本冊
                          （都用 15 分鐘網路時間格，不累積）
  材料 ─▶ 合成(bag, RECIPES) ─▶ 食物 / 飾品
  小星星 ⇄ 雜貨攤(bag)：買食物/相紙/拍貼機/季節飾品、以物易物、收購金子與材料（每日上限）
@@ -43,6 +45,7 @@
 | `main.js` | 啟動：載入存檔、註冊頁面、單指保護（拍貼機畫布例外）、新手教學、更新通知 |
 | `store.js` | 全域狀態 `S`（meta / creatures / drawings）、載入與舊存檔遷移、親密度、成就 `BADGES` `BADGE_HINT` `STAGES` `award()` `checkBadges()`、匯出匯入 |
 | `db.js` | IndexedDB key-value：`meta`、`c:動物`、`d:畫`、`p:照片` |
+| `sw.js`（根目錄） | 離線快取：先用手機裡的版本（秒開），`V` 變了才在背景整包換新，換好跳提示；正式版和測試版的快取分開 |
 | `ui.js` | `h()` 建 DOM、`sheet` 彈出卡、toast、頁面切換、`fontReady()`（畫字到 canvas 前先載芫荽字） |
 | `version.js` / `changelog.js` | 版本號、大版更新通知、改版紀錄 |
 | `bases.js` | 動物底稿、`BIOMES`（由左冷到右暖）、食性、移動方式 |
@@ -50,6 +53,8 @@
 | `draw.js` / `editor.js` / `render.js` / `flows.js` | 選底稿頁、繪圖編輯器（筆劃存成 ops）、筆劃轉圖、新建/修改動物流程 |
 | `farm.js` | 農場主畫面：生態區背景、鏡頭與鎖區、動物 AI、互動選單、採集點、相機選單、地圖 |
 | `hunt.js` / `fish.js` / `gold.js` / `games.js` | 打獵（含網路時間 `slot()`）、釣魚、淘金；`games.js` 是所有限時小遊戲清單（背包通知與地圖驚嘆號讀這裡） |
+| `firefly.js` | 抓螢火蟲（只在晚上，`S.meta.firefly.slot`；測試版 `S.meta.devNight` 白天也能玩） |
+| `rock.js` / `minerals.js` | 敲石頭（河川、沙石園各一堆，`S.meta.rock[biome]` 記 15 分鐘格）；20 種礦物資料（收購價、反應、飾品），`S.meta.minerals` 是標本冊 |
 | `items.js` / `loot.js` | 食物、材料、配方、商店常數、反應效果；掉落表（打獵/釣魚/淘金/採集/夜間） |
 | `bag.js` | 背包、合成、雜貨攤（買、特價、特別道具、以物易物、飾品櫃、收購） |
 | `acc.js` / `wardrobe.js` | 飾品圖與季節飾品、動物縮圖；衣櫃換裝與自創飾品 |
@@ -57,8 +62,11 @@
 | `codex.js` / `card.js` | 圖鑑、動物詳情與日記、成就章、相簿（按本、翻頁）、設定與備份；圖鑑小卡圖 |
 | `weather.js` | 日夜與天氣（2 小時一格，固定可預測） |
 | `intro.js` | 取名與新手教學 |
+| `coach.js` | 重點引導引擎（遮罩聚光、箭頭、手指動畫）、各系統第一次使用的 TOURS、教學小禮物 REWARD、重看 |
+| `guide.js` | 新手主線 15 步（S.meta.guide，舊存檔視為完成）、上方任務紙條、成就章目標提示（2 分鐘） |
 | `devtools.js` | 測試版開發工具、更新通知卡 |
 | `special.js` | 內部用 |
+| `sound.js` | 所有聲音（Web Audio 合成，無音檔）：`blip()` 對到五聲音階的音樂盒；`chime` 成就、`fanfare` 新地圖/階段完成（小號）、`flutePhrase` 親密度/新朋友（長笛）、`band` 生日/跳舞（管樂團）、`soft` 相簿/日記（鋼琴/吉他）；`scene()` 每區環境音（`MIX` 配方）＋夜晚蟋蟀與鋼琴；第一次點擊解鎖 iOS，切背景暫停；設定 `S.meta.sound/amb/vol` |
 | `art.js` | 所有手繪小圖（-20..20 座標的向量繪圖） |
 
 ## 4. 加新東西時
@@ -69,4 +77,6 @@
 - **新成就**：`BADGES` + `BADGE_HINT` + 放進某個 `STAGES`，在對應動作呼叫 `award(id)`（或在 `checkBadges` 用狀態判斷）。
 - **存檔新欄位**：一律放在 `S.meta` 並在使用處給預設值（`??=`），舊存檔就不用遷移；匯出匯入是整個資料庫，自動包含。
 - **畫字到 canvas**：先 `await fontReady(文字)`。
+- **新增 js 檔**：加進 `sw.js` 的 `FILES`（離線快取清單）。
+- **加了新的中文字**（介面文字、物品名…）：跑 `python3 tools/subset-font.py` 重新產生 `fonts/iansui-sub.woff2` 和 `fonts/iansui.css`。沒跑也不會壞，只是新字會改從 Google 下載。
 - **拍貼/拼貼類功能**：參考技能「photo-collage-editor」的踩坑整理。

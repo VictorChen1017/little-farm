@@ -187,7 +187,12 @@ export const DIETS = { herb: '草食', omni: '雜食', carn: '肉食', aqua: '�
 export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄', swim: '游泳' };
 export const TOYS = ['ball', 'yarn', 'leaf'];
 export const TRAITS = ['愛撒嬌', '貪吃', '好奇寶寶', '愛睡覺', '活潑', '害羞', '慢條斯理', '黏人'];
-export const NAMES = ['麻糬', '小湯圓', '豆花', '芝麻', '布丁', '奶茶', '可可', '米香', '花生', '咕嚕', '小餅乾', '泡芙', '糖糖', '棉花', '桂圓', '紅豆', '白白', '球球', '小栗子', '蜜柑', '小饅頭', '鬆餅', '阿福', '多多', '飯糰', '綠豆', '豆皮', '雪花', '蛋捲', '小葡萄'];
+export const NAMES = ['麻糬', '小湯圓', '豆花', '芝麻', '布丁', '奶茶', '可可', '米香', '花生', '咕嚕', '小餅乾', '泡芙', '糖糖', '棉花', '桂圓', '紅豆', '白白', '球球', '小栗子', '蜜柑', '小饅頭', '鬆餅', '阿福', '多多', '飯糰', '綠豆', '豆皮', '雪花', '蛋捲', '小葡萄',
+  // 常見的貓狗名字（Victor 3.18）
+  '小白', '小黑', '旺財', '來福', '皮蛋', '黑糖', '咪咪', '妞妞', '胖虎', '毛毛', '豆豆', '嘟嘟', '乖乖', '橘子', '年糕', '小虎', '呆呆', '大福', '招財', '牛奶', '小花', '阿財', '虎斑', '肉圓', '黑輪', '小八', '歐利', '圓圓',
+  'Lucky', 'Coco', 'Milo', 'Mochi', 'Lucy', 'Max', 'Bella', 'Luna', 'Oreo', 'Kiki', 'Lulu', 'Momo', 'Teddy', 'Bobo', 'Happy', 'Candy', 'Leo', 'Daisy', 'Peanut', 'Cookie', 'Toby', 'Nana', 'Charlie', 'Buddy', 'Muffin', 'Lena',
+  // 小彩蛋：粉絲叫的小名（只放小名，不放團名、本名、商標角色名）；糖糖、麻糬、Mochi 上面已經有
+  '泰泰', '果果', 'Kookie', 'Hobi', 'TaeTae', 'Nino'];
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 
 function sample(sh) {

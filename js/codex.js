@@ -1,7 +1,9 @@
 import { CHANGELOG } from './changelog.js';
-import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, award, exportSave, importSave, checkBadges } from './store.js';
-import { give, nameOf } from './items.js';
-import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName } from './ui.js';
+import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, HIDDEN, award, exportSave, importSave, checkBadges } from './store.js';
+import { give, nameOf, iconEl, FX_LABEL, FOODS, RECIPES } from './items.js';
+import { MINERALS, TIER_NAME, BOOKS } from './minerals.js';
+import { checkBooks } from './rock.js';
+import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName, IS_IOS } from './ui.js';
 import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
 import { thumb } from './acc.js';
@@ -10,19 +12,24 @@ import { editCreature } from './flows.js';
 import * as db from './db.js';
 import { zip, unzip } from './zip.js';
 import { tutorial, askOwner } from './intro.js';
+import { GROUPS, BADGE_TOUR, replay } from './coach.js';
+import { questHint } from './guide.js';
 import { VERSION, IS_BETA } from './version.js';
 import { devPanel } from './devtools.js';
+import { bOpen } from './unlock.js';
+import { soft, applyVol, chime } from './sound.js';
 
 let filter = 'all';
+const ALL_B = () => [...STAGES.flatMap(st => st.ids), ...Object.keys(HIDDEN)];
 export function mount(view, focusId) {
-  const page = h('div', { class: 'page' }); view.append(page);
+  const page = h('div', { class: 'page' }); view.append(page); award('codex');
   function render() {
     const live = S.creatures.filter(c => !c.isDraft);
     const shown = live.filter(c => filter === 'all' || c.habitat === filter);
     page.replaceChildren(
       h('div', { class: 'row between' }, h('h2', {}, '圖鑑'), h('button', { class: 'btn round', onclick: settings }, artEl('gear', 26))),
-      h('div', { class: 'stats' }, `朋友 ${live.length} 位・★ ${S.meta.stars}・成就章 ${S.meta.badges.length}/${Object.keys(BADGES).length}`),
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿'))),
+      h('div', { class: 'stats' }, `朋友 ${live.length} 位・★ ${S.meta.stars}・成就章 ${ALL_B().filter(id => S.meta.badges.includes(id)).length}/${ALL_B().length}`),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿')), S.meta.minerals?.length ? h('button', { class: 'btn', onclick: minerals }, ...ib('quartz', '礦物標本')) : null),
       h('div', { class: 'row scroll' }, h('button', { class: 'chip' + (filter === 'all' ? ' on' : ''), onclick: () => { filter = 'all'; render(); } }, '全部'),
         ...BIOMES.map(b => h('button', { class: 'chip' + (filter === b.id ? ' on' : ''), onclick: () => { filter = b.id; render(); } }, b.name))),
       shown.length ? h('div', { class: 'grid3' }, ...shown.map((c, i) => h('button', { class: 'card pick' + (c.hidden ? ' dim' : ''), onclick: () => detail(c) },
@@ -30,6 +37,7 @@ export function mount(view, focusId) {
         : h('p', { class: 'muted center' }, '這裡還沒有朋友，去畫一隻吧！'));
   }
   function detail(c) {
+    soft('diary');
     const b = BASES[c.base] || BASES.blank;
     const name = h('input', { class: 'input', value: c.name, maxlength: 12, onchange: () => { c.name = name.value.trim() || c.name; saveC(c); award('rename'); render(); } });
     const hab = h('select', { class: 'input', onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.filter(x => bOpen(x.id) || x.id === c.habitat).map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
@@ -58,7 +66,7 @@ export function mount(view, focusId) {
   async function saveCard(c) {
     const url = await makeCard(c);
     sheet(h('div', { class: 'center' }, h('h3', {}, `${c.name} 的小卡片`), h('img', { src: url, class: 'full cardimg' }),
-      h('p', { class: 'muted small' }, 'iPhone 也可以長按圖片「加入照片」'),
+      IS_IOS ? h('p', { class: 'muted small' }, 'iPhone 也可以長按圖片「加入照片」') : null,
       h('button', { class: 'btn primary wide', onclick: () => saveImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '下載圖片')));
   }
   // 成就章：四個階段，前一階段全部完成才看得到下一階段；完成一階段可以領獎勵
@@ -71,14 +79,35 @@ export function mount(view, focusId) {
         const prize = [`${st.stars}★`, ...Object.entries(st.items).map(([k, v]) => `${nameOf(k)} ×${v}`)].join('、');
         if (!show) return h('div', { class: 'bstage locked' }, h('b', {}, `第 ${i + 1} 階段　？？？`), h('div', { class: 'muted small' }, '完成上一個階段就會打開'));
         return h('div', { class: 'bstage' + (done ? ' done' : '') }, h('div', { class: 'row', style: 'align-items:center' }, h('b', { class: 'grow' }, `第 ${i + 1} 階段　${st.name}`), h('span', { class: 'muted small' }, `${n} / ${st.ids.length}`)),
-          h('ul', { class: 'badges' }, ...st.ids.map(id => h('li', { class: got(id) ? 'got' : '' }, got(id) ? artEl('medal', 22) : artEl('lock', 22), h('span', {}, ' ' + BADGES[id], got(id) ? null : h('small', { class: 'muted hint' }, BADGE_HINT[id]))))),
+          h('ul', { class: 'badges' }, ...st.ids.map(id => h('li', { class: got(id) ? 'got' : 'todo', onclick: got(id) ? null : e => { if (!e.target.closest('.coach-q')) questHint(BADGES[id], BADGE_HINT[id]); } }, got(id) ? artEl('medal', 22) : artEl('lock', 22), h('span', { class: 'grow' }, ' ' + BADGES[id], got(id) ? null : h('small', { class: 'muted hint' }, BADGE_HINT[id])),
+            BADGE_TOUR[id] != null ? h('button', { class: 'coach-q', title: '看教學', onclick: () => replay(BADGE_TOUR[id]) }, '?') : null))),
           S.meta.stageGot.includes(i) ? h('div', { class: 'muted small center' }, `已領取：${prize}`)
             : h('button', { class: 'btn wide' + (done ? ' primary' : ''), disabled: !done, onclick: () => { S.meta.stars += st.stars; for (const [k, v] of Object.entries(st.items)) give(k, v); S.meta.stageGot.push(i); saveMeta(); toast(`領到了 ${prize}！`); render(); } }, done ? `領取階段獎勵：${prize}` : `階段獎勵：${prize}`));
-      })); };
+      }), h('div', { class: 'bstage hidden-ach' }, h('b', {}, '隱藏成就'), h('div', { class: 'muted small' }, '藏在農場各處的小秘密，找到了才會知道是什麼。'),
+        h('ul', { class: 'badges' }, ...Object.entries(HIDDEN).map(([id, hd]) => got(id)
+          ? h('li', { class: 'got' }, artEl('medal', 22), h('span', { class: 'grow' }, ' ' + hd.name, h('small', { class: 'muted hint' }, hd.note)))
+          : h('li', {}, artEl('lock', 22), h('span', { class: 'grow' }, ' ？？？')))))); };
     render(); sheet(body);
+  }
+  // 礦物標本冊：敲石頭找到的礦物，沒找到的是灰色剪影
+  function minerals() {
+    checkBooks(); const got = S.meta.minerals || [];
+    const info = m => { const fx = FOODS[m.id]?.fx, r = RECIPES.find(q => q.mineral === m.id);
+      sheet(h('div', { class: 'center' }, iconEl(m.id, 72), h('h3', {}, m.n), h('p', { class: 'muted small' }, TIER_NAME[m.t]), h('p', {}, m.d),
+        h('p', { class: 'muted small' }, [m.p ? `雜貨攤收購 ${m.p}★` : null, fx ? `拿給動物看：${FX_LABEL[fx]}` : null, m.wear ? '可以到衣櫃戴上' : null, r ? `可以合成${nameOf(r.out)}` : null].filter(Boolean).join('　'))));
+    };
+    sheet(h('div', {}, h('h3', {}, `礦物標本冊　${got.length} / ${MINERALS.length}`),
+      h('p', { class: 'muted small' }, '清清河川和暖沙石園的石頭敲開來找。沙石園的石頭藏著化石和台灣才有的礦物。'),
+      h('div', { class: 'grid3' }, ...MINERALS.map(m => { const ok = got.includes(m.id), ic = iconEl(m.id, 56); if (!ok) ic.style.filter = 'brightness(0) opacity(.18)';
+        return h('button', { class: 'card pick', onclick: ok ? () => info(m) : () => toast(m.t === 'rare' || m.t === 'tw' ? '還沒找到…暖沙石園的石頭裡比較有機會' : '還沒找到…多敲幾顆石頭看看') }, ic, h('b', { class: 'small' }, ok ? m.n : '？？？'), h('span', { class: 'muted small' }, TIER_NAME[m.t])); })),
+      h('h3', {}, '書架'), h('p', { class: 'muted small' }, '礦物集得越多，教授們會送你書。'),
+      h('div', { class: 'grid3' }, ...BOOKS.map(b => { const ok = (S.meta.books || []).includes(b.id), ic = iconEl(b.id, 56); if (!ok) ic.style.filter = 'brightness(0) opacity(.18)';
+        return h('button', { class: 'card pick', onclick: ok ? () => sheet(h('div', { class: 'center' }, iconEl(b.id, 72), h('h3', {}, b.n), h('p', {}, b.d), h('p', { class: 'muted small' }, `拿給動物看：${FX_LABEL[b.fx]}`))) : () => toast(`集到 ${b.at} 種礦物就會收到`) },
+          ic, h('b', { class: 'small' }, ok ? b.n : '？？？'), h('span', { class: 'muted small' }, ok ? '已收到' : `集到 ${b.at} 種`)); }))));
   }
   // 相簿：拍貼機一本，其他照片按月份分本；點進去一頁 4 張，可以左右翻頁
   async function album() {
+    soft('album');
     const all = []; for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) all.push(p); }
     const books = [], booth = all.filter(p => p.biome === '拍貼機');
     if (booth.length) books.push({ title: '拍貼機', list: booth });
@@ -114,25 +143,28 @@ export function mount(view, focusId) {
             const m = await unzip(new Uint8Array(await f.arrayBuffer())), k = [...m.keys()].find(n => n.endsWith('save.json'));
             if (!k) throw new Error('zip 裡找不到 save.json'); text = new TextDecoder().decode(m.get(k));
           } else text = await f.text();
-          await importSave(text); toast('匯入完成'); go('farm');
+          await importSave(text); toast('匯入完成'); award('reborn'); go('farm');
         } catch (e) { toast('匯入失敗：' + e.message); }
       });
     } });
     async function exportZip() {
       const enc = new TextEncoder(), files = [{ name: 'save.json', data: enc.encode(await exportSave()) }];
-      for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) files.push({ name: `photos/${fmtDate(p.at).replaceAll('/', '-')}-${id}.jpg`, data: Uint8Array.from(atob(p.data.split(',')[1]), ch => ch.charCodeAt(0)) }); }
+      for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) files.push({ name: `photos/${fmtDate(p.at).replaceAll('/', '-')}-${id}.${p.data.startsWith('data:image/gif') ? 'gif' : 'jpg'}`, data: Uint8Array.from(atob(p.data.split(',')[1]), ch => ch.charCodeAt(0)) }); }
       files.push({ name: '讀我.txt', data: enc.encode('這是小農場的存檔。\n在遊戲裡「圖鑑 → 齒輪設定 → 匯入存檔」選這個 zip 就能接著玩。\nphotos 資料夾是你在農場拍的照片。\n') });
-      const a = h('a', { href: URL.createObjectURL(zip(files)), download: `little-farm-${fmtDate(Date.now()).replaceAll('/', '')}.zip` }); document.body.append(a); a.click(); a.remove();
+      award('save'); const a = h('a', { href: URL.createObjectURL(zip(files)), download: `little-farm-${fmtDate(Date.now()).replaceAll('/', '')}.zip` }); document.body.append(a); a.click(); a.remove();
     }
     const s = sheet(h('div', {}, h('h3', {}, '設定'),
-      h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.sound, onchange: e => { S.meta.sound = e.target.checked; saveMeta(); } }), '音效'),
-      h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱'), h('button', { class: 'btn', onclick: () => { s.close(); tutorial(); } }, '重看教學')),
+      h('div', { class: 'row wrap sound-row' },
+        h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.sound !== false, onchange: e => { S.meta.sound = e.target.checked; saveMeta(); applyVol(); chime(); } }), '聲音'),
+        h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.amb !== false, onchange: e => { S.meta.amb = e.target.checked; saveMeta(); applyVol(); } }), '環境音')),
+      h('label', { class: 'row vol-row' }, h('span', { class: 'small' }, '音量'), h('input', { type: 'range', class: 'grow', min: 0, max: 100, value: Math.round((S.meta.vol ?? .8) * 100), oninput: e => { S.meta.vol = e.target.value / 100; applyVol(); }, onchange: () => { saveMeta(); chime(); } })),
+      h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱'), h('button', { class: 'btn', onclick: () => { s.close(); award('ginkgo'); const t = sheet(h('div', {}, h('h3', {}, '重看教學'), h('div', { class: 'list' }, h('button', { class: 'btn wide', onclick: () => { t.close(); tutorial(); } }, '新手介紹'), ...GROUPS.map(([n], gi) => h('button', { class: 'btn wide', onclick: () => replay(gi) }, n))))); } }, '重看教學')),
       h('h4', {}, '備份'),
       h('p', { class: 'muted small' }, '存檔放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip（含所有畫作、物品和照片），之後再匯入就能接著玩。'),
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn primary', onclick: exportZip }, '匯出 zip'),
         h('button', { class: 'btn', onclick: () => file.click() }, '匯入存檔'), file),
-      h('details', { class: 'changelog' }, h('summary', { class: 'muted small' }, '改版紀錄'),
+      h('details', { class: 'changelog', ontoggle: e => { if (e.target.open) award('history'); } }, h('summary', { class: 'muted small' }, '改版紀錄'),
         h('div', { class: 'list' }, ...CHANGELOG.map(([v, t]) => h('div', { class: 'cl-row' }, h('b', {}, v), h('span', { class: 'small' }, t))))),
       IS_BETA ? h('button', { class: 'btn wide', onclick: () => { s.close(); devPanel(); } }, '開發者工具（測試版限定）') : null,
       h('p', { class: 'muted small center' }, `版本 ${VERSION}${IS_BETA ? '（測試版）' : ''}`)));

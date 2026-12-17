@@ -9,9 +9,8 @@ const STEPS = [
   ['farm', o => `歡迎回家，${o}！`, '這是你的小農場。動物們住在十個生態區，左右滑動就能到處逛逛，上面的小圖示可以直接跳過去。各區閃閃發亮的東西點一下就能撿到食物，過一陣子又會長出來。'],
   ['draw', () => '畫一位新朋友', '選一個底稿開始畫。畫到一半可以先存起來，之後隨時回來修改。每畫完一隻範例動物，就會解鎖新的底稿。'],
   ['pet', () => '摸摸與照顧', '點動物打開牠的小卡片。在牠身上來回滑動就是摸摸；也可以給牠東西、陪牠玩、寫卡片給牠。動物不會生病，也不會離開。'],
-  ['hunt', () => '去草叢打獵', '林間小徑的草叢會沙沙作響，按下去就能拉弓射箭，往後拉越多射越遠。每 15 分鐘刷新一次，射中可以拿到食物、材料和合成圖紙。'],
-  ['bag', () => '背包與合成', '材料可以合成點心、道具和飾品。什麼東西都可以拿去餵餵看，每隻動物的反應都不一樣！'],
   ['save', () => '記得備份', '存檔放在這支手機的瀏覽器裡。偶爾到「圖鑑」右上角的齒輪設定匯出 zip，換手機也能接著玩。'],
+  ['more', () => '慢慢探索吧', '採集、打獵、雜貨攤、拍貼機、衣櫃…第一次碰到時，會再一步一步帶你看。想重看可以點成就章旁邊的「?」，或到設定裡的「重看教學」。'],
 ];
 const A = (n, sz, cls) => el(n, sz, cls);
 const art = {
@@ -21,6 +20,7 @@ const art = {
   hunt: () => h('div', { class: 'tut-art' }, A('bush', 80, 'bush'), A('arrow', 40, 'arrow')),
   bag: () => h('div', { class: 'tut-art craft' }, A('twig', 44), h('span', {}, '＋'), A('pebble', 44), h('span', {}, '＝'), A('hammer', 52, 'pop')),
   save: () => h('div', { class: 'tut-art' }, A('box', 64, 'bounce')),
+  more: () => h('div', { class: 'tut-art' }, A('backpack', 48), A('camera', 48), A('dress', 48)),
 };
 function preview() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 200; cv.style.width = cv.style.height = '100px';
@@ -44,6 +44,7 @@ export function askOwner(done, edit) {
   const inp = h('input', { class: 'input', maxlength: 12, placeholder: '你的名字', value: S.meta.owner || '' });
   const s = sheet(h('div', { class: 'namebox' }, h('div', { class: 'tut-art' }, el('sprout', 64, 'bounce')),
     h('h3', {}, edit ? '改主人的名字' : '你好！農場主人叫什麼名字呢？'), inp,
+    edit ? null : h('p', { class: 'muted small' }, '先隨便取一個也沒關係，之後可以在「圖鑑 → 齒輪設定」隨時改。'),
     h('button', { class: 'btn primary wide', onclick: () => { const v = inp.value.trim(); if (!v) return inp.focus(); S.meta.owner = v; saveMeta(); s.close(); } }, '就是我')),
     { onClose: () => { if (S.meta.owner) done?.(); else askOwner(done); } });
 }

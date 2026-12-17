@@ -3,6 +3,7 @@ import { h, go, toast, confirmSheet, blip, ib } from './ui.js';
 import { ACC, ACC_ORDER, drawItem, drawCreature, thumb } from './acc.js';
 import { spriteOf, makeLayers, replay, LAYERS } from './render.js';
 import { newAcc, editAcc } from './flows.js';
+import { coachOnce } from './coach.js';
 
 export function mount(view, cid) {
   const c = S.creatures.find(x => x.id === cid && !x.isDraft);
@@ -46,7 +47,7 @@ export function mount(view, cid) {
     outfit().push({ a, x: Math.round(s.ox + s.w * .68), y: Math.round(s.oy + 35), s: 1, r: 0 });
     sel = outfit().length - 1; save(); draw(); award('dress'); blip(880);
   }
-  const slots = h('div', { class: 'row' });
+  const slots = h('div', { class: 'row', 'data-coach': 'w-slots' });
   function renderSlots() {
     slots.replaceChildren(h('span', { class: 'muted' }, '穿搭'), ...[0, 1, 2].map(i => h('button', { class: 'chip' + ((c.outfit || 0) === i ? ' on' : ''), onclick: () => { c.outfit = i; sel = -1; save(); renderSlots(); draw(); } }, `${i + 1}`)));
   }
@@ -77,6 +78,7 @@ export function mount(view, cid) {
     h('div', { class: 'ctl' }, h('label', {}, '大小', sizeR), h('label', {}, '角度', rotR), h('div', { class: 'row' }, front, del)),
     tray));
   renderSlots(); renderTray(); draw();
+  coachOnce('dress');
 }
 
 function chooser(view) {

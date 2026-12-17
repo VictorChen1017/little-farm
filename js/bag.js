@@ -1,13 +1,24 @@
 import { S, saveMeta, uid, award, todayStr } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
-import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, FILM_PRICE } from './items.js';
+import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, filmPrice } from './items.js';
 import { fmtLeft } from './hunt.js';
 import { GAMES } from './games.js';
 import { bOpen } from './unlock.js';
 import { el } from './art.js';
+import { coachOnce } from './coach.js';
 import { ACC, ACC_ORDER, SEASONS, drawItem } from './acc.js';
 
 let tab = 'items';
+// 買下拍貼機而且手上有相紙 → 成就「買下拍貼機與相紙」
+const buyBooth = () => { if (S.meta.booth && FILMS.some(f => count(f) > 0)) award('buybooth'); };
+export const setTab = t => { tab = t; };
+// 自創道具的草稿（去畫圖再回來時保留）
+let cuIcon = null, cuDraw = null, cuName = ''; // 目前選的圖示、自己畫的圖、還沒按發明的名字
+// 自創道具自己畫的圖（kind 'item'）：沒用到就刪掉，不留在存檔裡
+async function dropDraw(ic) {
+  if (!ic?.startsWith('d:') || S.meta.custom.some(c => c.i === ic)) return;
+  const { deleteDrawing } = await import('./store.js'); await deleteDrawing(ic.slice(2));
+}
 export function mount(view) {
   const page = h('div', { class: 'page' }); view.append(page);
   let tm;
@@ -19,6 +30,7 @@ export function mount(view) {
     const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['shop', '雜貨攤'], ['custom', '自創']].map(([k, n]) =>
       h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
     page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, shop, custom })[tab]());
+    if (tab === 'shop') coachOnce('shop');
   }
   const cell = (id, n, on) => h('button', { class: 'acc', onclick: on }, iconEl(id, 40), h('span', {}, nameOf(id)), n != null ? h('span', { class: 'muted small' }, `×${n}`) : null);
   function items() {
@@ -36,16 +48,17 @@ export function mount(view) {
       h('div', { class: 'list' }, ...Object.keys(MATS).map(k => h('div', { class: 'card row' }, iconEl(k, 36), h('div', { class: 'grow' }, h('b', {}, `${MATS[k][1]} ×${count(k)}`), h('div', { class: 'muted small' }, MAT_SRC[k]))))));
   }
   function craft() {
-    return h('div', { class: 'list' }, ...RECIPES.map(r => {
+    return h('div', { class: 'list' }, ...RECIPES.filter(r => !r.mineral || S.meta.minerals?.length).map(r => {
+      if (!known(r) && r.mineral) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, '敲石頭找到某種礦物就會想到做法')));
       if (!known(r)) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, r.late ? '需要進階圖紙，打獵時有機會找到' : '需要圖紙，打獵時有機會找到')));
       const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
-      return h('div', { class: 'card row' }, iconEl(r.out, 40),
+      return h('div', { class: 'card row', 'data-coach': 'craft-' + r.out }, iconEl(r.out, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : '')),
           h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${nameOf(k)} ${count(k)}/${v}`))),
           ...Object.entries(r.need).filter(([k, v]) => count(k) < v).map(([k]) => h('div', { class: 'muted small' }, `${nameOf(k)}：${MAT_SRC[k] || '背包裡的食物'}`))),
         h('button', { class: 'btn small primary', disabled: !canCraft(r) || own, onclick: () => {
           for (const [k, v] of Object.entries(r.need)) take(k, v);
-          give(r.out, r.n || 1); award('craft'); blip(990, .15, 'triangle');
+          give(r.out, r.n || 1); award('craft'); if ((S.meta.crafts = (S.meta.crafts || 0) + 1) >= 5) award('craft5'); blip(990, .15, 'triangle');
           toast(WEARS.includes(r.out) ? `做好了${nameOf(r.out)}！到衣櫃幫動物戴上吧` : `做好了${nameOf(r.out)}！`); render();
         } }, own ? '已擁有' : '合成'));
     }));
@@ -54,7 +67,7 @@ export function mount(view) {
     const d = todayStr(); if (S.meta.shop?.d !== d) S.meta.shop = { d, n: 0 };
     const left = SHOP_DAILY - S.meta.shop.n, sleft = SELL_DAILY - (S.meta.shop.sold || 0);
     return h('div', {}, h('p', { class: 'muted small' }, `小雜貨攤每天只進一點貨，今天還能買 ${left} 次。　★ ${S.meta.stars}`),
-      h('div', { class: 'list' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+      h('div', { class: 'list', 'data-coach': 'shop-buy' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small primary', disabled: left <= 0 || S.meta.stars < it.p, onclick: () => {
           S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(it.id)}！`); render();
@@ -63,10 +76,10 @@ export function mount(view) {
       ...special(), ...tools(), ...barter(),
       ...accShop(),
       h('h3', {}, '收購'), h('p', { class: 'muted small' }, `老闆今天還收 ${sleft} 個。`),
-      h('div', { class: 'list' }, ...SELL.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+      h('div', { class: 'list' }, ...SELL.filter(it => !it.mineral || count(it.id) > 0).map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small', disabled: sleft <= 0 || count(it.id) <= 0, onclick: () => {
-          if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sell'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
+          if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sellgold'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
         } }, `賣 ${it.p}★`)))),
       ...sellMats());
   }
@@ -80,9 +93,10 @@ export function mount(view) {
   function tools() {
     const own = S.meta.booth;
     return [h('h3', {}, '特別道具'), h('div', { class: 'card row' }, el('camera', 40), h('div', { class: 'grow' }, h('b', {}, '拍貼機'), h('div', { class: 'muted small' }, own ? '已經有了：按農場右上角的相機就能用，每拍一次用一張相紙' : '挑幾隻動物一起拍拍貼照')),
-      h('button', { class: 'btn small primary', disabled: own || S.meta.stars < 30, onclick: () => confirmSheet('用 30★ 買拍貼機？', '買！', () => { S.meta.stars -= 30; S.meta.booth = 1; saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast('買了拍貼機！記得也買幾張相紙'); render(); }) }, own ? '已擁有' : '30★ 買')),
-      h('div', { class: 'list' }, ...FILMS.map(id => row(id, `拍一次用一張　背包裡有 ${count(id)} 張`,
-        h('button', { class: 'btn small primary', disabled: S.meta.stars < FILM_PRICE, onclick: () => { S.meta.stars -= FILM_PRICE; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${FILM_PRICE}★ 買`))))];
+      h('button', { class: 'btn small primary', disabled: own || S.meta.stars < 30, onclick: () => confirmSheet('用 30★ 買拍貼機？', '買！', () => { S.meta.stars -= 30; S.meta.booth = 1; saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast('買了拍貼機！記得也買幾張相紙'); render(); }) }, own ? '已擁有' : '30★ 買')),
+      h('div', { class: 'list' }, ...FILMS.map(id => { const pr = filmPrice(id), note = { film_grid: '一張照片拍出好幾格連拍　', film_gif: '拍出來動物會動（GIF）　' }[id] || '';
+        return row(id, `${note}拍一次用一張　背包裡有 ${count(id)} 張`,
+        h('button', { class: 'btn small primary', disabled: S.meta.stars < pr, onclick: () => { S.meta.stars -= pr; give(id, 1); saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${pr}★ 買`)); }))];
   }
   const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
   function barter() {
@@ -113,19 +127,32 @@ export function mount(view) {
             S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : '買')); }))];
   }
   function custom() {
-    let icon = CUSTOM_ICONS[0], fx = 'yum';
-    const name = h('input', { class: 'input', maxlength: 10, placeholder: '取個名字，例如：珍珠奶茶' });
-    const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => { icon = e; icons.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); } }, el(e, 28))));
-    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'full'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
+    let icon = cuIcon || CUSTOM_ICONS[0], fx = 'yum';
+    const name = h('input', { class: 'input', maxlength: 10, placeholder: '取個名字，例如：珍珠奶茶', value: cuName, oninput: e => { cuName = e.target.value; } });
+    const pickI = (e, btn) => { icon = cuIcon = e; icons.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === btn)); };
+    // 自己畫：用畫畫編輯器畫一張圖當道具圖示，畫完回到這裡
+    const drawBtn = async () => {
+      const { saveD, deleteDrawing } = await import('./store.js'), d = { id: uid(), kind: 'item', base: 'blank', ops: [], history: [], rev: 1, createdAt: Date.now() };
+      S.drawings.set(d.id, d); await saveD(d);
+      const back = async () => { // 有畫東西就當成這次的道具圖，空白就丟掉
+        if (S.drawings.get(d.id)?.ops.length) { const old = cuDraw; cuIcon = cuDraw = 'd:' + d.id; await dropDraw(old); } else await deleteDrawing(d.id);
+        tab = 'custom'; go('bag'); };
+      go('editor', { drawingId: d.id, title: '畫一個道具', back, done: back });
+    };
+    const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => pickI(e, ev.currentTarget) }, el(e, 28))),
+      cuDraw ? h('button', { class: 'chip' + (icon === cuDraw ? ' on' : ''), onclick: ev => pickI(cuDraw, ev.currentTarget) }, iconEl(cuDraw, 28)) : null,
+      h('button', { class: 'chip', onclick: drawBtn }, el('pencil', 22), ' 自己畫'));
+    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'full', 'forget', 'recall'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
     return h('div', {},
       h('p', { class: 'muted small' }, '發明你自己的「飼料」，想得到的都可以，用了不會消失。'),
       h('div', { class: 'card' }, h('div', { class: 'row' }, name), icons, h('label', { class: 'row' }, '動物的反應', fxs),
         h('button', { class: 'btn primary wide', onclick: () => {
           const n = name.value.trim(); if (!n) return name.focus();
-          S.meta.custom.push({ id: 'cu_' + uid(), n, i: icon, fx, aff: 2, full: ['yum', 'sparkle'].includes(fx) ? 20 : 0 }); saveMeta(); toast(`發明了「${n}」`); render();
+          if (icon === cuDraw) cuDraw = null; cuIcon = null; cuName = '';
+          S.meta.custom.push({ id: 'cu_' + uid(), n, i: icon, fx, aff: 2, full: ['yum', 'sparkle'].includes(fx) ? 20 : 0 }); saveMeta(); award('custom'); toast(`發明了「${n}」`); render();
         } }, '發明！')),
       h('div', { class: 'list' }, ...S.meta.custom.map(c => h('div', { class: 'card row' }, iconEl(c.id, 36), h('div', { class: 'grow' }, c.n, h('div', { class: 'muted small' }, FX_LABEL[c.fx])),
-        h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); render(); }) }, el('trash', 24))))));
+        h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); dropDraw(c.i); render(); }) }, el('trash', 24))))));
   }
   render();
   tm = setInterval(() => { const m = page.querySelector('.hunt-card .muted'); if (m) m.textContent = `下次刷新 ${fmtLeft()}`; }, 1000);

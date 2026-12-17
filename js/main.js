@@ -1,5 +1,6 @@
 import { load, S } from './store.js';
-import { registerPages, go } from './ui.js';
+import { registerPages, go, toast } from './ui.js';
+import { tick } from './sound.js';
 import { el as artEl } from './art.js';
 import * as farm from './farm.js';
 import * as draw from './draw.js';
@@ -8,6 +9,7 @@ import * as wardrobe from './wardrobe.js';
 import * as editor from './editor.js';
 import * as bag from './bag.js';
 import { intro } from './intro.js';
+import { startGuide } from './guide.js';
 import { syncTime } from './hunt.js';
 import { whatsNew } from './devtools.js';
 import { IS_BETA } from './version.js';
@@ -27,7 +29,7 @@ for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => 
 window.addEventListener('touchstart', e => { if (e.touches.length > 1 && e.target?.tagName === 'CANVAS') e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 const TAB_ART = { farm: 'sprout', draw: 'pencil', bag: 'backpack', codex: 'book', wardrobe: 'dress' };
-document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').replaceChildren(artEl(TAB_ART[b.dataset.tab], 26)); b.addEventListener('click', () => go(b.dataset.tab)); });
+document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').replaceChildren(artEl(TAB_ART[b.dataset.tab], 26)); b.addEventListener('click', () => { tick(); go(b.dataset.tab); }); });
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();
@@ -35,8 +37,13 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  if (!S.meta.owner || !S.meta.tut) intro(() => { go('farm'); checkSpecial(); }); else { whatsNew(); setTimeout(checkSpecial, 400); }
+  if (!S.meta.owner || !S.meta.tut) intro(() => { go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw'); checkSpecial(); }); else { whatsNew(); setTimeout(checkSpecial, 400); }
   if (IS_BETA) document.body.classList.add('beta');
-  syncTime();
+  syncTime(); startGuide();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // 遊戲檔案先用手機裡存的版本；新版在背景下載好之後提示一下，下次打開就是新版
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('新版本準備好了，重新打開就會更新'); });
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js')); // 等畫面載完再開始存檔案，不跟首次載入搶網路
+}

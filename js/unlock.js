@@ -35,7 +35,7 @@ export function lockHint(id) {
 }
 
 // 生態區解鎖：照「畫好的動物總數」一區一區打開。先開小屋～林間小徑，往右開到沙石園，最後往左開到冰原。
-export const BIOME_N = { house: 0, meadow: 0, forest: 0, swamp: 1, river: 5, pond: 10, savanna: 15, desert: 20, taiga: 25, snow: 30 };
+export const BIOME_N = { house: 0, meadow: 0, forest: 0, swamp: 2, river: 5, pond: 10, savanna: 15, desert: 20, taiga: 25, snow: 30 };
 export const drawnCount = () => S.creatures.filter(c => !c.isDraft).length;
 function bSet() {
   if (!S.meta.bopen) { // 舊存檔：有動物住的區域、之前開過的底稿的區域都保留

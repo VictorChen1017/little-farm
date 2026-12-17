@@ -3,26 +3,30 @@ import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, S
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
 import { fishReady, openFish } from './fish.js';
 import { goldReady, openGold } from './gold.js';
+import { rockReady, openRock } from './rock.js';
+import { fireflyOn, openFirefly } from './firefly.js';
 import { biomeReady } from './games.js';
 import { bRange, bOpenIdx, bHint, bNeed } from './unlock.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
-import { h, sheet, toast, blip, go, ib, fontReady } from './ui.js';
+import { h, sheet, toast, blip, go, ib, fontReady, confirmSheet } from './ui.js';
 import { applyBiomeNames } from './store.js';
+import { band, scene, stopScene } from './sound.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
 import { openBooth } from './booth.js';
 import { isNight, weatherOf } from './weather.js';
 import { rollTable } from './loot.js';
+import { farmAPI, coachOnce, coachBusy, hintOnce } from './coach.js';
 
 let focusId = null, lastCam = null;
 export function focus(id) { focusId = id; }
 let focusB = -1;
 export function focusBiome(i) { focusB = typeof i === 'string' ? BIOMES.findIndex(b => b.id === i) : i; }
 const PER_BIOME = 12;
-const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰', eyeroll: '翻了一個大白眼', faint: '等下課等到昏睡過去', drunk: '醉倒睡了一下，醒來沒事了', overwork: '爆肝工作了好一陣子', scared: '被嚇了一大跳', chew: '把它嚼嚼嚼吃掉了', drink: '咕嚕咕嚕喝掉，說很好喝' };
+const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰', eyeroll: '翻了一個大白眼', faint: '等下課等到昏睡過去', drunk: '醉倒睡了一下，醒來沒事了', overwork: '爆肝工作了好一陣子', scared: '被嚇了一大跳', chew: '把它嚼嚼嚼吃掉了', drink: '咕嚕咕嚕喝掉，說很好喝', onsen: '泡了一場溫泉，全身暖呼呼', credit: '開心得原地轉圈放煙火', sneeze: '聞了一下就打了個大噴嚏', twirl: '開心得轉了好幾圈' };
 const GIFTS = ['一朵小花', '一片漂亮的葉子', '一顆圓圓的小石頭', '一根羽毛', '一個小貝殼', '一顆亮晶晶的種子'];
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -198,7 +202,7 @@ function buildBiome(i, BW, H, GT, dpr) {
 
 export function renameBiome(i, after) {
   const b = BIOMES[i], inp = h('input', { class: 'input', maxlength: 8, value: b.name, placeholder: b.def });
-  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) { S.meta.bnames[b.id] = v; award('rename'); } else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
+  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) { S.meta.bnames[b.id] = v; award('bname'); } else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
   const s = sheet(h('div', {}, h('h3', {}, '幫這一區取名字'), h('p', { class: 'muted small' }, `原本叫「${b.def}」，最多 8 個字。`), inp,
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => done('') }, '改回原名'), h('button', { class: 'btn primary', onclick: () => done(inp.value.trim()) }, '就叫這個'))));
   setTimeout(() => inp.focus(), 50);
@@ -208,7 +212,8 @@ export function mount(view) {
   const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', savanna: 'acacia', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
   const curB = () => Math.max(0, Math.min(NB - 1, Math.floor((cam + W / 2) / BW)));
   const goB = i => { i = Math.max(0, Math.min(NB - 1, i)); if (!bOpenIdx(i)) lockToast(i); flyTo(i * BW + BW / 2 - W / 2); };
-  const lockToast = i => toast(`「${BIOMES[i].name}」還是新地圖，${bHint(BIOMES[i].id)}`);
+  const lockToast = i => { if (BIOMES[i].id === 'swamp') (S.meta.gf ||= {}).lockSeen = 1; ltoast(i); };
+  const ltoast = i => toast(`「${BIOMES[i].name}」還是新地圖，${bHint(BIOMES[i].id)}`);
   // 鏡頭只能在打開的生態區裡移動，邊緣可以稍微看到下一張新地圖
   function clampCam(v) { const [lo, hi] = bRange(), pk = Math.min(W * .3, 130); return Math.max(lo * BW - (lo > 0 ? pk : 0), Math.min(v, (hi + 1) * BW - W + (hi < NB - 1 ? pk : 0))); }
   // 上方導覽：◀ 目前區域 ▶，點中間打開地圖選單（區域再多也不會擠在一起）
@@ -230,12 +235,12 @@ export function mount(view) {
     if (S.meta.booth) return openBooth(opts);
     const left = 2 - (S.meta.boothTrial || 0);
     if (left <= 0) return boothInfo();
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `可以挑幾隻動物一起拍拍貼照、加字和貼紙。還沒買之前可以免費試用 ${left} 次，試完到雜貨攤用 30★ 買一台就能一直拍。`),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `可以挑幾隻動物一起拍拍貼照、加字和貼紙。還沒買之前可以先試拍 ${left} 次，試完到雜貨攤用 30★ 買一台就能一直拍。`),
       h('div', { class: 'row' }, h('button', { class: 'btn grow', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤'),
-        h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `免費試用（剩 ${left} 次）`))));
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `要試試看嗎！（還剩 ${left} 次）`))));
   }
   function boothInfo() {
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '免費試用已經用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 3★）就能繼續拍。'),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '試拍的次數用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 10★）就能繼續拍。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
   }
   const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
@@ -289,7 +294,7 @@ export function mount(view) {
   cam = clampCam(cam);
 
   const hour = () => new Date().getHours();
-  const night = () => { const hr = hour(); return hr >= 21 || hr < 6; };
+  const night = () => hour() < 6; // 動物睡覺時間：半夜 12 點到早上 6 點（Victor 3.9）
   const speed = r => ({ walk: 34, hop: 46, crawl: 11, dash: 120, float: 26, swim: 30 }[r.c.move] || 30) * (r.boostT > 0 ? 3 : 1) * (r.c.traits?.includes('活潑') ? 1.35 : r.c.traits?.includes('慢條斯理') ? .7 : 1);
 
   function isSwim(r) { return r.c.move === 'swim' && (r.c.habitat === 'pond' || r.c.habitat === 'river'); }
@@ -341,12 +346,23 @@ export function mount(view) {
     const age = (Date.now() - (r.c.arrivedAt || Date.now())) / 864e5;
     return Math.min(H * .3, W * .42) / 512 * (.78 + .32 * (r.y - GT) / (GB - GT)) * (age > 30 ? 1.12 : age > 7 ? 1.06 : 1);
   }
+  // 彩虹色：先把整隻動物畫到暫存畫布，再蓋一層會流動的彩虹漸層（只蓋在動物身上）
+  let rbc = null;
+  function rainbowOf(c, s, ldx, ldy, T) {
+    if (!rbc) { rbc = document.createElement('canvas'); rbc.width = rbc.height = 512; }
+    const t = rbc.getContext('2d'); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, 512, 512);
+    drawCreature(t, c, s, ldx, ldy);
+    const g = t.createLinearGradient(s.ox, 0, s.ox + s.w, 0), o = (T * .5) % 1;
+    for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsla(${((i / 6 + o) * 360) % 360},90%,62%,.55)`);
+    t.globalCompositeOperation = 'source-atop'; t.fillStyle = g; t.fillRect(0, 0, 512, 512); t.globalCompositeOperation = 'source-over';
+    return rbc;
+  }
   function drawR(r) {
     const d = S.drawings.get(r.c.drawingId); if (!d) return;
     const s = spriteOf(d), k = scaleAt(r), sx = r.x - cam, sy = r.y;
     if (sx < -200 || sx > W + 200) return;
     const moving = (r.state === 'walk' || r.state === 'chase') && !(r.c.move === 'dash' && (r.t % 1.2) >= .45);
-    let yo = 0, rot = 0, scx = 1, scy = 1, ldx = 0, ldy = 0;
+    let yo = 0, rot = 0, scx = 1, scy = 1, ldx = 0, ldy = 0, alpha = 1, spinC = 0, rainbow = false;
     const T = r.t;
     if (moving) {
       if (r.c.move === 'hop') yo = -Math.abs(Math.sin(T * 6)) * 45;
@@ -363,13 +379,28 @@ export function mount(view) {
       if (kind === 'shrink') { scy = 1 - Math.sin(p * Math.PI) * .1; }
       if (kind === 'stand') { scy = 1 + Math.sin(p * Math.PI) * .08; }
       if (kind === 'spin') { scx = Math.cos(p * Math.PI * 4); }
+      const bell = Math.sin(Math.min(1, p * 1.25) * Math.PI); // 前段慢慢變化、最後回復
+      if (kind === 'sneeze') { if (p < .55) { scy = 1 + p * .14; rot = -p * .12; } else { const q = (p - .55) / .45; rot = .12 * Math.sin(q * Math.PI) * (1 - q); scx = 1 + .12 * (1 - q); scy = 1 - .1 * (1 - q); } }
+      if (kind === 'grow') { scx = scy = 1 + bell * .4; }
+      if (kind === 'tiny') { scx = scy = 1 - bell * .45; }
+      if (kind === 'blush') { scy = 1 - Math.sin(p * Math.PI) * .06; rot = Math.sin(T * 5) * .04; }
+      if (kind === 'twirl') { spinC = p * Math.PI * 2 * r.face; yo = -Math.sin(p * Math.PI) * 20; }
+      if (kind === 'hop') yo = -Math.abs(Math.sin(p * Math.PI * 3)) * 140;
+      if (kind === 'vanish') alpha = 1 - bell * .92;
+      if (kind === 'rainbow') { rainbow = true; rot = Math.sin(T * 6) * .05; }
+      if (kind === 'sing') { rot = Math.sin(T * 3) * .08; scy = 1 + Math.sin(T * 6) * .04; }
+      if (kind === 'burp') { const q = Math.min(1, p * 4); scx = 1 + Math.sin(q * Math.PI) * .14; scy = 1 - Math.sin(q * Math.PI) * .1; }
+      if (kind === 'fire') { rot = -.06 + Math.sin(T * 30) * .015; scx = 1 + Math.sin(p * Math.PI) * .05; }
+      if (kind === 'float') { yo = -bell * 110 - Math.sin(T * 2.5) * 10 * bell; rot = Math.sin(T * 1.6) * .08 * bell; }
     } else if (r.state === 'sleep') { scy = .94 + Math.sin(T * 1.5) * .015; scx = 1.03; }
     else { scy = 1 + Math.sin(T * 2.2) * .012; if (r.c.move === 'float') yo = -20 - Math.sin(T * 2) * 14; }
     if (r.dizzyT > 0) rot += Math.sin(T * 6) * .2;
     // 影子
     x.fillStyle = isSwim(r) ? 'rgba(255,255,255,.35)' : 'rgba(74,59,50,.13)'; x.beginPath(); x.ellipse(sx, sy, s.w * k * .38, 6 + s.w * k * .04, 0, 0, 7); x.fill();
-    x.save(); x.translate(sx, sy + yo * k); x.rotate(rot); x.scale(r.face * k * scx, k * scy); x.translate(-s.ax, -s.ay);
-    drawCreature(x, r.c, s, ldx, ldy);
+    x.save(); x.globalAlpha = alpha; x.translate(sx, sy + yo * k);
+    if (spinC) { const cy = s.h * k * scy / 2; x.translate(0, -cy); x.rotate(spinC); x.translate(0, cy); }
+    x.rotate(rot); x.scale(r.face * k * scx, k * scy); x.translate(-s.ax, -s.ay);
+    if (rainbow) x.drawImage(rainbowOf(r.c, s, ldx, ldy, T), 0, 0); else drawCreature(x, r.c, s, ldx, ldy);
     x.restore();
     const topY = sy + yo * k - s.h * k * scy;
     r.box = [sx - s.w * k / 2, topY, sx + s.w * k / 2, sy];
@@ -379,8 +410,18 @@ export function mount(view) {
     if (r.dizzyT > 0) art.draw(x, 'dizzy', sx + Math.cos(T * 4) * 18, topY + 2 + Math.sin(T * 4) * 4, 24);
     if (r.boostT > 0 && r.runHat) art.draw(x, r.runHat, sx, topY + 4, r.runHat === 'strawhat' ? 40 : 26);
     if (r.fx === 'dance' && r.state === 'act' && Math.random() < dtNow * 2) burst(r, 'note', 1);
+    if (r.fx === 'onsen' && r.state === 'act' && Math.random() < dtNow * 4) burst(r, 'steam', 1);
+    if (r.state === 'act' && r.act) {
+      const kd = r.act[0], fr = Math.random() < dtNow * 3;
+      if (kd === 'sing' && fr) burst(r, 'note', 1);
+      if (kd === 'burp' && Math.random() < dtNow * 5) parts.push({ x: r.x + r.face * s.w * k * .3, y: topY + s.h * k * scy * .3, vy: -40 - Math.random() * 30, vx: (Math.random() - .5) * 20, life: 1.6, e: 'bubble' });
+      if (kd === 'fire' && Math.random() < dtNow * 9) parts.push({ x: r.x + r.face * s.w * k * .5, y: topY + s.h * k * scy * .35, vy: -10 - Math.random() * 15, vx: r.face * (70 + Math.random() * 50), life: .7, e: 'flame' });
+      if (kd === 'blush') art.draw(x, 'blush', sx + r.face * s.w * k * .12, topY + s.h * k * scy * .3, 40);
+      if (kd === 'sneeze' && r.timer < r.actDur * .45 && !r.sneezed) { r.sneezed = 1; burst(r, 'drop', 5); blip(700, .15); }
+    }
     if (r.noteT > 0) { r.noteT -= dtNow; x.globalAlpha = Math.min(1, r.noteT * 2); bubble(sx, topY - 44 - (3.2 - r.noteT) * 6, r.note); x.globalAlpha = 1; }
-    if (daily(r.c).gift && r.state !== 'sleep') { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
+    // 還沒收過第一份禮物（新手）時，睡著也會冒出禮物，晚上開始玩不會卡住
+    if (daily(r.c).gift && (r.state !== 'sleep' || !S.meta.badges.includes('gift'))) { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
   }
   const BUSH_X = [.22, .52, .8], bushPos = j => [FI * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
   // 池塘碼頭：釣魚點
@@ -400,6 +441,28 @@ export function mount(view) {
     art.draw(x, 'goldpan', sx, wy - 8, 48);
     if (goldReady()) { art.draw(x, 'alert', sx + 16, wy - 44 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 20, wy - 30 + Math.sin(T * 5) * 2, 12); }
     goldHit = [sx - 30, wy - 50, sx + 30, wy + 12];
+  }
+  // 敲石頭：河川右岸一堆、暖沙石園一堆（沙石園出稀有礦物）
+  const DI_ = BIOMES.findIndex(b => b.id === 'desert'); let rockHits = [];
+  const rockPos = b => { if (b === 'river') { const yf = .44, [cx, hw] = riverBand(BW, yf); return [RI_ * BW + cx + hw + 44, GT + (H - GT) * yf]; } return [DI_ * BW + BW * .8, GT + (H - GT) * .74]; };
+  function drawRocks(T) {
+    rockHits = [];
+    for (const b of ['river', 'desert']) {
+      const [wx, wy] = rockPos(b), sx = wx - cam; if (sx < -60 || sx > W + 60) continue;
+      art.draw(x, 'rockpile', sx, wy - 10, 50);
+      if (rockReady(b)) { art.draw(x, 'alert', sx + 18, wy - 48 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 20, wy - 30 + Math.sin(T * 5) * 2, 12); }
+      rockHits.push([b, sx - 30, wy - 44, sx + 30, wy + 12]);
+    }
+  }
+  // 抓螢火蟲：霧霧沼澤，晚上才有螢光和驚嘆號
+  const SW_ = BIOMES.findIndex(b => b.id === 'swamp'); let flyHit = null;
+  const flyPos = () => [SW_ * BW + BW * .28, GT + (H - GT) * .7];
+  function drawFlyNet(T) {
+    const [wx, wy] = flyPos(), sx = wx - cam; flyHit = null; if (sx < -60 || sx > W + 60) return;
+    const on = fireflyOn(); x.globalAlpha = on ? 1 : .6; art.draw(x, 'net', sx, wy - 10, 40); x.globalAlpha = 1;
+    if (on) { for (let k = 0; k < 4; k++) { const a = T * .8 + k * 1.7, gx = sx + Math.cos(a) * 26, gy = wy - 34 + Math.sin(a * 1.3) * 12; if (Math.sin(T * 2.4 + k * 2) > -.1) { x.fillStyle = 'rgba(220,255,140,.9)'; x.beginPath(); x.arc(gx, gy, 2.5, 0, 7); x.fill(); x.fillStyle = 'rgba(220,255,140,.25)'; x.beginPath(); x.arc(gx, gy, 8, 0, 7); x.fill(); } }
+      art.draw(x, 'alert', sx + 16, wy - 50 + Math.sin(T * 4) * 3, 20); }
+    flyHit = [sx - 28, wy - 40, sx + 28, wy + 10];
   }
   let bushHit = [];
   function drawBushes(T) {
@@ -446,6 +509,7 @@ export function mount(view) {
     pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
     // 晚上才撿得到的東西
     let extra = '';
+    if (isNight() && BIOMES[sp.biome].id === 'forest' && Math.random() < .6) { give('ginkgo', 1); pops.push({ a: 'ginkgo', x: wx + 4, y: wy - 40, l: 1.4 }); extra += '，還有一片銀杏'; }
     if (isNight() && Math.random() < .5) { const [n] = rollTable('night'); give(n.id, n.n); pops.push({ a: food(n.id)?.i || n.id, x: wx - 26, y: wy - 24, l: 1.4 }); extra = `，夜裡還發現了${nameOf(n.id)}`; award('night'); }
     award('spot'); blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}${extra}！`);
   }
@@ -489,12 +553,14 @@ export function mount(view) {
     if (flyT !== null) { cam += (flyT - cam) * Math.min(1, dt * 6); if (Math.abs(flyT - cam) < 1) flyT = null; }
     else if (!drag && Math.abs(vel) > 5) { cam -= vel * dt; vel *= Math.pow(.04, dt); }
     cam = clampCam(cam); lastCam = cam;
+    { const bid = BIOMES[curB()].id; scene(bid, isNight(), weatherOf(bid) === 'rain'); }
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
-    drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawSpots(t / 1000);
-    for (const r of runtime) update(r, dt);
+    drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawRocks(t / 1000); drawFlyNet(t / 1000); drawSpots(t / 1000);
+    autoCoach();
+    if (!coachBusy()) for (const r of runtime) update(r, dt); // 引導進行中動物先停下來，聚光框才不會追著跑、抖動
     for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
     for (const r of [...runtime].sort((a, b) => a.y - b.y)) drawR(r);
     parts = parts.filter(p => (p.life -= dt) > 0);
@@ -535,11 +601,14 @@ export function mount(view) {
     cv.setPointerCapture(e.pointerId); flyT = null; vel = 0;
     const g = hitGift(px, py);
     const tb = Math.floor((px + cam) / BW); if (!bOpenIdx(tb)) { drag = { lockI: tb, r: null, x0: e.clientX, lx: e.clientX, ly: e.clientY, t0: e.timeStamp, dist: 0, petAcc: 0, lt: e.timeStamp }; return; }
+    if (g) { claimGift(g); return; } // 禮物優先：禮物飄在採集點旁邊時不會誤撿到採集點
     const spH = !hitR(px, py) && spotHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (spH) { pickSpot(spH[0]); return; }
-    if (g) { claimGift(g); return; }
     const bh = bushHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (bh && !hitR(px, py)) { openHunt(bh[0]); return; }
+    const rkH = !hitR(px, py) && rockHits.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
+    if (rkH) { openRock(rkH[0]); return; }
+    if (flyHit && px >= flyHit[0] && px <= flyHit[2] && py >= flyHit[1] && py <= flyHit[3] && !hitR(px, py)) { openFirefly(); return; }
     if (goldHit && px >= goldHit[0] && px <= goldHit[2] && py >= goldHit[1] && py <= goldHit[3] && !hitR(px, py)) { openGold(); return; }
     if (fishHit && px >= fishHit[0] && px <= fishHit[2] && py >= fishHit[1] && py <= fishHit[3] && !hitR(px, py)) { openFish(); return; }
     const r = hitR(px, py);
@@ -584,11 +653,28 @@ export function mount(view) {
     proud: ['spin', '考上了！', 3, 'firework', 'cap'], cry: ['shrink', '嗚嗚好感動', 4, 'drop', 'drop'], dizzy: ['wiggle', '頭暈暈…', 4, 'dizzy', 'dizzy'],
     eyeroll: ['stand', '…（翻白眼）', 3.5, 'eyeroll', 'eyeroll'], happy: ['jump', '好可愛！抱抱！', 3, 'heartRed', 'cookerdoll'], chew: ['wiggle', '嚼嚼嚼…', 4, 'resmap', 'resmap'],
     drink: ['stretch', '咕嚕咕嚕，好喝！', 2.5, 'drop', 'creekwater'],
+    credit: ['spin', '學分到手！', 3, 'firework', 'geocredit'],
+    onsen: ['stretch', '泡溫泉～好舒服', 5, 'steam', 'hokutolite'],
     scared: ['shrink', '有蛇！好可怕！', 3, 'drop', 'georyu'],
     cold: ['shrink', '好冰！好好吃！', 2.5, 'sparkle', 'cactusice'], psy: ['dance', '世界在轉圈圈～', 5, 'rainbow', 'rainbow'],
+    // 自創道具可選的反應（整隻動物一起動，任何畫法都適用）
+    sneeze: ['sneeze', '哈…哈啾！', 2.6, 'drop', 'drop'], grow: ['grow', '變大了！', 3.5, 'sparkle', 'star'], tiny: ['tiny', '咦？變小了', 3.5, 'sparkle', 'sparkle'],
+    blush: ['blush', '好害羞…', 3.5, 'heart', 'heart'], twirl: ['twirl', '轉圈圈～', 2.4, 'sparkle', 'star'], hop: ['hop', '跳高高！', 3, 'star', 'star'],
+    vanish: ['vanish', '看不到我～', 4, 'sparkle', 'sparkle'], rainbow: ['rainbow', '變成彩虹色了！', 5, 'rainbow', 'rainbow'], sing: ['sing', '啦～啦啦～♪', 5, 'note', 'note'],
+    burp: ['burp', '嗝！', 3, 'bubble', 'bubble'], fire: ['fire', '呼～噴小火！', 3, 'flame', 'flame'], float: ['float', '飄起來了～', 5, 'sparkle', 'sparkle'],
   };
   function react(r, fx, fav) {
-    r.fx = fx; r.happy = 4;
+    r.fx = fx; r.happy = 4; r.sneezed = 0;
+    if (fx === 'forget') { // 遺忘汁：回憶先藏進 c.amn，之後的新回憶照常累積
+      const c = r.c; if (!c.amn) { c.amn = { aff: c.affection, diary: c.diary, letters: c.letters }; c.affection = 0; c.diary = []; c.letters = []; }
+      diary(c, '喝了遺忘汁。咦…你是誰？'); saveC(c); r.dizzyT = 4; r.state = 'act'; r.act = ['wiggle', '咦…你是誰？', 'thought']; r.timer = r.actDur = 3; burst(r, 'thought', 3); blip(300, .4); note(r, `${c.name} 好像忘記你了…`); return;
+    }
+    if (fx === 'recall') { // 記憶藥水：藏起來的回憶和這段期間的回憶合在一起
+      const c = r.c; r.state = 'act'; r.timer = r.actDur = 3;
+      if (c.amn) { c.affection += c.amn.aff; c.diary = [...c.diary, ...c.amn.diary]; c.letters = [...c.letters, ...c.amn.letters]; delete c.amn; diary(c, '喝了記憶藥水，全部都想起來了！'); saveC(c); r.act = ['jump', '想起來了！', 'heartRed']; burst(r, 'heartRed', 8); note(r, `${c.name} 全部都想起來了！`); }
+      else { r.act = ['jump', '腦袋好清楚！', 'sparkle']; burst(r, 'sparkle', 4); }
+      blip(1040); return;
+    }
     if (fx === 'doze') { r.state = 'sleep'; r.timer = 9; r.doze = 1; note(r, `${r.c.name} 聽著聽著就打起瞌睡了`); blip(300, .3); return; }
     if (fx === 'faint') { r.state = 'sleep'; r.timer = 12; r.doze = 1; note(r, `${r.c.name} 等下課等到昏睡過去了…`); blip(260, .4); return; }
     if (fx === 'drunk') { r.dizzyT = 4; r.state = 'sleep'; r.timer = 10; r.doze = 1; note(r, `${r.c.name} 醉倒了…嗝～`); blip(240, .4); return; }
@@ -596,13 +682,14 @@ export function mount(view) {
     if (fx === 'explore') { r.runHat = 'strawhat'; r.boostT = 10; r.state = 'walk'; [r.tx, r.ty] = spot(r); note(r, `${r.c.name} 戴上草帽，出發冒險！`); blip(1100); return; }
     const [kind, msg, dur, em, ic] = FX[fx] || FX.yum;
     r.state = 'act'; r.act = [kind, fav ? '最愛這個！' : fx === 'pond' && !WATER.includes(r.c.habitat) ? '嗯…還可以' : msg, fav ? 'heartRed' : ic]; r.timer = r.actDur = dur;
-    burst(r, fav ? 'heartRed' : em, fx === 'proud' ? 8 : 4); blip(fav ? 1040 : 820);
+    burst(r, fav ? 'heartRed' : em, fx === 'proud' ? 8 : 4); if (fx === 'dance' && kind === 'dance') band('dance'); else blip(fav ? 1040 : 820);
     if (fx === 'glow') r.glowT = 15;
     if (fx === 'dizzy' || fx === 'psy') r.dizzyT = fx === 'psy' ? 5 : 8;
-    if (fx === 'proud') burst(r, 'confetti', 4);
+    if (fx === 'proud' || fx === 'credit') burst(r, 'confetti', 4);
     if (fx === 'dig') { const dl = daily(r.c); if (!dl.dug) { dl.dug = 1; const m = pick(['pebble', 'clay', 'pebble']); give(m); note(r, `${r.c.name} 挖到了${MATS[m][1]}！`); } else toast('今天已經挖過囉'); }
   }
   let giveTab = 'all';
+  const QUIRK_FX = ['forget', 'recall', 'doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
   function openCard(r) {
     const c = r.c, b = BASES[c.base] || BASES.blank, lv = levelOf(c.affection), fl = curFull(c);
     const s = sheet(h('div', { class: 'card-c' },
@@ -610,25 +697,26 @@ export function mount(view) {
         h('h3', {}, c.name), h('div', { class: 'muted' }, `${b.name}・${mood(r)}`),
         h('div', { class: 'hearts' }, '♥'.repeat(lv) + '♡'.repeat(5 - lv)),
         h('div', { class: 'small' }, '肚子 ', h('span', { class: 'bar' }, h('i', { style: `width:${fl}%` }))))),
-      h('div', { class: 'grid4' },
-        h('button', { class: 'btn', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
-        h('button', { class: 'btn', onclick: playMenu }, ...ib('ball', '玩耍')),
+      h('div', { class: 'grid4', 'data-coach': 'pet-grid' },
+        h('button', { class: 'btn', 'data-coach': 'pet-give', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
+        h('button', { class: 'btn', 'data-coach': 'pet-play', onclick: playMenu }, ...ib('ball', '玩耍')),
         h('button', { class: 'btn', onclick: letter }, ...ib('letter', '寫卡片')),
-        h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
+        h('button', { class: 'btn', 'data-coach': 'pet-dress', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
         h('button', { class: 'btn', onclick: () => go('codex', c.id) }, ...ib('book', '圖鑑')),
         h('button', { class: 'btn', onclick: () => editCreature(c, ['farm']) }, ...ib('pencil', '修改')),
-        h('button', { class: 'btn', onclick: move }, ...ib('house', '搬家')),
+        h('button', { class: 'btn', 'data-coach': 'pet-move', onclick: move }, ...ib('house', '搬家')),
         h('button', { class: 'btn', onclick: pocket }, ...ib('pouch', '收起來'))),
-      h('p', { class: 'muted small' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
+      h('p', { class: 'muted small', 'data-coach': 'pet-tip' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
+    (S.meta.gf ||= {}).card = 1; coachOnce('pet');
     function giveMenu() {
-      const QUIRK = ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
+      const QUIRK = QUIRK_FX; void ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
       const cat = k => !FOODS[k] ? 'custom' : QUIRK.includes(FOODS[k].fx) ? 'fun' : 'food';
       const all = [...Object.keys(FOODS).filter(k => count(k)), ...S.meta.custom.map(x => x.id)];
       const ids = (giveTab === 'all' ? all : all.filter(k => cat(k) === giveTab)).sort((p, q) => (q === b.fav) - (p === b.fav));
-      const tabs = h('div', { class: 'row wrap' }, ...[['all', '全部'], ['food', '食物'], ['fun', '彩蛋道具'], ['custom', '自創']].map(([k, n]) =>
+      const tabs = h('div', { class: 'row wrap' }, ...[['all', '全部'], ['food', '食物'], ['fun', '特殊道具'], ['custom', '自創']].map(([k, n]) =>
         h('button', { class: 'chip' + (giveTab === k ? ' on' : ''), onclick: () => { giveTab = k; giveMenu(); } }, `${n} ${k === 'all' ? all.length : all.filter(x => cat(x) === k).length}`)));
       s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`), all.length ? tabs : null,
-        ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); feed(k); } },
+        ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); FOODS[k]?.fx === 'forget' && !c.amn ? confirmSheet(`喝了遺忘汁，${c.name} 會忘記所有跟你的回憶（親密度、日記、卡片）。要繼續嗎？\n之後喝記憶藥水就能全部找回來。`, '讓牠喝', () => feed(k)) : feed(k); } },
           iconEl(k, 40), h('span', {}, food(k).n), h('span', { class: 'muted small' }, FOODS[k] && !isKeep(k) ? `×${count(k)}` : '∞'))))
           : all.length ? h('p', { class: 'muted' }, '這一類現在沒有東西。') : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
     }
@@ -638,14 +726,14 @@ export function mount(view) {
       if (nope) { r.state = 'act'; r.act = ['wiggle', nope]; r.timer = r.actDur = 2; note(r, `${c.name} 聞了一下就把頭轉開了`); return; }
       if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !isKeep(k)) take(k);
-      award('feed');
+      award('feed'); if (QUIRK_FX.includes(f.fx)) award('quirk');
       if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       react(r, f.fx, fav);
       const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
       let aff = meh ? 0 : f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
       const g = addAff(c, aff);
       if (fav && !c.diary.some(e => e.text.includes('最愛'))) diary(c, `吃到最愛的${f.n}，開心得轉圈圈`);
-      else if (!FOODS[k] || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore', 'eyeroll', 'faint', 'drunk', 'overwork', 'scared', 'chew'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
+      else if (!FOODS[k] || f.mineral || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore', 'eyeroll', 'faint', 'drunk', 'overwork', 'scared', 'chew'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
       saveC(c);
       if (g === 0 && aff > 0) toast(`${c.name} 今天已經很滿足了，親密度明天再加`);
     }
@@ -672,8 +760,10 @@ export function mount(view) {
       r.state = 'chase'; r.tx = t.x; r.ty = t.y;
     }
     function move() {
-      s.box.querySelector('.card-c').replaceChildren(h('h3', {}, `${c.name} 要搬去哪裡？`), h('div', { class: 'grid4' }, ...BIOMES.map(bm =>
-        h('button', { class: 'btn' + (bm.id === c.habitat ? ' on' : ''), onclick: () => {
+      s.box.querySelector('.card-c').replaceChildren(h('h3', {}, `${c.name} 要搬去哪裡？`), h('div', { class: 'grid4' }, ...BIOMES.map((bm, bi) => !bOpenIdx(bi)
+        ? h('button', { class: 'btn locked', 'data-coach': 'mv-' + bm.id, onclick: () => lockToast(bi) }, ...ib('lock', bm.name, 18))
+        : h('button', { class: 'btn' + (bm.id === c.habitat ? ' on' : ''), 'data-coach': 'mv-' + bm.id, onclick: () => {
+          if (bm.id !== c.habitat) (S.meta.gf ||= {}).moved = 1;
           c.habitat = bm.id; diary(c, `搬到了${bm.name}`); saveC(c); s.close(); focusId = c.id; placeAll();
           const nr = runtime.find(q => q.c === c); if (nr) flyTo(nr.x - W / 2); else toast(`${bm.name} 太熱鬧了，${c.name} 先在小屋休息`);
         } }, bm.name))));
@@ -697,9 +787,42 @@ export function mount(view) {
     toast('拍好了，收進圖鑑的相簿');
   }
 
-  if (!visible().length && S.meta.tut) {
+  if (!visible().length && S.meta.tut && S.meta.guide === 'done') {
     const s = sheet(h('div', {}, h('h3', {}, '歡迎來到小農場'), h('p', {}, '這裡還空空的。先去畫一位新朋友，牠會住進適合牠的地方。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('draw'); } }, ...ib('pencil', '去畫畫'))));
   }
-  return { unmount() { alive = false; ro.disconnect(); } };
+  // 重點引導：農場畫在 canvas 上，所以把採集點／草叢／碼頭／淘金盤的位置換算成螢幕座標給 coach.js
+  const RI2 = BIOMES.findIndex(b => b.id === 'river'), PI2 = BIOMES.findIndex(b => b.id === 'pond');
+  const HIT = { spot: () => spotHit[0]?.slice(1), bush: () => (bushHit.find(b => ready(b[0])) || bushHit[0])?.slice(1), fish: () => fishHit, gold: () => goldHit, rock: () => rockHits.find(b => b[0] === 'river')?.slice(1), firefly: () => flyHit };
+  const onScreen = b => b && b[0] + b[2] > 40 && b[0] + b[2] < W * 2 - 40 && bOpenIdx(Math.floor(((b[0] + b[2]) / 2 + cam) / BW));
+  function autoCoach() {
+    const m = S.meta.coach || {}; if (m.spot && m.hunt && m.fish && m.gold && m.rock && m.firefly) return;
+    const gi = S.meta.guide, guiding = gi != null && gi !== 'done'; // 新手主線進行中：採集由主線自己帶，打獵只在射箭那一步出現
+    if (!S.meta.tut || coachBusy() || drag || flyT !== null || document.querySelector('.sheet-back')) return;
+    if (!m.spot && !guiding && onScreen(HIT.spot())) return coachOnce('spot');
+    if (!m.hunt && (!guiding || gi === 6) && bushHit.some(b => ready(b[0])) && onScreen(HIT.bush())) return coachOnce('hunt');
+    if (!m.fish && fishReady() && onScreen(fishHit)) return hintOnce('fish', '欸，注意閃亮的東西！');
+    if (!m.gold && goldReady() && onScreen(goldHit)) return hintOnce('gold', '欸，注意閃亮的東西！');
+    if (!m.firefly && fireflyOn() && onScreen(flyHit)) return hintOnce('firefly', '欸，沼澤那邊有東西在發光！');
+    if (!m.rock && rockReady('river') && onScreen(HIT.rock())) return hintOnce('rock', '欸，河邊好像有奇怪的石頭！');
+  }
+  const WX = {
+    spot: () => { const rs = SPOTS.filter(sp => bOpenIdx(sp.biome) && spotReady(sp)), sp = rs.find(q => q.biome === curB()) || rs[0]; return sp ? spotPos(sp)[0] : null; },
+    bush: () => bushPos(0)[0], fish: () => PI2 * BW + BW * .5 + BW * .032 + 62,
+    gold: () => { const [cx, hw] = riverBand(BW, .78); return RI2 * BW + cx - hw - 26; },
+    rock: () => rockPos('river')[0],
+    firefly: () => flyPos()[0],
+  };
+  Object.assign(farmAPI, {
+    rect: k => { const b = HIT[k]?.(); if (!b) return null; const rc = cv.getBoundingClientRect(); return { left: rc.left + b[0], top: rc.top + b[1], right: rc.left + b[2], bottom: rc.top + b[3], width: b[2] - b[0], height: b[3] - b[1], getBoundingClientRect: null }; },
+    reveal: k => { const wx = WX[k]?.(); if (wx != null) flyTo(wx - W / 2); return new Promise(r => setTimeout(r, 650)); },
+    can: k => k === 'spot' || bOpenIdx(k === 'hunt' ? FI : k === 'fish' ? PI2 : k === 'firefly' ? SW_ : RI2),
+    openPet: () => { const r = runtime.find(q => { const sx = q.x - cam; return sx > 0 && sx < W; }) || runtime[0]; if (r) { flyTo(r.x - W / 2); openCard(r); } },
+    booth: () => enterBooth({ cur: curB(), biomeImg: biomeImage }),
+    cur: () => curB(), bi: id => BIOMES.findIndex(b => b.id === id),
+    petRect: gift => { const rc = cv.getBoundingClientRect(), r = runtime.find(q => (gift ? q.gift : q.box) && q.x - cam > 30 && q.x - cam < W - 30), b = r && (gift ? r.gift : r.box); return b ? { left: rc.left + b[0], top: rc.top + b[1], right: rc.left + b[2], bottom: rc.top + b[3], width: b[2] - b[0], height: b[3] - b[1] } : null; },
+    showPet: () => { const r = runtime.find(q => q.x - cam > 30 && q.x - cam < W - 30) || runtime[0]; if (r) flyTo(r.x - W / 2); },
+    canvas: () => cv,
+  });
+  return { unmount() { alive = false; ro.disconnect(); stopScene(); } };
 }

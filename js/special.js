@@ -1,7 +1,8 @@
 // 特別的日子：只在指定的兩天、只對拿到專屬連結的那一位玩家出現一次。
 // 公開的程式碼裡只放雜湊值，不放日期和連結碼本身。
 import { S, saveMeta, visible } from './store.js';
-import { h, sheet, blip } from './ui.js';
+import { h, sheet } from './ui.js';
+import { band } from './sound.js';
 import { el } from './art.js';
 import { thumb } from './acc.js';
 
@@ -44,7 +45,7 @@ export function showSpecial(preview) {
     for (const b of bits) { b.y += b.v * dt; b.r += dt * 4; if (b.y > H) b.y = -10; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-4, -2, 8, 4); x.restore(); }
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame); blip(880, .15); setTimeout(() => blip(1100, .2), 180); setTimeout(() => blip(1320, .3), 360);
+  requestAnimationFrame(frame); band('birthday');
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, '生日快樂！'), cv,
     h('p', {}, `${S.meta.owner || '農場主人'}，今天是特別的日子。農場裡的大家偷偷準備了蛋糕，想跟你說：謝謝你畫出了我們，生日快樂！`),
     h('p', { class: 'muted small' }, preview ? '（預覽：不會送星星，也不會記錄已看過）' : '大家湊了 30 顆小星星送給你 ★'),

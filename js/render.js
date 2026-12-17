@@ -2,27 +2,80 @@
 export const SIZE = 512;
 export const LAYERS = ['limb', 'body', 'pat']; // 由下到上
 export const INK = '#4a3b32';
-const wid = (op, p) => op.width * (0.5 + 0.5 * p);
+// 筆刷（op.b）：沒有 b = 圓頭筆（舊存檔都是這種）
+// mono 細線、crayon 蠟筆、spray 噴漆、dots 點點、marker 螢光筆、line 直線、oval 圓圈
+export const WHOLE = new Set(['marker', 'line', 'oval']); // 整筆一次畫（畫的過程用預覽）
+const wid = (op, p) => op.b === 'mono' || op.b === 'line' || op.b === 'oval' ? op.width * .6 : op.b === 'marker' ? op.width * 1.4 : op.width * (0.5 + 0.5 * p);
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const seedOf = (pt, k) => (Math.round(pt[0] * 10) * 73856093) ^ (Math.round(pt[1] * 10) * 19349663) ^ (k * 83492791);
 
 function prep(x, op) {
   x.globalCompositeOperation = op.t === 'erase' ? 'destination-out' : 'source-over';
   x.strokeStyle = x.fillStyle = op.t === 'erase' ? '#000' : op.color;
   x.lineCap = x.lineJoin = 'round';
 }
+// 蠟筆／噴漆：在 a→b 這段蓋小點（亂數用座標當種子，重播結果一樣）
+function grain(x, op, a, b, k) {
+  const r = rng(seedOf(b, k)), w = wid(op, b[2]), spray = op.b === 'spray';
+  const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const step = spray ? Math.max(1, w * .3) : 1.2, n = Math.max(1, Math.round(dist / step));
+  x.globalAlpha = spray ? .55 : .6;
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 1 : i / n, cx = a[0] + (b[0] - a[0]) * t, cy = a[1] + (b[1] - a[1]) * t;
+    const m = spray ? 7 : Math.max(3, Math.round(w * .7));
+    for (let j = 0; j < m; j++) {
+      const ang = r() * 6.283, rad = (spray ? w * 1.1 * Math.sqrt(r()) : w / 2 * r());
+      const s = spray ? .5 + r() * .8 : .8 + r() * .9;
+      x.fillRect(cx + Math.cos(ang) * rad - s / 2, cy + Math.sin(ang) * rad - s / 2, s, s);
+    }
+  }
+  x.globalAlpha = 1;
+}
+// 點點筆：沿著線每隔一段距離蓋一個圓
+const lens = new WeakMap();
+function arcLen(op, k) {
+  let L = lens.get(op); if (!L || L.pts !== op.points) { L = { pts: op.points, a: [0] }; lens.set(op, L); }
+  const P = op.points, a = L.a;
+  for (let i = a.length; i <= k; i++) a.push(a[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  return a;
+}
+function dots(x, op, k) {
+  const P = op.points, a = arcLen(op, k), p = P[k - 1], q = P[k];
+  const gap = Math.max(3, op.width * 1.7), s0 = a[k - 1], s1 = a[k];
+  for (let n = Math.floor(s0 / gap) + 1; n * gap <= s1; n++) {
+    const t = (n * gap - s0) / ((s1 - s0) || 1), r = wid(op, q[2]) / 2;
+    x.beginPath(); x.arc(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, r, 0, 7); x.fill();
+  }
+}
 // 第 k 段（k ≥ 1）：從上一個中點，以 points[k-1] 為控制點，畫到新中點
 export function piece(x, op, k) {
+  if (WHOLE.has(op.b)) return;
   const P = op.points, a = P[k - 1], b = P[k];
+  prep(x, op);
+  if (op.b === 'crayon' || op.b === 'spray') return grain(x, op, a, b, k);
+  if (op.b === 'dots') return dots(x, op, k);
   const s = k === 1 ? P[0] : mid(P[k - 2], a), e = mid(a, b);
-  prep(x, op); x.lineWidth = wid(op, a[2]);
+  x.lineWidth = wid(op, a[2]);
   x.beginPath(); x.moveTo(s[0], s[1]); x.quadraticCurveTo(a[0], a[1], e[0], e[1]); x.stroke();
 }
 export function tail(x, op) {
   const P = op.points, n = P.length;
   prep(x, op);
-  if (n === 1) { x.beginPath(); x.arc(P[0][0], P[0][1], wid(op, P[0][2]) / 2, 0, 7); x.fill(); return; }
-  const s = mid(P[n - 2], P[n - 1]);
+  if (op.b === 'crayon' || op.b === 'spray') { if (n === 1) grain(x, op, P[0], P[0], 0); return; }
+  if (op.b === 'dots' || n === 1) { if (n === 1 || op.b !== 'dots') { x.beginPath(); x.arc(P[0][0], P[0][1], wid(op, P[0][2]) / 2, 0, 7); x.fill(); } return; }
   x.lineWidth = wid(op, P[n - 1][2]);
+  if (op.b === 'line') { x.beginPath(); x.moveTo(P[0][0], P[0][1]); x.lineTo(P[n - 1][0], P[n - 1][1]); x.stroke(); return; }
+  if (op.b === 'oval') {
+    const [x0, y0] = P[0], [x1, y1] = P[n - 1];
+    x.beginPath(); x.ellipse((x0 + x1) / 2, (y0 + y1) / 2, Math.max(.5, Math.abs(x1 - x0) / 2), Math.max(.5, Math.abs(y1 - y0) / 2), 0, 0, 7); x.stroke(); return;
+  }
+  if (op.b === 'marker') {
+    x.globalAlpha = .45; x.beginPath(); x.moveTo(P[0][0], P[0][1]);
+    for (let k = 1; k < n - 1; k++) { const e = mid(P[k], P[k + 1]); x.quadraticCurveTo(P[k][0], P[k][1], e[0], e[1]); }
+    x.lineTo(P[n - 1][0], P[n - 1][1]); x.stroke(); x.globalAlpha = 1; return;
+  }
+  const s = mid(P[n - 2], P[n - 1]);
   x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(P[n - 1][0], P[n - 1][1]); x.stroke();
 }
 

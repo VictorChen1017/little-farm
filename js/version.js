@@ -1,9 +1,19 @@
 // 版本號：dev 每一輪修改 +0.1（1.1、1.2…），Victor 驗收後合進 main 升大版號（2.0…）
-export const VERSION = '3.1';
+export const VERSION = '4.0';
 export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.0.0.1'].includes(location.hostname);
 // 大版本更新說明（圖文卡）：大版號進 main 時填寫，玩家更新後第一次打開會跳出一次
 // 格式：'2.0': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
+  '4.0': { title: '4.0 版更新了！', items: [
+    { art: 'note', text: '農場有聲音了！八音盒、管樂團，還有每一區自己的環境音，在設定裡可以調音量。' },
+    { art: 'pencil', text: '畫筆變多了，還能捏開畫布放大畫小細節。點「筆刷」看看藏了哪些筆。' },
+    { art: 'gift', text: '現在可以自己畫道具了！畫出來餵給動物，看看牠會有什麼奇怪的反應。' },
+    { art: 'camera', text: '雜貨攤上架連拍相紙和會動的相紙，飾品櫃也多了生日和冬天的衣服。' },
+    { art: 'hammer', text: '河邊和石園多了石頭堆，敲敲看能找到什麼礦物，收進標本冊吧。' },
+    { art: 'firefly', text: '晚上的沼澤好像亮亮的…帶著網子去看看。' },
+    { art: 'medal', text: '成就章重新排過了，聽說還藏了幾枚要自己發現。' },
+    { art: 'sparkle', text: '遊戲打開變快了，圖鑑卡片也更順手。如果還是舊畫面，關掉再打開一次就好。' },
+  ] },
   '3.0': { title: '3.0 版更新了！', items: [
     { art: 'camera', text: '拍貼機開放啦！現在可以拉著動物一起拍拍貼照。' },
     { art: 'tree', text: '畫越多朋友，農場就會一區一區長出新地圖。' },
