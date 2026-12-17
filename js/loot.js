@@ -34,6 +34,9 @@ export const LOOT = {
       { id: 'clay', w: 6, n: [1, 2] }, { id: 'pebble', w: 6, n: [1, 2] }, { id: 'cloth', w: 3 }, { id: 'feather', w: 2 },
       { bp: 1, w: 4 }, { id: 'island', w: 2 }, { id: 'chip', w: 1 }, { id: 'flyer', w: 1 },
     ] }] },
+  gold: { name: '河邊淘金（每一盤）', pools: [{ rolls: 1, entries: [
+      { id: 'goldflake', w: 12, n: [1, 2] }, { id: 'pebble', w: 5, n: [1, 2] }, { id: 'clay', w: 3 }, { id: 'nugget', w: 1 },
+    ] }] },
   'spot:acacia': { name: '莽原．金合歡樹下', pools: [
     { rolls: 1, entries: [{ id: 'veg', w: 2 }, { id: 'carrot', w: 1 }, { id: 'berry', w: 1 }, { id: 'bug', w: 1 }] },
     { rolls: 1, entries: [{ id: 'twig', w: 2, n: [2, 2] }, { id: 'pebble', w: 1, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }] }] },

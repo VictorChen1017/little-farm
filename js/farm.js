@@ -2,6 +2,7 @@ import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award,
 import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON, rollSpot } from './items.js';
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
 import { fishReady, openFish } from './fish.js';
+import { goldReady, openGold } from './gold.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
@@ -345,6 +346,15 @@ export function mount(view) {
     if (on) { art.draw(x, 'alert', sx + 14, wy - 52 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 16, wy - 40 + Math.sin(T * 5) * 2, 12); }
     fishHit = [sx - 30, wy - 64, sx + 30, wy + 6];
   }
+  // 河邊淘金點（河道左岸）
+  const RI_ = BIOMES.findIndex(b => b.id === 'river'); let goldHit = null;
+  function drawGold(T) {
+    const yf = .78, [cx, hw] = riverBand(BW, yf), wx = RI_ * BW + cx - hw - 26, wy = GT + (H - GT) * yf, sx = wx - cam; goldHit = null;
+    if (sx < -60 || sx > W + 60) return;
+    art.draw(x, 'goldpan', sx, wy - 8, 48);
+    if (goldReady()) { art.draw(x, 'alert', sx + 16, wy - 44 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 20, wy - 30 + Math.sin(T * 5) * 2, 12); }
+    goldHit = [sx - 30, wy - 50, sx + 30, wy + 12];
+  }
   let bushHit = [];
   function drawBushes(T) {
     bushHit = [];
@@ -412,7 +422,7 @@ export function mount(view) {
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
-    drawBushes(t / 1000); drawFishing(t / 1000); drawSpots(t / 1000);
+    drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawSpots(t / 1000);
     for (const r of runtime) update(r, dt);
     for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
     for (const r of [...runtime].sort((a, b) => a.y - b.y)) drawR(r);
@@ -442,6 +452,7 @@ export function mount(view) {
     if (g) { claimGift(g); return; }
     const bh = bushHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (bh && !hitR(px, py)) { openHunt(bh[0]); return; }
+    if (goldHit && px >= goldHit[0] && px <= goldHit[2] && py >= goldHit[1] && py <= goldHit[3] && !hitR(px, py)) { openGold(); return; }
     if (fishHit && px >= fishHit[0] && px <= fishHit[2] && py >= fishHit[1] && py <= fishHit[3] && !hitR(px, py)) { openFish(); return; }
     const r = hitR(px, py);
     drag = { r, x0: e.clientX, lx: e.clientX, ly: e.clientY, t0: e.timeStamp, dist: 0, petAcc: 0, lt: e.timeStamp };

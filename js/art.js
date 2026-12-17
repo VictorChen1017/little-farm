@@ -90,6 +90,9 @@ const A = {
   feather: x => { x.save(); x.rotate(.6); x.beginPath(); x.moveTo(0, -18); x.quadraticCurveTo(10, -4, 0, 14); x.quadraticCurveTo(-10, -4, 0, -18); paint(x, '#fffaf0', 1.5); path(x, [[0, -16], [0, 18]]); paint(x, null, 1.4); x.restore(); },
   rice: x => { E(x, 0, 6, 15, 9); paint(x, '#c9a27e'); for (const [a, b] of [[-6, 0], [0, -3], [6, 0], [-2, 3], [4, 3], [-8, 4]]) { E(x, a, b, 3, 2, .4); paint(x, '#fffaf0', 1); } },
   bean: x => { for (const [a, b, r] of [[-6, 2, .3], [5, -2, -.4], [2, 8, .1]]) { E(x, a, b, 7, 5, r); paint(x, '#a8434a', 1.5); } },
+  goldflake: x => { for (const [a, b, r] of [[-8, 3, 7], [6, -5, 6], [8, 8, 5], [-3, -10, 4.5]]) { path(x, [[a - r, b], [a, b - r], [a + r * .8, b + r * .3], [a - r * .2, b + r]], 1); paint(x, '#f2cf4a', 1.2); } },
+  nugget: x => { path(x, [[-12, 4], [-8, -8], [2, -11], [11, -4], [12, 6], [2, 11], [-9, 10]], 1); paint(x, '#e8b938', 2); path(x, [[-5, -4], [1, -7], [5, -3]]); x.strokeStyle = '#fff3b8'; x.lineWidth = 2; x.stroke(); },
+  goldpan: x => { E(x, 0, 4, 16, 8); paint(x, '#8f8a84', 2); E(x, 0, 5, 11, 5); paint(x, '#6f6a64', 1); for (const [a, b] of [[-4, 4], [3, 6], [5, 3]]) { E(x, a, b, 1.8, 1.8); paint(x, '#f2cf4a', .8); } },
   honey: x => { x.beginPath(); x.roundRect(-12, -8, 24, 22, 6); paint(x, '#f3c24a'); path(x, [[-13, -10], [13, -10], [13, -5], [-13, -5]], 1); paint(x, '#c9a27e', 1.4); path(x, [[-12, 0], [-6, 0], [-6, 6]]); paint(x, null, 1.2); },
   cloth: x => { path(x, [[-14, -12], [14, -14], [16, 12], [-12, 14]], 1); paint(x, '#9bb7e8'); x.setLineDash([2, 2]); path(x, [[-10, -8], [11, -10], [12, 9], [-8, 10]], 1); paint(x, null, 1); x.setLineDash([]); },
   // 自創飼料
