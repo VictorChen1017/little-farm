@@ -217,7 +217,18 @@ export function mount(view) {
       h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
   }
   const stars = h('span', { class: 'stars' });
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
+  // 拍貼機按鈕：一直在右上角，還能免費試用時掛「試用」小標籤
+  const boothBtn = h('button', { class: 'btn round booth-btn', title: '拍貼機', onclick: () => {
+    const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
+    if (S.meta.booth || trial) return openBooth({ bgShot: () => cv });
+    boothInfo();
+  } }, art.el('booth', 28));
+  function boothInfo() {
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '免費試用已經用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 3★）就能繼續拍。'),
+      h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
+  }
+  const syncBooth = () => { const t = !S.meta.booth && (S.meta.boothTrial || 0) < 2; boothBtn.dataset.tag = t ? '試用' : ''; };
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, boothBtn, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });
   wrap.append(cv, top, resting); view.append(wrap);
   const x = cv.getContext('2d');
@@ -483,7 +494,7 @@ export function mount(view) {
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
     const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
-    stars.textContent = `★ ${S.meta.stars}`;
+    stars.textContent = `★ ${S.meta.stars}`; syncBooth();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -563,6 +574,7 @@ export function mount(view) {
     if (fx === 'proud') burst(r, 'confetti', 4);
     if (fx === 'dig') { const dl = daily(r.c); if (!dl.dug) { dl.dug = 1; const m = pick(['pebble', 'clay', 'pebble']); give(m); note(r, `${r.c.name} 挖到了${MATS[m][1]}！`); } else toast('今天已經挖過囉'); }
   }
+  let giveTab = 'all';
   function openCard(r) {
     const c = r.c, b = BASES[c.base] || BASES.blank, lv = levelOf(c.affection), fl = curFull(c);
     const s = sheet(h('div', { class: 'card-c' },
@@ -572,7 +584,7 @@ export function mount(view) {
         h('div', { class: 'small' }, '肚子 ', h('span', { class: 'bar' }, h('i', { style: `width:${fl}%` }))))),
       h('div', { class: 'grid4' },
         h('button', { class: 'btn', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
-        h('button', { class: 'btn', onclick: play }, ...ib('ball', '玩耍')),
+        h('button', { class: 'btn', onclick: playMenu }, ...ib('ball', '玩耍')),
         h('button', { class: 'btn', onclick: letter }, ...ib('letter', '寫卡片')),
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
         h('button', { class: 'btn', onclick: () => go('codex', c.id) }, ...ib('book', '圖鑑')),
@@ -581,12 +593,16 @@ export function mount(view) {
         h('button', { class: 'btn', onclick: pocket }, ...ib('pouch', '收起來'))),
       h('p', { class: 'muted small' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
     function giveMenu() {
-      const ids = [...Object.keys(FOODS).filter(k => count(k)), ...S.meta.custom.map(x => x.id)];
-      ids.sort((p, q) => (q === b.fav) - (p === b.fav));
-      s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`),
+      const QUIRK = ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
+      const cat = k => !FOODS[k] ? 'custom' : QUIRK.includes(FOODS[k].fx) ? 'fun' : 'food';
+      const all = [...Object.keys(FOODS).filter(k => count(k)), ...S.meta.custom.map(x => x.id)];
+      const ids = (giveTab === 'all' ? all : all.filter(k => cat(k) === giveTab)).sort((p, q) => (q === b.fav) - (p === b.fav));
+      const tabs = h('div', { class: 'row wrap' }, ...[['all', '全部'], ['food', '食物'], ['fun', '彩蛋道具'], ['custom', '自創']].map(([k, n]) =>
+        h('button', { class: 'chip' + (giveTab === k ? ' on' : ''), onclick: () => { giveTab = k; giveMenu(); } }, `${n} ${k === 'all' ? all.length : all.filter(x => cat(x) === k).length}`)));
+      s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`), all.length ? tabs : null,
         ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); feed(k); } },
           iconEl(k, 40), h('span', {}, food(k).n), h('span', { class: 'muted small' }, FOODS[k] && !isKeep(k) ? `×${count(k)}` : '∞'))))
-          : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
+          : all.length ? h('p', { class: 'muted' }, '這一類現在沒有東西。') : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
     }
     function feed(k) {
       const f = food(k), fav = k === b.fav, now = curFull(c);
@@ -614,6 +630,11 @@ export function mount(view) {
         r.state = 'act'; r.act = ['jump', '謝謝你！', 'letter']; r.timer = r.actDur = 2.4; burst(r, 'letter', 3); blip(880);
       } }, '寄出'));
       ta.focus();
+    }
+    function playMenu() {
+      s.box.lastChild.replaceChildren(h('h3', {}, `要和 ${c.name} 玩什麼？`), h('div', { class: 'row' },
+        h('button', { class: 'btn grow', onclick: play }, ...ib('ball', '互動')),
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); if (S.meta.booth || (S.meta.boothTrial || 0) < 2) openBooth({ withId: c.id, bgShot: () => cv }); else boothInfo(); } }, ...ib('booth', '拍貼機'))));
     }
     function play() {
       s.close(); const i = biomeIdx(c), e = pick(TOYS);
