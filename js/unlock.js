@@ -22,6 +22,12 @@ export function isOpen(id) {
   return (r.n != null ? (S.meta.unlocks || 0) >= r.n : d.has(r.after)) && bOpen(BASES[id].habitat);
 }
 export const openList = () => Object.keys(RULE).filter(isOpen);
+// 解鎖條件清單：[[文字, 已達成], ...]，先生態區再畫動物
+export function lockConds(id) {
+  const r = RULE[id], hb = BASES[id].habitat;
+  return [[`打開「${BIOMES.find(b => b.id === hb).name}」`, bOpen(hb)],
+    r.n != null ? [`畫滿 ${r.n} 隻範例動物（${Math.min(r.n, S.meta.unlocks || 0)}/${r.n}）`, (S.meta.unlocks || 0) >= r.n] : [`畫過一隻${BASES[r.after].name}`, drawn().has(r.after)]];
+}
 export function lockHint(id) {
   const r = RULE[id], hb = BASES[id].habitat, bo = bOpen(hb), draw = r.n != null ? (S.meta.unlocks || 0) >= r.n : drawn().has(r.after);
   const bt = `打開「${BIOMES.find(b => b.id === hb).name}」`, dt = r.n != null ? `再畫 ${r.n - (S.meta.unlocks || 0)} 隻範例動物` : `畫過一隻${BASES[r.after].name}`;

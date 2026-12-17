@@ -206,3 +206,5 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 .album { touch-action: pan-y; min-height: 300px; align-items: start; align-content: start; }
 .flip-l { animation: flipL .25s ease-out; } .flip-r { animation: flipR .25s ease-out; }
 @keyframes flipL { from { opacity: .2; transform: translateX(30px); } } @keyframes flipR { from { opacity: .2; transform: translateX(-30px); } }
+.conds { list-style: none; margin: 2px 0 0; padding: 0; text-align: left; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.conds li.ok { color: #6f9a63; }

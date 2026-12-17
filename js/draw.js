@@ -5,7 +5,7 @@ import { makeLayers, replay, LAYERS } from './render.js';
 import { thumb } from './acc.js';
 import { el as artEl, sprite } from './art.js';
 import { newCreature, editCreature } from './flows.js';
-import { TREE, isOpen, lockHint } from './unlock.js';
+import { TREE, isOpen, lockHint, lockConds } from './unlock.js';
 
 function preview(base) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 192;
@@ -20,7 +20,7 @@ export function mount(view) {
     const locked = !isOpen(id);
     return h('button', { class: 'card pick' + (locked ? ' locked' : '') + (child ? ' child' : ''), onclick: () => locked ? toast(`${lockHint(id)}就會解鎖`) : newCreature(id) },
       h('i', { class: 'tape ' + (child ? 't2' : 't1') }), locked ? h('div', { class: 'lock' }, artEl('lock', 40)) : preview(id), h('b', {}, locked && child ? '？？？' : BASES[id].name),
-      h('span', { class: 'muted small' }, locked ? lockHint(id) : BIOMES.find(b => b.id === BASES[id].habitat).name));
+      locked ? h('ul', { class: 'conds' }, ...lockConds(id).map(([t, ok]) => h('li', { class: ok ? 'ok' : '' }, (ok ? '✓ ' : '・') + t))) : h('span', { class: 'muted small' }, BIOMES.find(b => b.id === BASES[id].habitat).name));
   };
   view.append(h('div', { class: 'page' },
     h('h2', {}, '畫一位新朋友'),
