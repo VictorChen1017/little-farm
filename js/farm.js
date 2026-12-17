@@ -499,7 +499,7 @@ export function mount(view) {
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
-    const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
+    const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; hereName.style.fontSize = BIOMES[ci].name.length > 5 ? '12.5px' : ''; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
     stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }
@@ -640,7 +640,7 @@ export function mount(view) {
     function playMenu() {
       s.box.lastChild.replaceChildren(h('h3', {}, `要和 ${c.name} 玩什麼？`), h('div', { class: 'row' },
         h('button', { class: 'btn grow', onclick: play }, ...ib('ball', '互動')),
-        h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, bgShot: () => cv, biomeImg: biomeImage }); } }, ...boothLabel())));
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel())));
     }
     function play() {
       s.close(); const i = biomeIdx(c), e = pick(TOYS);
@@ -663,7 +663,7 @@ export function mount(view) {
   function camMenu() {
     const s = sheet(h('div', {}, h('h3', {}, '要拍什麼呢？'), h('div', { class: 'row' },
       h('button', { class: 'btn grow', onclick: () => { s.close(); setTimeout(photo, 350); } }, ...ib('camera', '拍下這一區')),
-      h('button', { class: 'btn grow' + (boothLocked() ? '' : ' primary'), onclick: () => { s.close(); enterBooth({ bgShot: () => cv, biomeImg: biomeImage }); } }, ...boothLabel()))));
+      h('button', { class: 'btn grow' + (boothLocked() ? '' : ' primary'), onclick: () => { s.close(); enterBooth({ cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel()))));
   }
   async function photo() {
     const k = Math.min(1, 720 / cv.width), t = document.createElement('canvas');
