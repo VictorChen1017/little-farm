@@ -3,13 +3,14 @@ import { h, go, confirmSheet, toast } from './ui.js';
 import { BASES, BASE_ORDER, BIOMES, guideOps } from './bases.js';
 import { makeLayers, replay, LAYERS } from './render.js';
 import { thumb } from './acc.js';
+import { el as artEl, sprite } from './art.js';
 import { newCreature, editCreature } from './flows.js';
 
 function preview(base) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 192;
   const L = makeLayers(192 / 512); replay(L, guideOps(base));
   const x = cv.getContext('2d'); for (const l of LAYERS) x.drawImage(L[l].c, 0, 0);
-  if (base === 'blank') { x.fillStyle = '#c9a27e'; x.font = '64px sans-serif'; x.textAlign = 'center'; x.fillText('✿', 96, 118); }
+  if (base === 'blank') { x.drawImage(sprite('flower', 96), 48, 48); }
   return cv;
 }
 export function mount(view) {
@@ -17,7 +18,7 @@ export function mount(view) {
   const card = (id, i) => {
     const locked = i >= open;
     return h('button', { class: 'card pick' + (locked ? ' locked' : ''), onclick: () => locked ? toast(`再畫 ${i - open + 1} 隻範例動物就會解鎖`) : newCreature(id) },
-      h('i', { class: 'tape t1' }), locked ? h('div', { class: 'lock' }, '？') : preview(id), h('b', {}, locked ? '🔒 ？？？' : BASES[id].name),
+      h('i', { class: 'tape t1' }), locked ? h('div', { class: 'lock' }, artEl('lock', 40)) : preview(id), h('b', {}, locked ? '？？？' : BASES[id].name),
       h('span', { class: 'muted small' }, locked ? `再畫 ${i - open + 1} 隻` : BIOMES.find(b => b.id === BASES[id].habitat).name));
   };
   view.append(h('div', { class: 'page' },
@@ -28,5 +29,5 @@ export function mount(view) {
     h('div', { class: 'list' }, ...drafts.map(c => h('div', { class: 'card row' },
       thumb(c, 64), h('div', { class: 'grow' }, h('b', {}, BASES[c.base].name + '草稿'), h('div', { class: 'muted small' }, new Date(c.createdAt).toLocaleDateString())),
       h('button', { class: 'btn primary', onclick: () => editCreature(c) }, '繼續畫'),
-      h('button', { class: 'btn ghost', onclick: () => confirmSheet('要丟掉這張草稿嗎？', '丟掉', async () => { await deleteCreature(c); go('draw'); }) }, '🗑'))))));
+      h('button', { class: 'btn ghost', onclick: () => confirmSheet('要丟掉這張草稿嗎？', '丟掉', async () => { await deleteCreature(c); go('draw'); }) }, artEl('trash', 24)))))));
 }

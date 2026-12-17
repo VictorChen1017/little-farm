@@ -1,4 +1,6 @@
 import { S } from './store.js';
+import { el as artEl } from './art.js';
+export const ib = (name, text, size = 22) => [artEl(name, size, 'bi'), text];
 export const $ = (s, r = document) => r.querySelector(s);
 export function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);

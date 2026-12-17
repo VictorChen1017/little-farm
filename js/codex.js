@@ -1,5 +1,6 @@
 import { S, saveC, saveMeta, levelOf, BADGES, exportSave, importSave, checkBadges } from './store.js';
-import { h, go, sheet, fmtDate, toast, confirmSheet } from './ui.js';
+import { h, go, sheet, fmtDate, toast, confirmSheet, ib } from './ui.js';
+import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
 import { thumb } from './acc.js';
 import { editCreature } from './flows.js';
@@ -14,9 +15,9 @@ export function mount(view, focusId) {
     const live = S.creatures.filter(c => !c.isDraft);
     const shown = live.filter(c => filter === 'all' || c.habitat === filter);
     page.replaceChildren(
-      h('div', { class: 'row between' }, h('h2', {}, '圖鑑'), h('button', { class: 'btn round', onclick: settings }, '⚙')),
+      h('div', { class: 'row between' }, h('h2', {}, '圖鑑'), h('button', { class: 'btn round', onclick: settings }, artEl('gear', 26))),
       h('div', { class: 'stats' }, `朋友 ${live.length} 位・★ ${S.meta.stars}・成就章 ${S.meta.badges.length}/${Object.keys(BADGES).length}`),
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, '🏅 成就章'), h('button', { class: 'btn', onclick: album }, '📷 相簿')),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿'))),
       h('div', { class: 'row scroll' }, h('button', { class: 'chip' + (filter === 'all' ? ' on' : ''), onclick: () => { filter = 'all'; render(); } }, '全部'),
         ...BIOMES.map(b => h('button', { class: 'chip' + (filter === b.id ? ' on' : ''), onclick: () => { filter = b.id; render(); } }, b.name))),
       shown.length ? h('div', { class: 'grid3' }, ...shown.map((c, i) => h('button', { class: 'card pick' + (c.hidden ? ' dim' : ''), onclick: () => detail(c) },
@@ -30,7 +31,7 @@ export function mount(view, focusId) {
     const mv = h('select', { class: 'input', onchange: () => { c.move = mv.value; saveC(c); } }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
     const s = sheet(h('div', { class: 'detail' },
       h('div', { class: 'center' }, thumb(c, 170)),
-      h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); name.onchange(); } }, '🎲')),
+      h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); name.onchange(); } }, artEl('dice', 26))),
       h('div', { class: 'hearts center' }, '♥'.repeat(levelOf(c.affection)) + '♡'.repeat(5 - levelOf(c.affection)), h('span', { class: 'muted small' }, ` 親密度 ${c.affection}`)),
       h('table', { class: 'info' },
         h('tr', {}, h('th', {}, '種類'), h('td', {}, b.name)),
@@ -39,22 +40,22 @@ export function mount(view, focusId) {
         h('tr', {}, h('th', {}, '生日'), h('td', {}, `${fmtDate(c.arrivedAt)}（來到農場那天）`)),
         h('tr', {}, h('th', {}, '個性'), h('td', {}, c.traits.join('、')))),
       h('div', { class: 'grid4' },
-        h('button', { class: 'btn', onclick: () => editCreature(c) }, '✏️ 修改畫像'),
-        h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, '👗 換裝'),
-        c.hidden ? h('button', { class: 'btn', onclick: () => { c.hidden = false; saveC(c); s.close(); render(); toast(`${c.name} 回到農場了`); } }, '🏡 放回農場')
-          : h('button', { class: 'btn', onclick: async () => { s.close(); const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, '🔍 去找牠')),
-      c.letters?.length ? h('h4', {}, '💌 你寫給牠的卡片') : null,
+        h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),
+        h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
+        c.hidden ? h('button', { class: 'btn', onclick: () => { c.hidden = false; saveC(c); s.close(); render(); toast(`${c.name} 回到農場了`); } }, ...ib('house', '放回農場'))
+          : h('button', { class: 'btn', onclick: async () => { s.close(); const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, ...ib('magnifier', '去找牠'))),
+      c.letters?.length ? h('h4', {}, '你寫給牠的卡片') : null,
       c.letters?.length ? h('div', { class: 'letters' }, ...c.letters.map(l => h('div', { class: 'card letter-card' }, h('i', { class: 'tape t2' }), h('div', { class: 'muted small' }, fmtDate(l.t)), l.text))) : null,
       h('h4', {}, '小日記'),
       h('ul', { class: 'diary' }, ...c.diary.map(e => h('li', {}, h('span', { class: 'muted small' }, fmtDate(e.t) + ' '), e.text)))));
   }
   function badges() {
     sheet(h('div', {}, h('h3', {}, '成就章'), h('ul', { class: 'badges' }, ...Object.entries(BADGES).map(([k, v]) =>
-      h('li', { class: S.meta.badges.includes(k) ? 'got' : '' }, (S.meta.badges.includes(k) ? '🏅 ' : '○ ') + v)))));
+      h('li', { class: S.meta.badges.includes(k) ? 'got' : '' }, S.meta.badges.includes(k) ? artEl('medal', 22) : artEl('lock', 22), ' ' + v)))));
   }
   async function album() {
     const grid = h('div', { class: 'album' });
-    const s = sheet(h('div', {}, h('h3', {}, '相簿'), S.meta.album.length ? grid : h('p', { class: 'muted' }, '在農場按 📷 就能拍照')));
+    const s = sheet(h('div', {}, h('h3', {}, '相簿'), S.meta.album.length ? grid : h('p', { class: 'muted' }, '在農場按右上角的相機就能拍照')));
     for (const id of S.meta.album) {
       const p = await db.get('p:' + id); if (!p) continue;
       grid.append(h('div', { class: 'photo' }, h('i', { class: 'tape t2' }), h('img', { src: p.data, onclick: () => viewPhoto(p) }), h('span', { class: 'muted small' }, fmtDate(p.at))));
@@ -83,7 +84,7 @@ export function mount(view, focusId) {
     async function exportZip() {
       const enc = new TextEncoder(), files = [{ name: 'save.json', data: enc.encode(await exportSave()) }];
       for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) files.push({ name: `photos/${fmtDate(p.at).replaceAll('/', '-')}-${id}.jpg`, data: Uint8Array.from(atob(p.data.split(',')[1]), ch => ch.charCodeAt(0)) }); }
-      files.push({ name: '讀我.txt', data: enc.encode('這是小農場的存檔。\n在遊戲裡「圖鑑 → ⚙ 設定 → 匯入存檔」選這個 zip 就能接著玩。\nphotos 資料夾是你在農場拍的照片。\n') });
+      files.push({ name: '讀我.txt', data: enc.encode('這是小農場的存檔。\n在遊戲裡「圖鑑 → 齒輪設定 → 匯入存檔」選這個 zip 就能接著玩。\nphotos 資料夾是你在農場拍的照片。\n') });
       const a = h('a', { href: URL.createObjectURL(zip(files)), download: `little-farm-${fmtDate(Date.now()).replaceAll('/', '')}.zip` }); document.body.append(a); a.click(); a.remove();
     }
     const s = sheet(h('div', {}, h('h3', {}, '設定'),

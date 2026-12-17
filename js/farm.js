@@ -4,7 +4,7 @@ import { BUSHES, ready, readyCount, openHunt, fmtLeft } from './hunt.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
-import { h, sheet, toast, blip, go } from './ui.js';
+import { h, sheet, toast, blip, go, ib } from './ui.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
@@ -389,14 +389,14 @@ export function mount(view) {
         h('div', { class: 'hearts' }, '♥'.repeat(lv) + '♡'.repeat(5 - lv)),
         h('div', { class: 'small' }, '肚子 ', h('span', { class: 'bar' }, h('i', { style: `width:${fl}%` }))))),
       h('div', { class: 'grid4' },
-        h('button', { class: 'btn', onclick: () => giveMenu() }, '🍪 給牠'),
-        h('button', { class: 'btn', onclick: play }, '⚽ 玩耍'),
-        h('button', { class: 'btn', onclick: letter }, '💌 寫卡片'),
-        h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, '👗 換裝'),
-        h('button', { class: 'btn', onclick: () => go('codex', c.id) }, '📖 圖鑑'),
-        h('button', { class: 'btn', onclick: () => editCreature(c, ['farm']) }, '✏️ 修改'),
-        h('button', { class: 'btn', onclick: move }, '🏡 搬家'),
-        h('button', { class: 'btn', onclick: pocket }, '👝 收起來')),
+        h('button', { class: 'btn', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
+        h('button', { class: 'btn', onclick: play }, ...ib('ball', '玩耍')),
+        h('button', { class: 'btn', onclick: letter }, ...ib('letter', '寫卡片')),
+        h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
+        h('button', { class: 'btn', onclick: () => go('codex', c.id) }, ...ib('book', '圖鑑')),
+        h('button', { class: 'btn', onclick: () => editCreature(c, ['farm']) }, ...ib('pencil', '修改')),
+        h('button', { class: 'btn', onclick: move }, ...ib('house', '搬家')),
+        h('button', { class: 'btn', onclick: pocket }, ...ib('pouch', '收起來'))),
       h('p', { class: 'muted small' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
     function giveMenu() {
       const ids = [...Object.keys(FOODS).filter(k => count(k)), ...S.meta.custom.map(x => x.id)];
@@ -421,7 +421,7 @@ export function mount(view) {
     }
     function letter() {
       const ta = h('textarea', { class: 'input letter', maxlength: 300, placeholder: `想對 ${c.name} 說什麼呢？` });
-      s.box.lastChild.replaceChildren(h('h3', {}, `💌 寫給 ${c.name}`), ta, h('button', { class: 'btn primary wide', onclick: () => {
+      s.box.lastChild.replaceChildren(h('h3', {}, `寫給 ${c.name} 的卡片`), ta, h('button', { class: 'btn primary wide', onclick: () => {
         const t = ta.value.trim(); if (!t) return ta.focus();
         c.letters ||= []; c.letters.unshift({ t: Date.now(), text: t });
         const dl = daily(c); if (!dl.letter) { dl.letter = 1; addAff(c, 3); }
@@ -459,7 +459,7 @@ export function mount(view) {
 
   if (!visible().length && S.meta.tut) {
     const s = sheet(h('div', {}, h('h3', {}, '歡迎來到小農場'), h('p', {}, '這裡還空空的。先去畫一位新朋友，牠會住進適合牠的地方。'),
-      h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('draw'); } }, '✏️ 去畫畫')));
+      h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('draw'); } }, ...ib('pencil', '去畫畫'))));
   }
   return { unmount() { alive = false; ro.disconnect(); } };
 }

@@ -3,39 +3,39 @@ import { pick } from './bases.js';
 import { ACC } from './acc.js';
 import * as art from './art.js';
 
-export const MATS = { twig: ['🪵', '小樹枝'], pebble: ['🪨', '小石頭'], clay: ['🏺', '黏土'], leaf: ['🍃', '葉子'], petal: ['🌸', '花瓣'],
-  feather: ['🪶', '羽毛'], rice: ['🍚', '糯米'], bean: ['🫘', '紅豆'], honey: ['🍯', '蜂蜜'], cloth: ['🧵', '布料'] };
+export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
+  feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'] };
 
 // fx：農場裡的反應（全部是整隻動物的動作或疊加效果，任何畫出來的動物都適用）
 export const FOODS = {
-  starcandy: { n: '星星糖', i: '⭐', aff: 2, full: 10, fx: 'sparkle', d: '亮晶晶的糖果，誰都喜歡。' },
+  starcandy: { n: '星星糖', i: 'star', aff: 2, full: 10, fx: 'sparkle', d: '亮晶晶的糖果，誰都喜歡。' },
   redturtle: { n: '紅龜粿', i: 'rt', aff: 3, full: 35, fx: 'yum', d: '紅通通的古早味，Q彈有嚼勁。' },
-  eggcake: { n: '雞蛋糕', i: '🧁', aff: 3, full: 25, fx: 'yum', d: '夜市飄香的古早味點心。' },
-  fish: { n: '小魚乾', i: '🐟', aff: 2, full: 20, fx: 'yum', d: '小貓的最愛。' },
-  bone: { n: '骨頭餅乾', i: '🦴', aff: 2, full: 20, fx: 'yum', d: '小狗的最愛。' },
-  carrot: { n: '胡蘿蔔', i: '🥕', aff: 2, full: 20, fx: 'yum', d: '兔子的最愛。' },
-  veg: { n: '青菜', i: '🥬', aff: 2, full: 20, fx: 'yum', d: '烏龜的最愛。' },
-  bug: { n: '小蟋蟀', i: '🦗', aff: 2, full: 20, fx: 'yum', d: '守宮的最愛。' },
-  shrimp: { n: '小蝦米', i: '🦐', aff: 2, full: 20, fx: 'yum', d: '鮭魚的最愛。' },
-  berry: { n: '莓果', i: '🍓', aff: 2, full: 15, fx: 'yum', d: '酸酸甜甜。' },
-  lotusroot: { n: '蓮藕', i: 'b藕', aff: 1, full: 25, fx: 'pond', d: '池塘的朋友特別愛吃。' },
-  waterlettuce: { n: '水芙蓉', i: 'b芙', aff: 1, full: 15, fx: 'pond', d: '浮在水面的小植物，池塘的朋友很喜歡。' },
-  abai: { n: '阿拜', i: 'art:millet', aff: 1, full: 100, fx: 'full', d: '用小米做的原住民傳統食物，一口就飽足感全滿！' },
-  snail: { n: '蝸牛肉', i: '🐌', aff: -2, full: 10, fx: 'dizzy', d: '看起來怪怪的…吃了可能會頭暈一下。' },
-  profrec: { n: '楊教授的錄音檔', i: '🎧', aff: 1, full: 0, fx: 'doze', d: '聽著聽著就…' },
-  ticket: { n: '演唱會門票', i: '🎫', aff: 3, full: 0, fx: 'dance', d: '要去聽演唱會了！' },
-  flyer: { n: '地理營傳單', i: '📜', aff: 2, full: 0, fx: 'think', d: '好像在哪裡看過…' },
-  chip: { n: '賭場籌碼', i: '🪙', aff: 0, full: 0, fx: 'obsess', d: '亮晶晶，讓人移不開眼睛。' },
-  torch: { n: '手電筒', i: '🔦', aff: 1, full: 0, fx: 'glow', keep: true, d: '晚上特別好用，用了不會消失。' },
-  hammer: { n: '地質錘', i: '🔨', aff: 1, full: 0, fx: 'dig', keep: true, d: '敲敲地面，每天能挖到一點東西。用了不會消失。' },
-  mic: { n: '麥克風', i: '🎤', aff: 2, full: 0, fx: 'dance', keep: true, d: '一起唱歌跳舞！用了不會消失。' },
-  island: { n: '海島冒險王音檔', i: '📻', aff: 2, full: 0, fx: 'explore', d: '戴上草帽，出發冒險！' },
-  offer: { n: '碩士推甄錄取書', i: '📄', aff: 4, full: 0, fx: 'proud', d: '值得放煙火慶祝。' },
-  gradvid: { n: '畢業典禮影片', i: '🎞️', aff: 3, full: 0, fx: 'cry', d: '看了會掉眼淚的那種。' },
+  eggcake: { n: '雞蛋糕', i: 'eggcake', aff: 3, full: 25, fx: 'yum', d: '夜市飄香的古早味點心。' },
+  fish: { n: '小魚乾', i: 'fish', aff: 2, full: 20, fx: 'yum', d: '小貓的最愛。' },
+  bone: { n: '骨頭餅乾', i: 'bone', aff: 2, full: 20, fx: 'yum', d: '小狗的最愛。' },
+  carrot: { n: '胡蘿蔔', i: 'carrot', aff: 2, full: 20, fx: 'yum', d: '兔子的最愛。' },
+  veg: { n: '青菜', i: 'veg', aff: 2, full: 20, fx: 'yum', d: '烏龜的最愛。' },
+  bug: { n: '小蟋蟀', i: 'bug', aff: 2, full: 20, fx: 'yum', d: '守宮的最愛。' },
+  shrimp: { n: '小蝦米', i: 'shrimp', aff: 2, full: 20, fx: 'yum', d: '鮭魚的最愛。' },
+  berry: { n: '莓果', i: 'berry', aff: 2, full: 15, fx: 'yum', d: '酸酸甜甜。' },
+  lotusroot: { n: '蓮藕', i: 'lotusroot', aff: 1, full: 25, fx: 'pond', d: '池塘的朋友特別愛吃。' },
+  waterlettuce: { n: '水芙蓉', i: 'waterlettuce', aff: 1, full: 15, fx: 'pond', d: '浮在水面的小植物，池塘的朋友很喜歡。' },
+  abai: { n: '阿拜', i: 'millet', aff: 1, full: 100, fx: 'full', d: '用小米做的原住民傳統食物，一口就飽足感全滿！' },
+  snail: { n: '蝸牛肉', i: 'snail', aff: -2, full: 10, fx: 'dizzy', d: '看起來怪怪的…吃了可能會頭暈一下。' },
+  profrec: { n: '楊教授的錄音檔', i: 'headphones', aff: 1, full: 0, fx: 'doze', d: '聽著聽著就…' },
+  ticket: { n: '演唱會門票', i: 'ticket', aff: 3, full: 0, fx: 'dance', d: '要去聽演唱會了！' },
+  flyer: { n: '地理營傳單', i: 'scroll', aff: 2, full: 0, fx: 'think', d: '好像在哪裡看過…' },
+  chip: { n: '賭場籌碼', i: 'coin', aff: 0, full: 0, fx: 'obsess', d: '亮晶晶，讓人移不開眼睛。' },
+  torch: { n: '手電筒', i: 'torch', aff: 1, full: 0, fx: 'glow', keep: true, d: '晚上特別好用，用了不會消失。' },
+  hammer: { n: '地質錘', i: 'hammer', aff: 1, full: 0, fx: 'dig', keep: true, d: '敲敲地面，每天能挖到一點東西。用了不會消失。' },
+  mic: { n: '麥克風', i: 'mic', aff: 2, full: 0, fx: 'dance', keep: true, d: '一起唱歌跳舞！用了不會消失。' },
+  island: { n: '海島冒險王音檔', i: 'radio', aff: 2, full: 0, fx: 'explore', d: '戴上草帽，出發冒險！' },
+  offer: { n: '碩士推甄錄取書', i: 'paper', aff: 4, full: 0, fx: 'proud', d: '值得放煙火慶祝。' },
+  gradvid: { n: '畢業典禮影片', i: 'film', aff: 3, full: 0, fx: 'cry', d: '看了會掉眼淚的那種。' },
 };
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽' };
-export const CUSTOM_ICONS = ['🍙', '🍩', '🧋', '🍫', '🍕', '🌶️', '🍄', '💎', '📚', '🧸', '🎁', '🌈'];
+export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
 export const WEARS = ['vine', 'gradcap', 'pottery'];
 
 export const RECIPES = [
@@ -72,19 +72,19 @@ export function rollLoot() {
   return { id: pick(Object.keys(MATS)), n: 1 + Math.floor(Math.random() * 2) };
 }
 export function claim(l) {
-  if (l.bp) { if (!S.meta.bps.includes(l.bp)) S.meta.bps.push(l.bp); saveMeta(); return `📜 ${nameOf(l.bp)}的合成圖紙`; }
+  if (l.bp) { if (!S.meta.bps.includes(l.bp)) S.meta.bps.push(l.bp); saveMeta(); return `${nameOf(l.bp)}的合成圖紙`; }
   give(l.id, l.n); return `${nameOf(l.id)} ×${l.n}`;
 }
 
 // 圖示：emoji、'b字' 圓形字章、'rt' 紅龜粿
 export function iconEl(id, size = 40) {
-  const f = food(id), ic = f?.i || MATS[id]?.[0];
+  const f = food(id), ic = f?.i || MATS[id]?.[0] || id;
   const cv = document.createElement('canvas'), k = 2; cv.width = cv.height = size * k; cv.style.width = cv.style.height = size + 'px';
   const x = cv.getContext('2d'); x.scale(k, k); drawIcon(x, ic, size / 2, size / 2, size * .8); return cv;
 }
 export function drawIcon(x, ic, cx, cy, s) {
   x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (ic?.startsWith?.('art:')) { art.draw(x, ic.slice(4), cx, cy, s * 1.1); }
+  if (art.has(ic)) { art.draw(x, ic, cx, cy, s * 1.1); }
   else if (ic === 'rt') {
     x.translate(cx, cy); x.fillStyle = '#d9534f'; x.strokeStyle = '#4a3b32'; x.lineWidth = s * .05;
     x.beginPath(); x.ellipse(0, 0, s * .42, s * .34, 0, 0, 7); x.fill(); x.stroke();

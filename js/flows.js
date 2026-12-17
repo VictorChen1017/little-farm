@@ -2,6 +2,7 @@ import { S, uid, saveC, saveD, saveMeta, diary, checkBadges, deleteCreature, del
 import { h, go, sheet, toast } from './ui.js';
 import { BASES, BIOMES, MOVES, TRAITS, NAMES, pick, BASE_ORDER } from './bases.js';
 import { thumb } from './acc.js';
+import { el as artEl } from './art.js';
 
 export async function newCreature(base) {
   const b = BASES[base];
@@ -34,7 +35,7 @@ export function nameSheet(c) {
   const s = sheet(h('div', { class: 'namebox' },
     thumb(c, 140),
     h('h3', {}, '新朋友誕生了！'),
-    h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); } }, '🎲')),
+    h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); } }, artEl('dice', 26))),
     h('label', {}, '住在', hab),
     isBlank ? h('label', {}, '移動方式', mv) : null,
     h('p', { class: 'muted' }, `個性：${c.traits.join('、')}`),

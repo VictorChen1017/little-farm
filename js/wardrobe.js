@@ -1,5 +1,5 @@
 import { S, saveC, saveMeta, award } from './store.js';
-import { h, go, toast, confirmSheet, blip } from './ui.js';
+import { h, go, toast, confirmSheet, blip, ib } from './ui.js';
 import { ACC, ACC_ORDER, drawItem, drawCreature, thumb } from './acc.js';
 import { spriteOf, makeLayers, replay, LAYERS } from './render.js';
 import { newAcc, editAcc } from './flows.js';
@@ -66,7 +66,7 @@ export function mount(view, cid) {
       }),
       ...custom.map(cd => h('div', { class: 'acc mine' },
         h('button', { class: 'plain', onclick: () => add('d:' + cd.id) }, accIcon(x2 => drawItem(x2, { a: 'd:' + cd.id, x: 0, y: 0, s: 1 }))),
-        h('button', { class: 'plain small', onclick: () => editAcc(cd.id, c.id) }, '✏️ 改'))),
+        h('button', { class: 'plain small', onclick: () => editAcc(cd.id, c.id) }, ...ib('pencil', '改', 18)))),
       h('button', { class: 'acc new', onclick: () => newAcc(c.id) }, h('b', {}, '＋'), h('span', {}, '自己畫')));
   }
   view.append(h('div', { class: 'page ward' },

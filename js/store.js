@@ -17,6 +17,8 @@ export async function load() {
   }
   S.meta = { ...structuredClone(DEF_META), ...S.meta };
   S.meta.unlocks ??= S.creatures.filter(c => !c.isDraft && c.base !== 'blank').length;
+  const OLD = ['🍙', '🍩', '🧋', '🍫', '🍕', '🌶️', '🍄', '💎', '📚', '🧸', '🎁', '🌈'], NEW = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
+  for (const c of S.meta.custom) if (OLD.includes(c.i)) c.i = NEW[OLD.indexOf(c.i)];
   for (const c of S.creatures) { c.letters ||= []; c.full ??= 60; c.fullAt ||= Date.now(); }
   S.creatures.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }

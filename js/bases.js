@@ -3,7 +3,7 @@ import { INK } from './render.js';
 export const BASES = {
   cat: {
     name: '小貓', habitat: 'house', move: 'walk', fav: 'fish',
-    acts: [['stretch', '伸懶腰～'], ['wiggle', '🧶'], ['jump', '喵！']],
+    acts: [['stretch', '伸懶腰～'], ['wiggle', '玩毛線'], ['jump', '喵！']],
     shapes: [['e', 'body', 245, 330, 115, 70], ['e', 'body', 370, 240, 72, 62],
       ['l', 'body', [[318, 200], [322, 140], [358, 182]]], ['l', 'body', [[384, 180], [418, 140], [428, 205]]],
       ['l', 'limb', [[140, 315], [100, 270], [98, 215], [118, 190]]],
@@ -12,7 +12,7 @@ export const BASES = {
   },
   dog: {
     name: '小狗', habitat: 'meadow', move: 'walk', fav: 'bone',
-    acts: [['wiggle', '搖尾巴'], ['jump', '汪！'], ['spin', '🦋']],
+    acts: [['wiggle', '搖尾巴'], ['jump', '汪！'], ['spin', '追蝴蝶']],
     shapes: [['e', 'body', 245, 320, 122, 68], ['e', 'body', 372, 235, 70, 62], ['e', 'body', 435, 258, 32, 22],
       ['e', 'body', 335, 225, 22, 46, 0.35],
       ['l', 'limb', [[128, 300], [96, 255], [104, 232]]],
@@ -64,7 +64,6 @@ export const BIOMES = [
   { id: 'desert', name: '暖沙石園', ground: '#f0dca8', hill: '#e8c98c' },
 ];
 export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄', swim: '游泳' };
-export const SNACKS = { fish: ['🐟', '小魚乾'], bone: ['🦴', '骨頭餅乾'], carrot: ['🥕', '胡蘿蔔'], veg: ['🥬', '青菜'], bug: ['🦗', '小蟋蟀'], berry: ['🍓', '草莓'], shrimp: ['🦐', '小蝦米'] };
 export const TOYS = ['ball', 'yarn', 'leaf'];
 export const TRAITS = ['愛撒嬌', '貪吃', '好奇寶寶', '愛睡覺', '活潑', '害羞', '慢條斯理', '黏人'];
 export const NAMES = ['麻糬', '小湯圓', '豆花', '芝麻', '布丁', '奶茶', '可可', '米香', '花生', '咕嚕', '小餅乾', '泡芙', '糖糖', '棉花', '桂圓', '紅豆', '白白', '球球', '小栗子', '蜜柑', '小饅頭', '鬆餅', '阿福', '多多', '飯糰', '綠豆', '豆皮', '雪花', '蛋捲', '小葡萄'];

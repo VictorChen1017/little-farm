@@ -34,11 +34,11 @@ export function mount(view) {
   }
   function craft() {
     return h('div', { class: 'list' }, ...RECIPES.map(r => {
-      if (!known(r)) return h('div', { class: 'card row dim' }, h('b', { class: 'big' }, '📜'), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, '需要圖紙，打獵時有機會找到')));
+      if (!known(r)) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, '需要圖紙，打獵時有機會找到')));
       const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
-      return h('div', { class: 'card row' }, WEARS.includes(r.out) ? h('b', { class: 'big' }, '👒') : iconEl(r.out, 40),
+      return h('div', { class: 'card row' }, iconEl(r.out, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : '')),
-          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: count(k) >= v ? '' : 'lack' }, `${MATS[k][0]}${MATS[k][1]} ${count(k)}/${v}　`)))),
+          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${MATS[k][1]} ${count(k)}/${v}`)))),
         h('button', { class: 'btn small primary', disabled: !canCraft(r) || own, onclick: () => {
           for (const [k, v] of Object.entries(r.need)) take(k, v);
           give(r.out, r.n || 1); award('craft'); blip(990, .15, 'triangle');
@@ -49,7 +49,7 @@ export function mount(view) {
   function custom() {
     let icon = CUSTOM_ICONS[0], fx = 'yum';
     const name = h('input', { class: 'input', maxlength: 10, placeholder: '取個名字，例如：珍珠奶茶' });
-    const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => { icon = e; icons.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); } }, e)));
+    const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => { icon = e; icons.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); } }, el(e, 28))));
     const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'full'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
     return h('div', {},
       h('p', { class: 'muted small' }, '發明你自己的「飼料」，想得到的都可以，用了不會消失。'),
@@ -59,7 +59,7 @@ export function mount(view) {
           S.meta.custom.push({ id: 'cu_' + uid(), n, i: icon, fx, aff: 2, full: ['yum', 'sparkle'].includes(fx) ? 20 : 0 }); saveMeta(); toast(`發明了「${n}」`); render();
         } }, '發明！')),
       h('div', { class: 'list' }, ...S.meta.custom.map(c => h('div', { class: 'card row' }, iconEl(c.id, 36), h('div', { class: 'grow' }, c.n, h('div', { class: 'muted small' }, FX_LABEL[c.fx])),
-        h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); render(); }) }, '🗑')))));
+        h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); render(); }) }, el('trash', 24))))));
   }
   render();
   tm = setInterval(() => { const m = page.querySelector('.hunt-card .muted'); if (m) m.textContent = `下次刷新 ${fmtLeft()}`; }, 1000);

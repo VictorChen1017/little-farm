@@ -2,6 +2,7 @@ import { S, saveD, award } from './store.js';
 import { h, toast, confirmSheet, sheet } from './ui.js';
 import { SIZE, makeLayers, replay, drawOp, piece, tail } from './render.js';
 import { BASES, guideOps } from './bases.js';
+import { el as artEl } from './art.js';
 
 const PALETTE = ['#4a3b32', '#ffffff', '#f6d6a8', '#f2b880', '#e8956b', '#d96c6c', '#f4a7b9', '#c99be0',
   '#9bb7e8', '#7fc8d6', '#9ed39b', '#6fae6a', '#f3e27a', '#c9a27e', '#8c6a4f', '#a9a9a9'];
@@ -124,9 +125,9 @@ export function mount(view, opts) {
   const toolBtns = {};
   const setTool = t => { tool = t; for (const k in toolBtns) toolBtns[k].classList.toggle('on', k === t); };
   const sizeBtns = SIZES.map(sz => h('button', { class: 'tool size' + (sz === size ? ' on' : ''), onclick: ev => { size = lastSize = sz; sizeBtns.forEach(b => b.classList.remove('on')); ev.currentTarget.classList.add('on'); if (tool === 'fill') setTool('pen'); } }, h('i', { style: `width:${4 + sz * .7}px;height:${4 + sz * .7}px` })));
-  toolBtns.pen = h('button', { class: 'tool', onclick: () => setTool('pen') }, '✏️');
-  toolBtns.erase = h('button', { class: 'tool', onclick: () => setTool('erase') }, '🧽');
-  toolBtns.fill = h('button', { class: 'tool', onclick: () => setTool('fill') }, '🪣');
+  toolBtns.pen = h('button', { class: 'tool', onclick: () => setTool('pen') }, artEl('pencil', 28));
+  toolBtns.erase = h('button', { class: 'tool', onclick: () => setTool('erase') }, artEl('eraser', 28));
+  toolBtns.fill = h('button', { class: 'tool', onclick: () => setTool('fill') }, artEl('bucket', 28));
   setTool('pen');
 
   const swatches = [];
@@ -181,7 +182,7 @@ export function mount(view, opts) {
     h('div', { class: 'row tools' }, toolBtns.pen, toolBtns.erase, toolBtns.fill, h('span', { class: 'sep' }), ...sizeBtns, h('span', { class: 'sep' }), undoB, redoB),
     h('div', { class: 'row scroll palette' }, ...swatches, picker),
     layerRow,
-    opts.del ? h('div', { class: 'row end' }, h('button', { class: 'btn small warn', onclick: () => confirmSheet('確定要刪除嗎？刪掉就找不回來囉。', '刪除', async () => { clearTimeout(saveT); dead = true; opts.del(); }) }, '🗑 刪除這張')) : null);
+    opts.del ? h('div', { class: 'row end' }, h('button', { class: 'btn small warn', onclick: () => confirmSheet('確定要刪除嗎？刪掉就找不回來囉。', '刪除', async () => { clearTimeout(saveT); dead = true; opts.del(); }) }, artEl('trash', 20), ' 刪除這張')) : null);
   view.append(root);
   undoB.disabled = !d.ops.length; redoB.disabled = true;
   composite();
