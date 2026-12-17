@@ -192,3 +192,10 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 .chip > canvas { width: 30px; height: 30px; }
 .map-cell.locked { border-style: dashed; background: rgba(255,250,240,.6); color: var(--muted); }
 .map-cell.locked small { display: block; font-size: 11px; }
+.float-menu { position: absolute; z-index: 3; display: none; gap: 2px; padding: 3px; background: rgba(255,250,240,.97); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 8px rgba(74,59,50,.2); }
+.fm-btn { border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); padding: 5px 9px; border-radius: 14px; cursor: pointer; white-space: nowrap; }
+.fm-btn:active { background: var(--yellow); }
+.drawer { border: 1.5px solid #c9b597; border-radius: 12px; padding: 0 10px; margin: 8px 0; background: rgba(255,255,255,.4); }
+.drawer > summary { padding: 9px 2px; font-size: 15px; cursor: pointer; list-style: none; }
+.drawer > summary::before { content: '▸ '; } .drawer[open] > summary::before { content: '▾ '; }
+.drawer[open] { padding-bottom: 8px; }

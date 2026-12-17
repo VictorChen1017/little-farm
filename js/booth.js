@@ -85,7 +85,9 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     const x = cv.getContext('2d'); let texts = layers, sel = -1, font = 'hand', drag = null;
     const FONT = { hand: 'Iansui, sans-serif', brush: '"LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", serif' };
     const col = f.paper === '#fffaf0' ? '#4a3b32' : '#fffaf0';
-    function draw() {
+    let raf = 0; const draw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintNow(); }); };
+    function paintNow() {
+      placeMenu();
       x.drawImage(base, 0, 0);
       texts.forEach((t, i) => { x.save(); x.translate(t.x, t.y); x.rotate(t.r);
         if (t.img || t.st) { const im = t.img || stampImg(t.st); if (t.glow) { const g = x.createRadialGradient(0, 0, t.size * .1, 0, 0, t.size * .5); g.addColorStop(0, 'rgba(255,248,225,.95)'); g.addColorStop(.75, 'rgba(255,248,225,.8)'); g.addColorStop(1, 'rgba(255,248,225,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, t.size * .5, 0, 7); x.fill(); } x.drawImage(im, -t.size / 2, -t.size / 2, t.size, t.size); if (i === sel) { x.setLineDash([8, 6]); x.strokeStyle = '#e5738f'; x.lineWidth = 3; x.strokeRect(-t.size / 2 - 6, -t.size / 2 - 6, t.size + 12, t.size + 12); x.setLineDash([]); } x.restore(); return; } x.font = `${t.font === 'brush' ? 'bold ' : ''}${t.size}px ${FONT[t.font]}`; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -106,32 +108,43 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
       setTimeout(() => document.fonts.load(`bold 40px "LXGW WenKai TC"`, all).then(draw, draw), 50);
     }
     function add(str) { if (!str) return; texts.push({ s: str, x: W / 2, y: 120 + (texts.length % 4) * 90, size: 56, font, r: (Math.random() - .5) * .25 }); sel = texts.length - 1; if (font === 'brush') loadBrush(str); draw(); sizer.value = 56; }
-    const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
-    cv.addEventListener('pointerdown', e => { const [mx, my] = pos(e); sel = texts.findLastIndex(t => t.img || t.st ? Math.abs(mx - t.x) < t.size * .6 && Math.abs(my - t.y) < t.size * .6 : Math.abs(mx - t.x) < t.s.length * t.size * .55 + 10 && Math.abs(my - t.y) < t.size * .7);
-      if (sel >= 0) { drag = [mx - texts[sel].x, my - texts[sel].y]; sizer.value = texts[sel].size; cv.setPointerCapture(e.pointerId); } draw(); });
+    let rect = null; const pos = e => { const b = rect || cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
+    // 選到東西時，在它上方浮出小選單：縮小、放大、往前、往後、刪掉
+    const scale = k => { if (sel < 0) return; const t = texts[sel]; t.size = Math.max(24, Math.min(420, Math.round(t.size * k))); draw(); };
+    const mb = (lbl, fn) => h('button', { class: 'fm-btn', onpointerdown: e => e.stopPropagation(), onclick: fn }, lbl);
+    const menu = h('div', { class: 'float-menu' }, mb('－', () => scale(.85)), mb('＋', () => scale(1.18)), mb('往前', () => order(1)), mb('往後', () => order(-1)), mb('刪掉', () => { if (sel >= 0) { texts.splice(sel, 1); sel = -1; draw(); } }));
+    function placeMenu() {
+      if (sel < 0 || drag) { menu.style.display = 'none'; return; }
+      const t = texts[sel], k = cv.clientWidth / W, half = (t.img || t.st ? t.size / 2 : t.size / 2 + 8) * k;
+      menu.style.display = 'flex'; const mw = menu.offsetWidth || 220, mh = menu.offsetHeight || 34;
+      let lx = cv.offsetLeft + t.x * k - mw / 2, ly = cv.offsetTop + t.y * k - half - mh - 6;
+      if (ly < cv.offsetTop) ly = cv.offsetTop + t.y * k + half + 6;
+      lx = Math.max(cv.offsetLeft, Math.min(lx, cv.offsetLeft + cv.clientWidth - mw)); ly = Math.max(cv.offsetTop, Math.min(ly, cv.offsetTop + cv.clientHeight - mh));
+      menu.style.left = lx + 'px'; menu.style.top = ly + 'px';
+    }
+    cv.addEventListener('pointerdown', e => { rect = cv.getBoundingClientRect(); const [mx, my] = pos(e); sel = texts.findLastIndex(t => t.img || t.st ? Math.abs(mx - t.x) < t.size * .6 && Math.abs(my - t.y) < t.size * .6 : Math.abs(mx - t.x) < t.s.length * t.size * .55 + 10 && Math.abs(my - t.y) < t.size * .7);
+      if (sel >= 0) { drag = [mx - texts[sel].x, my - texts[sel].y]; cv.setPointerCapture(e.pointerId); } draw(); });
     cv.addEventListener('pointermove', e => { if (!drag || sel < 0) return; const [mx, my] = pos(e); texts[sel].x = mx - drag[0]; texts[sel].y = my - drag[1]; draw(); });
-    const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    const sizer = h('input', { type: 'range', min: 24, max: 420, value: 56, class: 'grow', oninput: e => { if (sel >= 0) { texts[sel].size = +e.target.value; draw(); } } });
+    const up = () => { drag = null; rect = null; draw(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    const sizer = {};
     const input = h('input', { class: 'input grow', maxlength: 14, placeholder: '自己打字…' });
     const fonts = h('div', { class: 'row' }, ...[['hand', '手寫風'], ['brush', '毛筆風']].map(([k, n]) => h('button', { class: 'chip' + (k === font ? ' on' : ''), onclick: ev => { font = k; fonts.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); if (sel >= 0) { texts[sel].font = k; if (k === 'brush') loadBrush(''); draw(); } } }, n)));
-    const stage = h('div', { class: 'booth-stage' }, cv);
+    const stage = h('div', { class: 'booth-stage' }, cv, menu);
     body.replaceChildren(h('h3', {}, '排一排、加點字吧'), stage,
-      h('p', { class: 'muted small' }, '動物、文字、貼紙都可以用手指拖曳；點一下選到後，可以調大小、前後順序或刪掉。'),
-      h('div', { class: 'row wrap' }, ...PHRASES.map(p => h('button', { class: 'chip', onclick: () => add(p) }, p))),
-      h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')),
-      fonts,
-      h('div', { class: 'row wrap' }, h('span', { class: 'small' }, '拼貼'), ...STICKERS.map(k => h('button', { class: 'chip', onclick: () => addStamp(k) }, el(k, 24)))),
-      myAcc.length ? h('div', { class: 'row wrap' }, h('span', { class: 'small' }, '飾品'), ...myAcc.map(id => h('button', { class: 'chip', title: ACC[id].name, onclick: () => addAcc(id) }, accImg(id)))) : null,
-      h('div', { class: 'row' }, h('span', { class: 'small' }, '前後'), h('button', { class: 'btn small', onclick: () => order(1) }, '往前一層'), h('button', { class: 'btn small', onclick: () => order(-1) }, '往後一層')),
-      h('div', { class: 'row' }, h('span', { class: 'small' }, '大小'), sizer, h('button', { class: 'btn small', onclick: () => { if (sel >= 0) { texts.splice(sel, 1); sel = -1; draw(); } } }, '刪掉選到的')),
-      h('button', { class: 'btn primary wide', onclick: () => { sel = -1; draw(); finish(cv); } }, '完成'));
+      h('p', { class: 'muted small' }, '動物、文字、貼紙都可以用手指拖曳；點一下選到，上面會出現小選單可以調大小、前後順序或刪掉。'),
+      drawer('文字', h('div', { class: 'row wrap' }, ...PHRASES.map(p => h('button', { class: 'chip', onclick: () => add(p) }, p))),
+        h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')), fonts),
+      drawer('拼貼', h('div', { class: 'row wrap' }, ...STICKERS.map(k => h('button', { class: 'chip', onclick: () => addStamp(k) }, el(k, 24))))),
+      myAcc.length ? drawer('飾品', h('div', { class: 'row wrap' }, ...myAcc.map(id => h('button', { class: 'chip', title: ACC[id].name, onclick: () => addAcc(id) }, accImg(id))))) : null,
+      h('button', { class: 'btn primary wide', onclick: () => { sel = -1; paintNow(); finish(cv); } }, '完成'));
     draw();
     // 往下捲時照片往上收合成小張，不蓋到按鈕
     const sc = body.closest('.sheet'), full = () => Math.min(innerHeight * .46, (innerWidth - 56) * 760 / 600);
-    const fit = () => { if (!cv.isConnected) return sc?.removeEventListener('scroll', fit); const hgt = Math.max(innerHeight * .2, full() - Math.max(0, sc.scrollTop - top0)); cv.style.height = hgt + 'px'; pad.style.height = (full() - hgt) + 'px'; };
+    const fit = () => { if (!cv.isConnected) return sc?.removeEventListener('scroll', fit); const hgt = Math.max(innerHeight * .2, full() - Math.max(0, sc.scrollTop - top0)); cv.style.height = hgt + 'px'; pad.style.height = (full() - hgt) + 'px'; draw(); };
     const pad = h('div', {}); body.append(pad); sc && (sc.scrollTop = 0); const top0 = sc ? stage.getBoundingClientRect().top - sc.getBoundingClientRect().top - 18 : 0;
     sc?.addEventListener('scroll', fit, { passive: true }); fit();
   }
+  function drawer(name, ...kids) { return h('details', { class: 'drawer' }, h('summary', {}, name), ...kids); }
   function finish(cv) {
     const url = cv.toDataURL('image/jpeg', .88), id = uid();
     db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); award('photo'); if (trial && S.meta.boothTrial >= 2) award('booth'); });
