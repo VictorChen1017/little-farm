@@ -83,7 +83,13 @@ img.full { width: 100%; border-radius: 6px; }
 .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
 .paper { width: min(100%, 100cqh); max-width: 100%; max-height: 100%; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 2px 10px rgba(74,59,50,.2); transform-origin: 0 0; touch-action: none; background: #fffdf7; }
 .stage { container-type: size; }
-.zoomreset { position: absolute; right: 6px; bottom: 6px; }
+.zoombar { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 6px; }
+.zbtn { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #c9b597; background: rgba(255,250,240,.92); font-size: 20px; line-height: 1; padding: 0; color: var(--ink); }
+.brushbar { margin: 2px 0; } .brushtoggle { min-height: 32px; font-size: 14px; }
+.brushes { gap: 6px; margin: 2px 0 6px; padding-bottom: 2px; }
+.brush { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 4px 2px; border: 2px solid transparent; border-radius: 12px; background: var(--card); font-size: 12px; color: var(--ink); }
+.brush canvas { width: 56px; height: 24px; display: block; }
+.brush.on { border-color: var(--ink); background: var(--yellow); }
 .tools { justify-content: center; gap: 4px; flex-wrap: wrap; }
 .tool { width: 40px; height: 44px; border: 2px solid transparent; border-radius: 12px; background: none; font-size: 22px; display: grid; place-items: center; padding: 0; }
 .tool.on { border-color: var(--ink); background: var(--yellow); }
@@ -238,3 +244,4 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 @keyframes fswipe { from { transform: translate(-36px, 4px) rotate(-10deg); } to { transform: translate(36px, -2px) rotate(10deg); } }
 @keyframes fdrag { 0% { transform: translate(-40px, -20px); opacity: 0; } 15% { opacity: 1; } 80% { transform: translate(40px, 20px); opacity: 1; } 100% { transform: translate(40px, 20px); opacity: 0; } }
 @keyframes fpull { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 75% { transform: translate(-30px, 46px); opacity: 1; } 85%, 100% { transform: translate(-30px, 46px); opacity: 0; } }
+.tools { flex-wrap: nowrap; } .tools .tool { flex: 1 1 0; min-width: 0; max-width: 40px; }

@@ -1,12 +1,24 @@
 import { S, saveD, award } from './store.js';
 import { h, toast, confirmSheet, sheet } from './ui.js';
-import { SIZE, makeLayers, replay, drawOp, piece, tail } from './render.js';
+import { SIZE, makeLayers, replay, drawOp, piece, tail, WHOLE } from './render.js';
 import { BASES, guideOps } from './bases.js';
 import { el as artEl } from './art.js';
 
 const PALETTE = ['#4a3b32', '#ffffff', '#f6d6a8', '#f2b880', '#e8956b', '#d96c6c', '#f4a7b9', '#c99be0',
   '#9bb7e8', '#7fc8d6', '#9ed39b', '#6fae6a', '#f3e27a', '#c9a27e', '#8c6a4f', '#a9a9a9'];
-const SIZES = [4, 10, 22];
+const SIZES = [2, 4, 10, 22];
+// 進階筆刷（沒選就是圓頭筆 pen）
+const BRUSHES = [['pen', '圓頭筆'], ['mono', '細線'], ['crayon', '蠟筆'], ['spray', '噴漆'], ['dots', '點點'], ['marker', '螢光筆'], ['line', '直線'], ['oval', '圓圈']];
+const MAXZ = 6;
+let lastBrush = 'pen', brushOpen = false;
+function brushPreview(b) {
+  const c = document.createElement('canvas'); c.width = 112; c.height = 48; const x = c.getContext('2d');
+  const pts = b === 'line' ? [[14, 36, .8], [98, 12, .8]] : b === 'oval' ? [[24, 8, .8], [88, 40, .8]]
+    : Array.from({ length: 30 }, (_, i) => [12 + i * 3.1, 24 + Math.sin(i / 4.5) * 12, .8]);
+  const op = { t: 'stroke', color: '#4a3b32', width: b === 'dots' ? 5 : 8, points: pts }; if (b !== 'pen') op.b = b;
+  for (let k = 1; k < pts.length; k++) piece(x, op, k); tail(x, op);
+  return c;
+}
 const LAYER_NAMES = { limb: '腳與尾巴', body: '身體', pat: '花紋' };
 let lastColor = '#4a3b32', lastSize = 10;
 
@@ -15,7 +27,7 @@ export function mount(view, opts) {
   const d = S.drawings.get(opts.drawingId);
   const isAcc = d.kind === 'acc';
   const rev0 = d.rev || 0, snap0 = JSON.stringify(d.ops);
-  let tool = 'pen', color = lastColor, size = lastSize, layer = 'body', guideOn = !isAcc && !!BASES[d.base]?.shapes.length;
+  let tool = 'pen', brush = lastBrush, color = lastColor, size = lastSize, layer = 'body', guideOn = !isAcc && !!BASES[d.base]?.shapes.length;
   let redo = [], stroke = null, saveT = 0, raf = 0, dead = false;
   const R = 2, L = makeLayers(R); replay(L, d.ops);
   const N = SIZE * R;
@@ -24,11 +36,16 @@ export function mount(view, opts) {
   const guide = document.createElement('canvas'); guide.width = guide.height = N;
   { const G = makeLayers(R); replay(G, guideOps(d.base)); const gx = guide.getContext('2d'); for (const l of ['limb', 'body', 'pat']) gx.drawImage(G[l].c, 0, 0); }
 
+  const live = document.createElement('canvas'); live.width = live.height = N;
+  const lx = live.getContext('2d'); lx.setTransform(R, 0, 0, R, 0, 0);
   const cv = h('canvas', { class: 'paper' }); cv.width = cv.height = N;
   const cx = cv.getContext('2d');
   const stage = h('div', { class: 'stage' }, cv);
-  const zoomReset = h('button', { class: 'chip zoomreset', onclick: () => { view_.s = 1; view_.tx = view_.ty = 0; applyView(); } }, '↺ 視角');
-  stage.append(zoomReset);
+  const zoomCenter = f => { const r = stage.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, view_.s * f); };
+  const zoomReset = h('button', { class: 'zbtn', onclick: () => { view_.s = 1; view_.tx = view_.ty = 0; applyView(); } }, '↺');
+  stage.append(h('div', { class: 'zoombar' },
+    h('button', { class: 'zbtn', onclick: () => zoomCenter(1.5) }, '＋'),
+    h('button', { class: 'zbtn', onclick: () => zoomCenter(1 / 1.5) }, '－'), zoomReset));
 
   function composite() {
     raf = 0;
@@ -36,6 +53,10 @@ export function mount(view, opts) {
     if (guideOn) { cx.globalAlpha = 0.22; cx.drawImage(guide, 0, 0); cx.globalAlpha = 1; }
     for (const l of ['limb', 'body', 'pat']) { cx.globalAlpha = isAcc || l === layer ? 1 : 0.85; cx.drawImage(L[l].c, 0, 0); }
     cx.globalAlpha = 1;
+    if (stroke && WHOLE.has(stroke.b)) {
+      lx.save(); lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, N, N); lx.restore();
+      tail(lx, stroke); cx.drawImage(live, 0, 0);
+    }
   }
   const redraw = () => { raf ||= requestAnimationFrame(composite); };
   function changed() {
@@ -47,18 +68,34 @@ export function mount(view, opts) {
 
   // ---- 視角（雙指縮放平移）
   const view_ = { s: 1, tx: 0, ty: 0 };
+  // 畫布沒變形時的位置（transform-origin 在左上角）
+  const origin = () => { const r = cv.getBoundingClientRect(); return [r.left - view_.tx, r.top - view_.ty]; };
   function applyView() {
-    view_.s = Math.min(4, Math.max(1, view_.s));
-    if (view_.s === 1) view_.tx = view_.ty = 0;
+    view_.s = Math.min(MAXZ, Math.max(1, view_.s));
+    if (view_.s <= 1.001) { view_.s = 1; view_.tx = view_.ty = 0; }
+    else { // 至少留四分之一張畫布在框裡
+      const W = cv.offsetWidth, H = cv.offsetHeight, s = view_.s;
+      view_.tx = Math.min(W * .25, Math.max(W * .75 - W * s, view_.tx));
+      view_.ty = Math.min(H * .25, Math.max(H * .75 - H * s, view_.ty));
+    }
     cv.style.transform = `translate(${view_.tx}px,${view_.ty}px) scale(${view_.s})`;
-    zoomReset.style.display = view_.s > 1.01 ? '' : 'none';
+    zoomReset.style.visibility = view_.s > 1 ? '' : 'hidden';
+  }
+  // 以螢幕上 (px,py) 為中心縮放到 s
+  function zoomAt(px, py, s) {
+    const [ox, oy] = origin(), lxp = (px - ox - view_.tx) / view_.s, lyp = (py - oy - view_.ty) / view_.s;
+    view_.s = Math.min(MAXZ, Math.max(1, s));
+    view_.tx = px - ox - lxp * view_.s; view_.ty = py - oy - lyp * view_.s;
+    applyView();
   }
   applyView();
+  stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, view_.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
   const toLocal = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SIZE, (e.clientY - r.top) / r.height * SIZE]; };
 
   const ptrs = new Map(); let pinch = null;
-  cv.addEventListener('pointerdown', e => {
-    cv.setPointerCapture(e.pointerId);
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    try { stage.setPointerCapture(e.pointerId); } catch {}
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 1) {
       const [x, y] = toLocal(e);
@@ -67,27 +104,30 @@ export function mount(view, opts) {
         d.ops.push(op); redo = []; drawOp(L, op); redraw(); changed();
         return;
       }
-      stroke = { t: tool === 'erase' ? 'erase' : 'stroke', l: isAcc ? 'body' : layer, color, width: tool === 'erase' ? size * 1.6 : size, points: [[r1(x), r1(y), e.pointerType === 'pen' ? r2(e.pressure || .5) : .8]], lt: e.timeStamp, lp: .8 };
+      stroke = { t: tool === 'erase' ? 'erase' : 'stroke', ...(tool === 'pen' && brush !== 'pen' ? { b: brush } : {}), l: isAcc ? 'body' : layer, color, width: tool === 'erase' ? size * 1.6 : size, points: [[r1(x), r1(y), e.pointerType === 'pen' ? r2(e.pressure || .5) : .8]], lt: e.timeStamp, lp: .8 };
     } else if (ptrs.size === 2) {
       if (stroke) { stroke = null; replay(L, d.ops); redraw(); }
-      const [a, b] = [...ptrs.values()];
-      pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y), m0: [(a.x + b.x) / 2, (a.y + b.y) / 2], s0: view_.s, tx0: view_.tx, ty0: view_.ty, t0: e.timeStamp, moved: 0 };
+      const [a, b] = [...ptrs.values()], [ox, oy] = origin(), m0 = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+      pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), m0, ox, oy, l0: [(m0[0] - ox - view_.tx) / view_.s, (m0[1] - oy - view_.ty) / view_.s], s0: view_.s, t0: e.timeStamp, moved: 0 };
     }
   });
-  cv.addEventListener('pointermove', e => {
+  stage.addEventListener('pointermove', e => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
       const dd = Math.hypot(a.x - b.x, a.y - b.y), m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
       pinch.moved = Math.max(pinch.moved, Math.abs(dd - pinch.d0) + Math.hypot(m[0] - pinch.m0[0], m[1] - pinch.m0[1]));
-      view_.s = pinch.s0 * dd / pinch.d0;
-      view_.tx = pinch.tx0 + m[0] - pinch.m0[0]; view_.ty = pinch.ty0 + m[1] - pinch.m0[1];
+      view_.s = Math.min(MAXZ, Math.max(1, pinch.s0 * dd / pinch.d0));
+      view_.tx = m[0] - pinch.ox - pinch.l0[0] * view_.s; view_.ty = m[1] - pinch.oy - pinch.l0[1] * view_.s;
       applyView(); return;
     }
     if (!stroke) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     const t = L[stroke.l].x;
+    if (stroke.b === 'line' || stroke.b === 'oval') { // 形狀：只記起點和目前的終點
+      const [x, y] = toLocal(e); stroke.points[1] = [r1(x), r1(y), .8]; redraw(); return;
+    }
     for (const ev of (evs.length ? evs : [e])) {
       const [x, y] = toLocal(ev), P = stroke.points, last = P[P.length - 1];
       const dist = Math.hypot(x - last[0], y - last[1]);
@@ -97,7 +137,7 @@ export function mount(view, opts) {
       else { const v = dist / Math.max(1, ev.timeStamp - stroke.lt); p = Math.min(1, Math.max(.35, 1.1 - v * .35)); p = stroke.lp * .6 + p * .4; }
       stroke.lp = p; stroke.lt = ev.timeStamp;
       P.push([r1(x), r1(y), r2(p)]);
-      piece(t, stroke, P.length - 1);
+      if (!WHOLE.has(stroke.b)) piece(t, stroke, P.length - 1);
     }
     redraw();
   });
@@ -114,7 +154,7 @@ export function mount(view, opts) {
       redraw(); changed();
     }
   };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 
   function undo() { if (!d.ops.length) return; redo.push(d.ops.pop()); replay(L, d.ops); redraw(); changed(); }
   function redoF() { if (!redo.length) return; const op = redo.pop(); d.ops.push(op); drawOp(L, op); redraw(); changed(); }
@@ -123,9 +163,21 @@ export function mount(view, opts) {
   const undoB = h('button', { class: 'tool', onclick: undo, title: '復原' }, '↶');
   const redoB = h('button', { class: 'tool', onclick: redoF, title: '重做' }, '↷');
   const toolBtns = {};
-  const setTool = t => { tool = t; for (const k in toolBtns) toolBtns[k].classList.toggle('on', k === t); };
+  const setTool = t => { tool = t; for (const k in toolBtns) toolBtns[k].classList.toggle('on', k === t); syncBrushRow(); };
   const sizeBtns = SIZES.map(sz => h('button', { class: 'tool size' + (sz === size ? ' on' : ''), onclick: ev => { size = lastSize = sz; sizeBtns.forEach(b => b.classList.remove('on')); ev.currentTarget.classList.add('on'); if (tool === 'fill') setTool('pen'); } }, h('i', { style: `width:${4 + sz * .7}px;height:${4 + sz * .7}px` })));
   toolBtns.pen = h('button', { class: 'tool', onclick: () => setTool('pen') }, artEl('pencil', 28));
+  // 進階筆刷：可摺疊的一排
+  const brushBtns = {};
+  const brushToggle = h('button', { class: 'chip brushtoggle', onclick: () => { brushOpen = !brushOpen; if (tool !== 'pen') setTool('pen'); syncBrushRow(); } });
+  const brushList = h('div', { class: 'row scroll brushes' }, ...BRUSHES.map(([b, name]) => brushBtns[b] = h('button', { class: 'brush', onclick: () => setBrush(b) }, brushPreview(b), h('span', {}, name))));
+  function setBrush(b) { brush = lastBrush = b; for (const k in brushBtns) brushBtns[k].classList.toggle('on', k === b); if (tool !== 'pen') setTool('pen'); syncBrushRow(); }
+  function syncBrushRow() {
+    const name = BRUSHES.find(x => x[0] === brush)[1];
+    brushToggle.textContent = (brushOpen ? '▾ ' : '▸ ') + '筆刷：' + name;
+    brushToggle.classList.toggle('on', brush !== 'pen');
+    brushList.style.display = brushOpen ? '' : 'none';
+  }
+  setBrush(brush);
   toolBtns.erase = h('button', { class: 'tool', onclick: () => setTool('erase') }, artEl('eraser', 28));
   toolBtns.fill = h('button', { class: 'tool', onclick: () => setTool('fill') }, artEl('bucket', 28));
   setTool('pen');
@@ -158,7 +210,8 @@ export function mount(view, opts) {
   }
   function help() {
     sheet(h('div', { class: 'help' }, h('h3', {}, '小提示'),
-      h('p', {}, '單指畫畫，雙指縮放或移動畫布，雙指點一下＝復原。'),
+      h('p', {}, '單指畫畫，雙指捏開放大、拖曳移動畫布，雙指點一下＝復原。也可以用畫布角落的 ＋ － ↺。'),
+      h('p', {}, '點「筆刷」可以打開進階筆刷：細線、蠟筆、噴漆、點點、螢光筆、直線、圓圈，放大後配最細的尺寸畫細節。'),
       h('p', {}, '「腳與尾巴」圖層在農場裡會擺動，讓動物走路更生動。'),
       h('p', {}, '油漆桶會填滿線條圍起來的區域。所有東西都隨時存好，之後也能再回來修改。')));
   }
@@ -181,6 +234,7 @@ export function mount(view, opts) {
     stage,
     h('div', { class: 'row tools' }, toolBtns.pen, toolBtns.erase, toolBtns.fill, h('span', { class: 'sep' }), ...sizeBtns, h('span', { class: 'sep' }), undoB, redoB),
     h('div', { class: 'row scroll palette' }, ...swatches, picker),
+    h('div', { class: 'row brushbar' }, brushToggle), brushList,
     layerRow,
     opts.del ? h('div', { class: 'row end' }, h('button', { class: 'btn small warn', onclick: () => confirmSheet('確定要刪除嗎？刪掉就找不回來囉。', '刪除', async () => { clearTimeout(saveT); dead = true; opts.del(); }) }, artEl('trash', 20), ' 刪除這張')) : null);
   view.append(root);
