@@ -152,3 +152,9 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 
 body.beta::before { content: '測試版'; position: fixed; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; background: #f3d36b; border: 1.5px solid var(--ink); border-radius: 10px; padding: 0 8px; font-size: 12px; pointer-events: none; opacity: .85; }
 table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.loot td { padding: 2px 4px; } table.loot td:nth-child(3) { text-align: right; }
+
+/* 生態區按鈕變多：一排可左右滑，區名放第二行 */
+.farm-top .row { flex-wrap: wrap; min-width: 0; }
+.farm-top .chips { display: flex; gap: 5px; overflow-x: auto; flex: 1 1 100%; min-width: 0; scrollbar-width: none; padding: 2px; }
+.farm-top .chips::-webkit-scrollbar { display: none; }
+.farm-top .chips .chip { flex: 0 0 auto; }

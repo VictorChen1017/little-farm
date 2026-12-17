@@ -10,10 +10,10 @@ import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
 
-let focusId = null, lastCam = 0;
+let focusId = null, lastCam = null;
 export function focus(id) { focusId = id; }
 let focusB = -1;
-export function focusBiome(i) { focusB = i; }
+export function focusBiome(i) { focusB = typeof i === 'string' ? BIOMES.findIndex(b => b.id === i) : i; }
 const PER_BIOME = 12;
 const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰' };
 const GIFTS = ['一朵小花', '一片漂亮的葉子', '一顆圓圓的小石頭', '一根羽毛', '一個小貝殼', '一顆亮晶晶的種子'];
@@ -59,7 +59,7 @@ const mix = (a, b) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i 
 function buildBiome(i, BW, H, GT, dpr) {
   const c = document.createElement('canvas'); c.width = Math.ceil(BW * dpr); c.height = Math.ceil(H * dpr);
   const x = c.getContext('2d'); x.scale(dpr, dpr);
-  const b = BIOMES[i], rnd = rng(i * 977 + 13), GH = H - GT;
+  const b = BIOMES[i], rnd = rng(({ house: 0, meadow: 1, forest: 2, river: 3, pond: 4, desert: 5 }[BIOMES[i].id] ?? 10 + i) * 977 + 13), GH = H - GT;
   const sky = x.createLinearGradient(0, 0, 0, GT); sky.addColorStop(0, '#cfe6ee'); sky.addColorStop(1, '#f7efe0');
   x.fillStyle = sky; x.fillRect(0, 0, BW + 2, GT + 30);
   for (let k = 0; k < 3; k++) { const cx = 70 + rnd() * (BW - 170), cy = GT * (.15 + rnd() * .35); for (let j = 0; j < 3; j++) blob(x, cx + j * 28 - 28, cy + (j === 1 ? -10 : 0), 30, 20, '#fffdf8', rnd, 1.5); }
@@ -122,6 +122,30 @@ function buildBiome(i, BW, H, GT, dpr) {
       for (let k = 0; k < 8; k++) { const yf = .2 + rnd() * .75, [cx, hw] = riverBand(BW, yf), s = k % 2 ? 1 : -1, rx = cx + s * (hw + 36 + rnd() * 20), ry = gy(yf); wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 30]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 32, 3, 7, '#9a7356', rnd, 1, 8); }
       for (let k = 0; k < 16; k++) { const tx = rnd() * BW, yf = .05 + rnd() * .9, [cx, hw] = riverBand(BW, yf); if (Math.abs(tx - cx) > hw + 40 && !(tx > cx && Math.abs(gy(yf) - gy(.52)) < 45)) tuft(tx, gy(yf)); }
     },
+    swamp() {
+      for (let k = 0; k < 4; k++) { const px = BW * (.14 + k * .24 + rnd() * .06), py = gy(.25 + rnd() * .6); blob(x, px, py, 48 + rnd() * 26, 16 + rnd() * 8, '#7fa596', rnd, 2); blob(x, px - 10, py - 3, 24, 6, 'rgba(255,255,255,.18)', rnd, 0); blob(x, px + 14, py + 2, 9, 5, '#7fbf78', rnd, 1.4); }
+      const log = (lx, ly) => { x.save(); x.translate(lx, ly); x.rotate(-.12); x.beginPath(); x.roundRect(-46, -10, 92, 20, 10); x.fillStyle = '#7a5c44'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); x.beginPath(); x.ellipse(46, 0, 6, 10, 0, 0, 7); x.fillStyle = '#b08362'; x.fill(); x.stroke(); blob(x, -10, -10, 14, 5, '#6f9e5a', rnd, 1.2); x.restore(); };
+      log(BW * .68, gy(.78));
+      for (let k = 0; k < 14; k++) { const rx = rnd() * BW, ry = gy(.1 + rnd() * .85); wline(x, [[rx, ry], [rx + (rnd() - .5) * 8, ry - 40]], rnd, 2, '#5f8a52'); wline(x, [[rx + 4, ry], [rx + 10, ry - 28]], rnd, 1.6, '#6f9e5a'); blob(x, rx, ry - 42, 3, 8, '#8a6a4f', rnd, 1, 8); }
+      for (let k = 0; k < 20; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9), '#5f8a52');
+      const mist = x.createLinearGradient(0, GT, 0, GT + 60); mist.addColorStop(0, 'rgba(255,255,255,.45)'); mist.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = mist; x.fillRect(0, GT, BW, 60);
+    },
+    snow() {
+      for (let k = 0; k < 5; k++) { const ix = BW * (.12 + k * .19 + rnd() * .05), iy = gy(.2 + rnd() * .7); blob(x, ix, iy, 40 + rnd() * 30, 12 + rnd() * 6, '#cfe6f0', rnd, 1.8); wline(x, [[ix - 18, iy - 3], [ix + 4, iy - 5]], rnd, 2, 'rgba(255,255,255,.9)'); }
+      for (let k = 0; k < 7; k++) blob(x, rnd() * BW, gy(.1 + rnd() * .85), 30 + rnd() * 26, 12 + rnd() * 8, '#fbfdff', rnd, 1.6);
+      const ix = BW * .78, iy = GT + 26; x.beginPath(); x.arc(ix, iy, 46, Math.PI, 0); x.closePath(); x.fillStyle = '#f7fbfd'; x.fill(); wline(x, [[ix - 46, iy], [ix - 40, iy - 24], [ix - 22, iy - 41], [ix, iy - 46], [ix + 22, iy - 41], [ix + 40, iy - 24], [ix + 46, iy], [ix - 46, iy]], rnd, 2.2);
+      for (const r of [16, 30]) wline(x, [[ix - Math.sqrt(46 * 46 - r * r), iy - r], [ix + Math.sqrt(46 * 46 - r * r), iy - r]], rnd, 1.2, 'rgba(120,150,170,.6)');
+      x.beginPath(); x.arc(ix + 18, iy, 14, Math.PI, 0); x.fillStyle = '#8aa6b8'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke();
+      for (let k = 0; k < 40; k++) blob(x, rnd() * BW, gy(.03 + rnd() * .95), 1.8, 1.8, 'rgba(160,190,210,.5)', rnd, 0, 6);
+      for (let k = 0; k < 5; k++) blob(x, rnd() * BW, gy(.15 + rnd() * .8), 10 + rnd() * 6, 7, pick(['#c9c3b8', '#b9b2a6']), rnd, 1.6);
+    },
+    taiga() {
+      const pine = (tx, ty, s) => { wrect(x, tx - 5 * s, ty - 16 * s, 10 * s, 18 * s, '#8a6a4f', rnd); for (let k = 0; k < 3; k++) { const w = (44 - k * 10) * s, top = ty - (40 + k * 26) * s - 30 * s, base = ty - (14 + k * 26) * s; x.beginPath(); x.moveTo(tx - w, base); x.lineTo(tx, top); x.lineTo(tx + w, base); x.closePath(); x.fillStyle = ['#4f8463', '#5b9470', '#68a37c'][k]; x.fill(); wline(x, [[tx - w, base], [tx, top], [tx + w, base], [tx - w, base]], rnd, 2); x.beginPath(); x.moveTo(tx - w * .35, top + (base - top) * .35); x.lineTo(tx, top); x.lineTo(tx + w * .35, top + (base - top) * .35); x.quadraticCurveTo(tx, top + (base - top) * .5, tx - w * .35, top + (base - top) * .35); x.fillStyle = '#fbfdff'; x.fill(); } };
+      for (let k = 0; k < 6; k++) pine(60 + (BW - 120) * (k + .2 + rnd() * .6) / 6, GT + 14, .8 + rnd() * .35);
+      for (let k = 0; k < 6; k++) blob(x, rnd() * BW, gy(.12 + rnd() * .82), 26 + rnd() * 20, 9 + rnd() * 5, '#f4f9fb', rnd, 1.4);
+      for (let k = 0; k < 3; k++) pine(BW * (.2 + k * .3 + rnd() * .1), gy(.55 + rnd() * .3), .55);
+      for (let k = 0; k < 16; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9), '#4f8463');
+    },
     pond() {
       const pcx = BW * .5, pcy = gy(.52), prx = BW * .32, pry = GH * .27;
       blob(x, pcx, pcy, prx + 10, pry + 8, '#d9eccf', rnd, 0); const tq = [[-30, gy(.52)], [pcx - prx + 20, pcy]]; trib(x, tq, 30, 1, 0); trib(x, tq, 30, 0, 1); blob(x, pcx, pcy, prx, pry, '#9fd3e0', rnd, 2.5, 24); trib(x, [[pcx - prx - 14, pcy], [pcx - prx + 18, pcy]], 30, 0, 1); // 河口：蓋掉池塘外框，讓支流直接流進來
@@ -162,11 +186,11 @@ export function renameBiome(i, after) {
 }
 export function mount(view) {
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
-  const ICONS = ['house', 'flower', 'tree', 'river', 'lotus', 'cactus'], NB = BIOMES.length;
+  const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
   const chips = BIOMES.map((b, i) => h('button', { class: 'chip ico', title: b.name, onclick: () => flyTo(i * BW + BW / 2 - W / 2) }, art.el(ICONS[i], 24)));
   const here = h('button', { class: 'here', title: '幫這區改名', onclick: () => renameBiome(Math.min(NB - 1, Math.floor((cam + W / 2) / BW)), () => { bgs = []; }) });
   const stars = h('span', { class: 'stars' });
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'row' }, ...chips, here), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'row' }, h('div', { class: 'chips' }, ...chips), here), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });
   wrap.append(cv, top, resting); view.append(wrap);
   const x = cv.getContext('2d');
@@ -180,6 +204,7 @@ export function mount(view) {
     cam = Math.max(0, Math.min(cam, BW * NB - W));
   }
   resize();
+  if (lastCam == null) cam = BIOMES.findIndex(b => b.id === 'house') * BW + BW / 2 - W / 2;
   const ro = new ResizeObserver(() => { const ow = W, oh = H; resize(); if (ow !== W || oh !== H) placeAll(); }); ro.observe(wrap);
 
   const now0 = Date.now();
@@ -299,7 +324,7 @@ export function mount(view) {
     if (r.noteT > 0) { r.noteT -= dtNow; x.globalAlpha = Math.min(1, r.noteT * 2); bubble(sx, topY - 44 - (3.2 - r.noteT) * 6, r.note); x.globalAlpha = 1; }
     if (daily(r.c).gift && r.state !== 'sleep') { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
   }
-  const BUSH_X = [.22, .52, .8], bushPos = j => [2 * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
+  const BUSH_X = [.22, .52, .8], bushPos = j => [FI * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
   let bushHit = [];
   function drawBushes(T) {
     bushHit = [];
@@ -356,6 +381,7 @@ export function mount(view) {
   function burst(r, e, n = 4) { for (let i = 0; i < n; i++) parts.push({ x: r.x + (Math.random() - .5) * 40, y: (r.box?.[1] ?? r.y - 60) + 10, vy: -30 - Math.random() * 30, vx: (Math.random() - .5) * 30, life: 1.4, e }); }
 
   let last = performance.now(), dtNow = 0;
+  let lastCi = -1;
   function frame(t) {
     if (!alive) return;
     const dt = dtNow = Math.min(.05, (t - last) / 1000); last = t;
@@ -376,7 +402,7 @@ export function mount(view) {
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
-    const ci = Math.min(NB - 1, Math.floor((cam + W / 2) / BW)); chips.forEach((c, i) => c.classList.toggle('on', i === ci)); here.textContent = BIOMES[ci].name; chips[2].classList.toggle('alert', readyCount() > 0);
+    const ci = Math.min(NB - 1, Math.floor((cam + W / 2) / BW)); chips.forEach((c, i) => c.classList.toggle('on', i === ci)); if (ci !== lastCi) { lastCi = ci; chips[ci].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } here.textContent = BIOMES[ci].name; chips[FI].classList.toggle('alert', readyCount() > 0);
     stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }

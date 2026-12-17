@@ -1,5 +1,5 @@
 import { S, saveMeta } from './store.js';
-import { pick } from './bases.js';
+import { pick, BIOMES } from './bases.js';
 import { ACC } from './acc.js';
 import * as art from './art.js';
 import { rollTable } from './loot.js';
@@ -22,6 +22,10 @@ export const FOODS = {
   lotusroot: { n: '蓮藕', i: 'lotusroot', aff: 1, full: 25, fx: 'pond', aqua: 1, plant: 1, d: '池塘的朋友特別愛吃。' },
   waterlettuce: { n: '水芙蓉', i: 'waterlettuce', aff: 1, full: 15, fx: 'pond', aqua: 1, plant: 1, d: '浮在水面的小植物，池塘的朋友很喜歡。' },
   lotus: { n: '蓮花', i: 'lotus', aff: 2, full: 5, fx: 'pond', aqua: 1, plant: 1, d: '池塘裡剛開的蓮花，香香的。' },
+  pinecone: { n: '松果', i: 'pinecone', aff: 1, full: 15, fx: 'yum', plant: 1, d: '針葉林撿到的松果，可以啃好久。' },
+  frostberry: { n: '凍莓', i: 'frostberry', aff: 2, full: 15, fx: 'cold', plant: 1, d: '結了一層霜的小莓果，冰冰涼涼。' },
+  snowcone: { n: '雪花冰', i: 'snowcone', aff: 2, full: 10, fx: 'cold', d: '冰原上現挖的雪淋上果醬。' },
+  icefish: { n: '冰魚', i: 'icefish', aff: 2, full: 30, fx: 'yum', aqua: 1, d: '從冰洞釣上來的小魚，水生的朋友最愛。' },
   mushroom: { n: '蘑菇', i: 'mushroom', aff: 2, full: 15, fx: 'yum', d: '森林裡撿的普通蘑菇。' },
   magicmush: { n: '迷幻蘑菇', i: 'magicmush', aff: 1, full: 10, fx: 'psy', d: '顏色怪怪的…吃了會看到彩虹一下下。' },
   cactusflower: { n: '仙人掌花', i: 'cactusflower', aff: 2, full: 10, fx: 'sparkle', d: '沙漠裡難得的粉紅小花。' },
@@ -69,7 +73,7 @@ export const RECIPES = [
   { out: 'gradcap', bp: 1, late: 1, need: { petal: 1, cloth: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
-export const MAT_SRC = { twig: '林間小徑、花草原、沙石園的採集點', pebble: '河川、沙石園的採集點', clay: '河川、池塘、沙石園的採集點', leaf: '林間小徑、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定' };
+export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定' };
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
@@ -116,11 +120,15 @@ export function drawIcon(x, ic, cx, cy, s) {
 
 // 場景裡可以撿東西的地方（每 10 分鐘可以撿一次）
 export const SPOTS = [
-  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', area: [.5, .9, .15, .5] },
-  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', area: [.1, .9, .2, .9] },
-  { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', area: [.1, .9, .3, .9] },
-  { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', area: 'bank' },
-  { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', area: [.36, .64, .44, .62] },
-  { id: 'cactus', biome: 5, fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', area: [.1, .9, .25, .9] },
+  { id: 'snowdrift', b: 'snow', fx: .6, fy: .5, art: 'snowcone', name: '雪堆', area: [.15, .85, .25, .9] },
+  { id: 'pine', b: 'taiga', fx: .5, fy: .6, art: 'pinecone', name: '松樹下', area: [.1, .9, .3, .9] },
+  { id: 'jar', b: 'house', fx: .78, fy: .22, art: 'jar', name: '點心罐', area: [.5, .9, .15, .5] },
+  { id: 'clover', b: 'meadow', fx: .4, fy: .75, art: 'snail', name: '草地', area: [.1, .9, .2, .9] },
+  { id: 'shroom', b: 'forest', fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', area: [.1, .9, .3, .9] },
+  { id: 'reed', b: 'swamp', fx: .5, fy: .6, art: 'bug', name: '蘆葦叢', area: [.1, .9, .3, .9] },
+  { id: 'creek', b: 'river', fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', area: 'bank' },
+  { id: 'lotus', b: 'pond', fx: .38, fy: .5, art: 'lotus', name: '荷花', area: [.36, .64, .44, .62] },
+  { id: 'cactus', b: 'desert', fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', area: [.1, .9, .25, .9] },
 ];
+for (const sp of SPOTS) sp.biome = BIOMES.findIndex(x => x.id === sp.b);
 export const SPOT_CD = 10 * 60e3;

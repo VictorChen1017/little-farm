@@ -12,7 +12,7 @@ export function mount(view) {
     const rc = readyCount();
     const hunt = h('div', { class: 'card row hunt-card' }, el('arrow', 36),
       h('div', { class: 'grow' }, rc ? `林間小徑有 ${rc} 個草叢在沙沙作響` : '草叢都靜悄悄的', h('div', { class: 'muted small' }, `下次刷新 ${fmtLeft()}`)),
-      h('button', { class: 'btn', onclick: async () => { const f = await import('./farm.js'); f.focusBiome(2); go('farm'); } }, '去看看'));
+      h('button', { class: 'btn', onclick: async () => { const f = await import('./farm.js'); f.focusBiome('forest'); go('farm'); } }, '去看看'));
     const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['shop', '雜貨攤'], ['custom', '自創']].map(([k, n]) =>
       h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
     page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, shop, custom })[tab]());

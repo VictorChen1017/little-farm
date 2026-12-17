@@ -69,7 +69,7 @@ export const BASES = {
       ['e', 'pat', 375, 290, 7, 8], ['l', 'pat', [[396, 338], [400, 362]]]],
   },
   newt: {
-    name: '蠑螈', habitat: 'pond', move: 'swim', fav: 'shrimp', diet: 'aqua',
+    name: '蠑螈', habitat: 'swamp', move: 'crawl', fav: 'shrimp', diet: 'aqua',
     acts: [['stand', '眨眨眼'], ['wiggle', '甩尾巴'], ['shrink', '躲起來']],
     shapes: [['e', 'body', 255, 322, 100, 36], ['e', 'body', 376, 310, 48, 32],
       ['l', 'body', [[158, 312], [104, 306], [52, 286], [40, 298], [92, 330], [158, 336]]],
@@ -77,14 +77,39 @@ export const BASES = {
       ['l', 'limb', [[208, 296], [186, 262], [168, 258]]], ['l', 'limb', [[302, 294], [324, 262], [344, 258]]],
       ['e', 'pat', 392, 298, 7, 8], ['e', 'pat', 230, 322, 8, 6], ['e', 'pat', 280, 330, 7, 5]],
   },
+  frog: {
+    name: '青蛙', habitat: 'swamp', move: 'hop', fav: 'bug', diet: 'carn',
+    acts: [['jump', '呱！'], ['wiggle', '鼓鼓'], ['stand', '盯蚊子']],
+    shapes: [['e', 'body', 255, 330, 125, 78], ['e', 'body', 315, 232, 30, 28], ['e', 'body', 385, 236, 30, 28],
+      ['l', 'limb', [[150, 360], [105, 330], [90, 390], [150, 405], [120, 425]]], ['l', 'limb', [[360, 395], [380, 430], [410, 432]]], ['l', 'limb', [[300, 400], [300, 432], [325, 436]]],
+      ['e', 'pat', 318, 230, 9, 10], ['e', 'pat', 388, 234, 9, 10], ['l', 'pat', [[320, 300], [350, 312], [385, 300]]]],
+  },
+  dragonfly: {
+    name: '蜻蜓', habitat: 'swamp', move: 'float', fav: 'bug', diet: 'carn',
+    acts: [['spin', '咻～'], ['wiggle', '振翅'], ['stand', '停在草上']],
+    shapes: [['e', 'body', 180, 300, 105, 11], ['e', 'body', 312, 300, 30, 22], ['e', 'body', 355, 298, 22, 22],
+      ['e', 'limb', 300, 240, 72, 17, -0.35], ['e', 'limb', 300, 360, 72, 17, 0.35], ['e', 'limb', 262, 248, 62, 14, -0.6], ['e', 'limb', 262, 352, 62, 14, 0.6],
+      ['e', 'pat', 362, 286, 8, 9], ['e', 'pat', 362, 310, 8, 9], ['l', 'pat', [[120, 296], [120, 304]]], ['l', 'pat', [[160, 295], [160, 305]]], ['l', 'pat', [[200, 295], [200, 305]]]],
+  },
+  beetle: {
+    name: '獨角仙', habitat: 'forest', move: 'crawl', fav: 'berry', diet: 'herb',
+    acts: [['stand', '舉起角'], ['wiggle', '吸樹液'], ['shrink', '縮起來']],
+    shapes: [['e', 'body', 245, 330, 118, 78], ['e', 'body', 372, 318, 42, 50], ['l', 'pat', [[250, 255], [250, 405]]],
+      ['l', 'body', [[405, 330], [450, 290], [470, 240], [462, 210], [450, 218], [440, 262], [410, 300]]], ['l', 'body', [[385, 278], [418, 252], [426, 262]]],
+      ['l', 'limb', [[200, 395], [180, 430], [160, 438]]], ['l', 'limb', [[260, 402], [262, 438], [245, 448]]], ['l', 'limb', [[340, 360], [360, 400], [380, 410]]],
+      ['e', 'pat', 395, 312, 6, 7]],
+  },
   blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', diet: 'omni', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
 };
-export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt'];
+export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle'];
 
 export const BIOMES = [
+  { id: 'snow', name: '雪白冰原', ground: '#eef3f6', hill: '#dce7ee' },
+  { id: 'taiga', name: '寒帶針葉林', ground: '#d6e6da', hill: '#a9c7b4' },
   { id: 'house', name: '溫暖小屋', ground: '#ead2b0', hill: '#e3c9a5' },
   { id: 'meadow', name: '花草原', ground: '#bfe0a2', hill: '#a9d58c' },
   { id: 'forest', name: '林間小徑', ground: '#9fc98f', hill: '#7fb27a' },
+  { id: 'swamp', name: '霧霧沼澤', ground: '#aac79e', hill: '#8fb59a' },
   { id: 'river', name: '清清河川', ground: '#b5dcc0', hill: '#94c9a8' },
   { id: 'pond', name: '荷花池塘', ground: '#b9dfb8', hill: '#9ccfa6' },
   { id: 'desert', name: '暖沙石園', ground: '#f0dca8', hill: '#e8c98c' },

@@ -19,6 +19,15 @@ export const LOOT = {
       { id: 'profrec', w: 2 }, { id: 'ticket', w: 2 }, { id: 'flyer', w: 2 }, { id: 'chip', w: 2 }, { id: 'island', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 },
     ] }],
   },
+  'spot:snowdrift': { name: '冰原．雪堆', pools: [
+    { rolls: 1, entries: [{ id: 'icefish', w: 2 }, { id: 'snowcone', w: 2 }, { id: 'frostberry', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'pebble', w: 1, n: [2, 2] }, { id: 'clay', w: 1, n: [2, 2] }] }] },
+  'spot:pine': { name: '針葉林．松樹下', pools: [
+    { rolls: 1, entries: [{ id: 'pinecone', w: 3 }, { id: 'frostberry', w: 1 }, { id: 'mushroom', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'twig', w: 2, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }] }] },
+  'spot:reed': { name: '沼澤．蘆葦叢', pools: [
+    { rolls: 1, entries: [{ id: 'bug', w: 3 }, { id: 'snail', w: 1 }, { id: 'waterlettuce', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'clay', w: 2, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }, { id: 'twig', w: 1, n: [2, 2] }] }] },
   'spot:jar': { name: '小屋．點心罐', pools: [
     { rolls: 1, entries: [{ id: 'eggcake', w: 2 }, { id: 'redturtle', w: 2 }, { id: 'starcandy', w: 3 }, { id: 'fish', w: 2 }, { id: 'bone', w: 2 }] },
     { rolls: 1, entries: [{ id: 'rice', w: 2, n: [2, 2] }, { id: 'petal', w: 1, n: [2, 2] }] }] },
