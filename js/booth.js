@@ -16,6 +16,7 @@ const STAMPS = ['heartRed', 'star', 'sparkle', 'note'];
 const PHRASES = ['當心教授', '當心咪挺', '陪我寫論文', '研究生禮貌運動', '畢業了沒', '岩壁戰士', '死線戰士', '風好大我好害怕', '開心', '緊張刺激'];
 
 export function openBooth() {
+  const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
   const all = visible(); if (!all.length) return toast('農場還沒有動物可以一起拍喔');
   let pick = all.slice(0, Math.min(2, all.length)).map(c => c.id), fr = FILMS.find(f => count(f)) || FILMS[0];
   const grid = h('div', { class: 'tray' }), frames = h('div', { class: 'row wrap' }), body = h('div', {});
@@ -23,16 +24,16 @@ export function openBooth() {
     grid.replaceChildren(...all.map(c => h('button', { class: 'acc' + (pick.includes(c.id) ? ' fav' : ''), onclick: () => {
       if (pick.includes(c.id)) pick = pick.filter(x => x !== c.id); else if (pick.length < 4) pick.push(c.id); else return toast('一次最多 4 隻擠進去');
       renderPick(); } }, thumb(c, 48), h('span', {}, c.name))));
-    frames.replaceChildren(...FILMS.map(f => h('button', { class: 'chip' + (f === fr ? ' on' : ''), onclick: () => { fr = f; renderPick(); } }, iconEl(f, 22), ` ${nameOf(f).replace('相紙', '')} ×${count(f)}`)));
+    frames.replaceChildren(...FILMS.map(f => h('button', { class: 'chip' + (f === fr ? ' on' : ''), onclick: () => { fr = f; renderPick(); } }, iconEl(f, 22), trial ? ` ${nameOf(f).replace('相紙', '')}` : ` ${nameOf(f).replace('相紙', '')} ×${count(f)}`)));
   }
   renderPick();
   const s = sheet(body);
-  body.append(h('h3', {}, '拍貼機'), h('p', { class: 'muted small' }, '選 1 到 4 隻動物，再挑一種相紙。拍一次用掉一張相紙，相紙在雜貨攤買。'), grid, frames,
+  body.append(h('h3', {}, '拍貼機'), h('p', { class: 'muted small' }, trial ? `免費試用（還剩 ${2 - (S.meta.boothTrial || 0)} 次），不用相紙，三種款式都可以試試看。` : '選 1 到 4 隻動物，再挑一種相紙。拍一次用掉一張相紙，相紙在雜貨攤買。'), grid, frames,
     h('button', { class: 'btn primary wide', onclick: shoot }, ...[el('camera', 22), ' 喀嚓！']));
   function shoot() {
     const cs = all.filter(c => pick.includes(c.id)); if (!cs.length) return toast('先選至少一隻動物');
-    if (!count(fr)) return toast(`${nameOf(fr)}用完了，去雜貨攤買幾張吧`);
-    take(fr, 1);
+    if (trial) { S.meta.boothTrial = (S.meta.boothTrial || 0) + 1; saveMeta(); }
+    else { if (!count(fr)) return toast(`${nameOf(fr)}用完了，去雜貨攤買幾張吧`); take(fr, 1); }
     const f = FRAMES[fr], W = 600, H = 760, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     x.fillStyle = f.paper; x.fillRect(0, 0, W, H);
     x.fillStyle = f.bg; x.beginPath(); x.roundRect(30, 30, W - 60, H - 170, 24); x.fill();
@@ -90,9 +91,9 @@ export function openBooth() {
   }
   function finish(cv) {
     const url = cv.toDataURL('image/jpeg', .88), id = uid();
-    db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); award('photo'); });
+    db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); award('photo'); if (trial && S.meta.boothTrial >= 2) award('booth'); });
     body.replaceChildren(h('h3', {}, '拍好了！'), h('img', { src: url, class: 'full', style: 'border-radius:12px' }),
-      h('p', { class: 'muted small' }, `已經收進相簿。${nameOf(fr)}還剩 ${count(fr)} 張。`),
+      h('p', { class: 'muted small' }, trial ? (S.meta.boothTrial >= 2 ? '已經收進相簿。免費試用結束了，到雜貨攤用 30★ 買一台拍貼機，再買相紙就能繼續拍。' : '已經收進相簿。還可以免費試用 1 次。') : `已經收進相簿。${nameOf(fr)}還剩 ${count(fr)} 張。`),
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => saveImage(url, dlName(`${S.meta.owner || ''}的小屋-拍貼`)) }, '下載'),
         h('button', { class: 'btn primary grow', onclick: () => s.close() }, '好')));
   }

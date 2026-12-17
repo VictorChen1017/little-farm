@@ -74,7 +74,7 @@ export function addAff(c, n) {
 export const BADGES = {
   first: '畫出第一位朋友', five: '每個生態區都有住民', ten: '農場有 10 位朋友', dress: '第一次換裝',
   lv5: '和一位朋友親密度滿格', photo: '拍下第一張照片', acc: '畫了自己的飾品', fix: '修改過一次畫像',
-  hunt: '第一次射中草叢', fish: '第一次釣到魚', craft: '第一次合成', letter: '寫了第一張卡片', salmon: '解鎖鮭魚', gold: '第一次淘到金',
+  hunt: '第一次射中草叢', fish: '第一次釣到魚', craft: '第一次合成', letter: '寫了第一張卡片', salmon: '解鎖鮭魚', gold: '第一次淘到金', booth: '拍貼機',
 };
 export function award(id) {
   if (S.meta.badges.includes(id)) return;

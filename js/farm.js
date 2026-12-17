@@ -634,10 +634,11 @@ export function mount(view) {
   }
 
   function camMenu() {
-    if (!S.meta.booth) return photo();
+    const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
+    if (!S.meta.booth && !trial) return photo();
     const s = sheet(h('div', {}, h('h3', {}, '要拍什麼呢？'), h('div', { class: 'row' },
       h('button', { class: 'btn grow', onclick: () => { s.close(); setTimeout(photo, 350); } }, ...ib('camera', '拍下這一區')),
-      h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(); } }, ...ib('heartRed', '拍貼機')))));
+      h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(); } }, ...ib('heartRed', trial ? `拍貼機（免費試用 ${2 - (S.meta.boothTrial || 0)} 次）` : '拍貼機')))));
   }
   async function photo() {
     const k = Math.min(1, 720 / cv.width), t = document.createElement('canvas');
