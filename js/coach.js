@@ -70,7 +70,8 @@ function start(...args) {
   const done = typeof args.at(-1) === 'function' ? args.pop() : null, first = typeof args.at(-1) === 'object' ? args.pop() : null;
   const steps = args.flatMap(k => TOURS[k].map(s => ({ ...s, k })));
   for (const k of args) (S.meta.coach ||= {})[k] = 1;
-  const prize = first ? Object.entries(REWARD[args[0]] || {}) : [];
+  const paid = S.meta.coachPaid ||= {}, prize = first && !paid[args[0]] ? Object.entries(REWARD[args[0]] || {}) : [];
+  if (first) paid[args[0]] = 1; // 獎勵另外記，重看時清掉 seen 也不會再送
   for (const [id, n] of prize) if (id === '★') S.meta.stars += n; else give(id, n);
   saveMeta();
   let i = 0, raf = 0, alive = true, rect = null;
@@ -148,6 +149,6 @@ export async function replay(gi) {
   if (keys[0] === 'pet') { go('farm'); await wait(300); farmAPI.openPet?.(); await wait(300); return coach('pet'); }
   if (keys[0] === 'booth') { go('farm'); await wait(300); delete S.meta.coach?.booth2; farmAPI.booth?.(); await wait(350);
     if (document.querySelector('[data-coach="b-pick"]')) return coach('booth');
-    delete S.meta.coach.booth; return; } // 還沒解鎖時先出現試用說明，等真的打開拍貼機再帶
+    delete S.meta.coach.booth; return toast('打開拍貼機以後，會自動帶你看一次'); } // 還沒解鎖時先出現試用說明，等真的打開拍貼機再帶
   if (keys[0] === 'dress') { go('wardrobe', live[0].id); await wait(250); return coach('dress'); }
 }
