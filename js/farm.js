@@ -4,6 +4,7 @@ import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js'
 import { fishReady, openFish } from './fish.js';
 import { goldReady, openGold } from './gold.js';
 import { rockReady, openRock } from './rock.js';
+import { fireflyOn, openFirefly } from './firefly.js';
 import { biomeReady } from './games.js';
 import { bRange, bOpenIdx, bHint, bNeed } from './unlock.js';
 import { spriteOf } from './render.js';
@@ -453,6 +454,16 @@ export function mount(view) {
       rockHits.push([b, sx - 30, wy - 44, sx + 30, wy + 12]);
     }
   }
+  // 抓螢火蟲：霧霧沼澤，晚上才有螢光和驚嘆號
+  const SW_ = BIOMES.findIndex(b => b.id === 'swamp'); let flyHit = null;
+  const flyPos = () => [SW_ * BW + BW * .28, GT + (H - GT) * .7];
+  function drawFlyNet(T) {
+    const [wx, wy] = flyPos(), sx = wx - cam; flyHit = null; if (sx < -60 || sx > W + 60) return;
+    const on = fireflyOn(); x.globalAlpha = on ? 1 : .6; art.draw(x, 'net', sx, wy - 10, 40); x.globalAlpha = 1;
+    if (on) { for (let k = 0; k < 4; k++) { const a = T * .8 + k * 1.7, gx = sx + Math.cos(a) * 26, gy = wy - 34 + Math.sin(a * 1.3) * 12; if (Math.sin(T * 2.4 + k * 2) > -.1) { x.fillStyle = 'rgba(220,255,140,.9)'; x.beginPath(); x.arc(gx, gy, 2.5, 0, 7); x.fill(); x.fillStyle = 'rgba(220,255,140,.25)'; x.beginPath(); x.arc(gx, gy, 8, 0, 7); x.fill(); } }
+      art.draw(x, 'alert', sx + 16, wy - 50 + Math.sin(T * 4) * 3, 20); }
+    flyHit = [sx - 28, wy - 40, sx + 28, wy + 10];
+  }
   let bushHit = [];
   function drawBushes(T) {
     bushHit = [];
@@ -547,7 +558,7 @@ export function mount(view) {
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
-    drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawRocks(t / 1000); drawSpots(t / 1000);
+    drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawRocks(t / 1000); drawFlyNet(t / 1000); drawSpots(t / 1000);
     autoCoach();
     if (!coachBusy()) for (const r of runtime) update(r, dt); // 引導進行中動物先停下來，聚光框才不會追著跑、抖動
     for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
@@ -597,6 +608,7 @@ export function mount(view) {
     if (bh && !hitR(px, py)) { openHunt(bh[0]); return; }
     const rkH = !hitR(px, py) && rockHits.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (rkH) { openRock(rkH[0]); return; }
+    if (flyHit && px >= flyHit[0] && px <= flyHit[2] && py >= flyHit[1] && py <= flyHit[3] && !hitR(px, py)) { openFirefly(); return; }
     if (goldHit && px >= goldHit[0] && px <= goldHit[2] && py >= goldHit[1] && py <= goldHit[3] && !hitR(px, py)) { openGold(); return; }
     if (fishHit && px >= fishHit[0] && px <= fishHit[2] && py >= fishHit[1] && py <= fishHit[3] && !hitR(px, py)) { openFish(); return; }
     const r = hitR(px, py);
@@ -780,16 +792,17 @@ export function mount(view) {
   }
   // 重點引導：農場畫在 canvas 上，所以把採集點／草叢／碼頭／淘金盤的位置換算成螢幕座標給 coach.js
   const RI2 = BIOMES.findIndex(b => b.id === 'river'), PI2 = BIOMES.findIndex(b => b.id === 'pond');
-  const HIT = { spot: () => spotHit[0]?.slice(1), bush: () => (bushHit.find(b => ready(b[0])) || bushHit[0])?.slice(1), fish: () => fishHit, gold: () => goldHit, rock: () => rockHits.find(b => b[0] === 'river')?.slice(1) };
+  const HIT = { spot: () => spotHit[0]?.slice(1), bush: () => (bushHit.find(b => ready(b[0])) || bushHit[0])?.slice(1), fish: () => fishHit, gold: () => goldHit, rock: () => rockHits.find(b => b[0] === 'river')?.slice(1), firefly: () => flyHit };
   const onScreen = b => b && b[0] + b[2] > 40 && b[0] + b[2] < W * 2 - 40 && bOpenIdx(Math.floor(((b[0] + b[2]) / 2 + cam) / BW));
   function autoCoach() {
-    const m = S.meta.coach || {}; if (m.spot && m.hunt && m.fish && m.gold && m.rock) return;
+    const m = S.meta.coach || {}; if (m.spot && m.hunt && m.fish && m.gold && m.rock && m.firefly) return;
     const gi = S.meta.guide, guiding = gi != null && gi !== 'done'; // 新手主線進行中：採集由主線自己帶，打獵只在射箭那一步出現
     if (!S.meta.tut || coachBusy() || drag || flyT !== null || document.querySelector('.sheet-back')) return;
     if (!m.spot && !guiding && onScreen(HIT.spot())) return coachOnce('spot');
     if (!m.hunt && (!guiding || gi === 6) && bushHit.some(b => ready(b[0])) && onScreen(HIT.bush())) return coachOnce('hunt');
     if (!m.fish && fishReady() && onScreen(fishHit)) return hintOnce('fish', '欸，注意閃亮的東西！');
     if (!m.gold && goldReady() && onScreen(goldHit)) return hintOnce('gold', '欸，注意閃亮的東西！');
+    if (!m.firefly && fireflyOn() && onScreen(flyHit)) return hintOnce('firefly', '欸，沼澤那邊有東西在發光！');
     if (!m.rock && rockReady('river') && onScreen(HIT.rock())) return hintOnce('rock', '欸，河邊好像有奇怪的石頭！');
   }
   const WX = {
@@ -797,11 +810,12 @@ export function mount(view) {
     bush: () => bushPos(0)[0], fish: () => PI2 * BW + BW * .5 + BW * .032 + 62,
     gold: () => { const [cx, hw] = riverBand(BW, .78); return RI2 * BW + cx - hw - 26; },
     rock: () => rockPos('river')[0],
+    firefly: () => flyPos()[0],
   };
   Object.assign(farmAPI, {
     rect: k => { const b = HIT[k]?.(); if (!b) return null; const rc = cv.getBoundingClientRect(); return { left: rc.left + b[0], top: rc.top + b[1], right: rc.left + b[2], bottom: rc.top + b[3], width: b[2] - b[0], height: b[3] - b[1], getBoundingClientRect: null }; },
     reveal: k => { const wx = WX[k]?.(); if (wx != null) flyTo(wx - W / 2); return new Promise(r => setTimeout(r, 650)); },
-    can: k => k === 'spot' || bOpenIdx(k === 'hunt' ? FI : k === 'fish' ? PI2 : RI2),
+    can: k => k === 'spot' || bOpenIdx(k === 'hunt' ? FI : k === 'fish' ? PI2 : k === 'firefly' ? SW_ : RI2),
     openPet: () => { const r = runtime.find(q => { const sx = q.x - cam; return sx > 0 && sx < W; }) || runtime[0]; if (r) { flyTo(r.x - W / 2); openCard(r); } },
     booth: () => enterBooth({ cur: curB(), biomeImg: biomeImage }),
     cur: () => curB(), bi: id => BIOMES.findIndex(b => b.id === id),
