@@ -68,6 +68,8 @@ export const GUIDE = [
   } },
 ];
 
+// 這些步驟要在農場做：玩家跑去背包、圖鑑等其他頁時，先提示怎麼回農場
+const OFF_FARM = ['畫第一位朋友', '到背包把糯米合成麻糬', '再畫第二位朋友，打開霧霧沼澤', '到成就章領取第一階段獎勵'];
 let bar = null, shown = new Set(), busy = false;
 function finish() {
   S.meta.guide = 'done'; saveMeta(); bar?.remove(); bar = null; document.body.classList.remove('guiding');
@@ -99,7 +101,8 @@ function tick() {
   if (g.done()) return advance();
   renderBar();
   if (busy || coachBusy()) return;
-  const c = g.coach?.();
+  let c = g.coach?.();
+  if (!c && !OFF_FARM.includes(g.task) && ui.current !== 'farm' && ui.current !== 'editor' && !sheetOpen()) c = tab('farm', '回到農場', '點下方的「農場」就能回到農場，繼續新手任務。');
   if (!c || shown.has(c.k)) return;
   shown.add(c.k); busy = true;
   // 稍等一下再出現，避免畫面還在切換

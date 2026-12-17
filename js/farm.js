@@ -8,7 +8,7 @@ import { bRange, bOpenIdx, bHint, bNeed } from './unlock.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
-import { h, sheet, toast, blip, go, ib, fontReady } from './ui.js';
+import { h, sheet, toast, blip, go, ib, fontReady, confirmSheet } from './ui.js';
 import { applyBiomeNames } from './store.js';
 import { band, scene, stopScene } from './sound.js';
 import { editCreature } from './flows.js';
@@ -501,7 +501,7 @@ export function mount(view) {
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
     drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawSpots(t / 1000);
     autoCoach();
-    for (const r of runtime) update(r, dt);
+    if (!coachBusy()) for (const r of runtime) update(r, dt); // 引導進行中動物先停下來，聚光框才不會追著跑、抖動
     for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
     for (const r of [...runtime].sort((a, b) => a.y - b.y)) drawR(r);
     parts = parts.filter(p => (p.life -= dt) > 0);
@@ -647,7 +647,7 @@ export function mount(view) {
       const tabs = h('div', { class: 'row wrap' }, ...[['all', '全部'], ['food', '食物'], ['fun', '特殊道具'], ['custom', '自創']].map(([k, n]) =>
         h('button', { class: 'chip' + (giveTab === k ? ' on' : ''), onclick: () => { giveTab = k; giveMenu(); } }, `${n} ${k === 'all' ? all.length : all.filter(x => cat(x) === k).length}`)));
       s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`), all.length ? tabs : null,
-        ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); feed(k); } },
+        ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); FOODS[k]?.fx === 'forget' && !c.amn ? confirmSheet(`喝了遺忘汁，${c.name} 會忘記所有跟你的回憶（親密度、日記、卡片）。要繼續嗎？\n之後喝記憶藥水就能全部找回來。`, '讓牠喝', () => feed(k)) : feed(k); } },
           iconEl(k, 40), h('span', {}, food(k).n), h('span', { class: 'muted small' }, FOODS[k] && !isKeep(k) ? `×${count(k)}` : '∞'))))
           : all.length ? h('p', { class: 'muted' }, '這一類現在沒有東西。') : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
     }

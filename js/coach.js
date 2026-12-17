@@ -84,7 +84,7 @@ function start(...args) {
   if (first) paid[args[0]] = 1; // 獎勵另外記，重看時清掉 seen 也不會再送
   for (const [id, n] of prize) if (id === '★') S.meta.stars += n; else give(id, n);
   saveMeta();
-  let i = 0, raf = 0, alive = true, rect = null;
+  let i = 0, raf = 0, alive = true, rect = null, slideT = 0;
   const hole = h('div', { class: 'coach-hole' }), arrow = h('div', { class: 'coach-arrow' }),
     finger = h('div', { class: 'coach-finger' }, el('hand', 40)),
     title = h('b', {}), text = h('p', {}), cnt = h('span', { class: 'muted small' }),
@@ -136,6 +136,8 @@ function start(...args) {
     nextB.textContent = i < steps.length - 1 ? '下一步' : prize.length ? '收下小禮物' : '知道了';
     finger.className = 'coach-finger' + (s.g ? ' g-' + s.g : '');
     bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop');
+    // 換步驟時框框滑過去；之後每格直接貼著目標，不再用動畫追（避免跟角色錯位、抖動）
+    hole.classList.add('slide'); clearTimeout(slideT); slideT = setTimeout(() => hole.classList.remove('slide'), 300);
     root.classList.remove('wait');
   }
   function next() { if (root.classList.contains('wait')) return; if (++i < steps.length) show(); else end(); }
