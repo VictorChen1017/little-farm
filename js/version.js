@@ -5,7 +5,7 @@ export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.
 // 格式：'2.0': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
   '4.3': { title: '4.3 版更新了！', items: [
-    { art: 'dc_swing', text: '農場可以布置了！按右上角的「布置」，把鞦韆、路燈、聖誕樹擺到喜歡的地方。' },
+    { art: 'dc_swing', text: '農場可以布置了！按右下角的「布置」，把鞦韆、路燈、聖誕樹擺到喜歡的地方。' },
     { art: 'dc_fence', text: '雜貨攤多了一排布置小物，柵欄、花圃這些也能用材料自己做。' },
     { art: 'hand', text: '新手提示框裡點一下就會動，剛開始玩的前 30 分鐘都是好天氣。' },
   ] },

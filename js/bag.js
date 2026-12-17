@@ -60,7 +60,7 @@ export function mount(view) {
         h('button', { class: 'btn small primary', disabled: !canCraft(r) || own, onclick: () => {
           for (const [k, v] of Object.entries(r.need)) take(k, v);
           give(r.out, r.n || 1); award('craft'); if ((S.meta.crafts = (S.meta.crafts || 0) + 1) >= 5) award('craft5'); blip(990, .15, 'triangle');
-          toast(WEARS.includes(r.out) ? `做好了${nameOf(r.out)}！到衣櫃幫動物戴上吧` : r.decor ? `做好了${nameOf(r.out)}！按農場右上角的「布置」擺出來` : `做好了${nameOf(r.out)}！`); render();
+          toast(WEARS.includes(r.out) ? `做好了${nameOf(r.out)}！到衣櫃幫動物戴上吧` : r.decor ? `做好了${nameOf(r.out)}！按農場右下角的「布置」擺出來` : `做好了${nameOf(r.out)}！`); render();
         } }, own ? '已擁有' : '合成'));
     }));
   }
@@ -102,7 +102,7 @@ export function mount(view) {
   // 布置小物：用小星星買（不算每日進貨次數），買了到農場按「布置」擺出來
   function decor() {
     const placed = id => (S.meta.decor || []).filter(d => d.id === id).length;
-    return [h('h3', {}, '布置小物'), h('p', { class: 'muted small' }, '買了以後按農場右上角的「布置」就能擺出來。柵欄、石板路、花圃、盆栽也能在「合成」用材料做。'),
+    return [h('h3', {}, '布置小物'), h('p', { class: 'muted small' }, '買了以後按農場右下角的「布置」就能擺出來。柵欄、石板路、花圃、盆栽也能在「合成」用材料做。'),
       h('div', { class: 'list' }, ...DECOR_IDS.map(id => { const p = DECOR[id].p, n = count(id), m = placed(id);
         return row(id, `背包裡有 ${n} 個${m ? `，農場上擺了 ${m} 個` : ''}`,
           h('button', { class: 'btn small primary', disabled: S.meta.stars < p, onclick: () => { S.meta.stars -= p; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！到農場按「布置」擺出來`); render(); } }, `${p}★ 買`)); }))];

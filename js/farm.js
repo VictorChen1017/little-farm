@@ -245,9 +245,9 @@ export function mount(view) {
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
   }
   const decoBtn = h('button', { class: 'btn deco-btn', onclick: () => decoStart(), title: '布置農場' }, art.el('dc_pot', 24), h('span', {}, '布置'));
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, decoBtn, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' }), dtray = h('div', { class: 'decor-tray hidden' });
-  wrap.append(cv, top, resting, dtray); view.append(wrap);
+  wrap.append(cv, top, resting, decoBtn, dtray); view.append(wrap);
   const x = cv.getContext('2d');
   let W, H, GT, GB, BW, dpr, bgs = [], cam = lastCam, alive = true, runtime = [], parts = [], toys = [], flyT = null, vel = 0;
 
@@ -598,7 +598,7 @@ export function mount(view) {
   const bNeedI = i => bNeed(BIOMES[i].id);
   const flyTo = v => { flyT = clampCam(v); vel = 0; };
 
-  // ---- 布置模式（4.3）：右上角「布置」進入，下方收納盤；擺出去的小物存在 S.meta.decor
+  // ---- 布置模式（4.3）：右下角「布置」進入，下方收納盤；擺出去的小物存在 S.meta.decor
   S.meta.decor ??= [];
   let deco = false, dsel = null, lamps = [];
   const U = () => Math.min(H * .3, W * .42) / 140;
