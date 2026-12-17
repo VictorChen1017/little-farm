@@ -45,7 +45,7 @@ const SAMPLE = { title: '示範：這次更新了什麼', items: [{ art: 'sprout
 export function whatsNew(preview) {
   const major = parseInt(VERSION), note = preview ? SAMPLE : WHATS_NEW[`${major}.0`];
   if (!preview) {
-    if (S.meta.seenMajor == null) { S.meta.seenMajor = major; saveMeta(); return; } // 新玩家不用看
+    // 新玩家在新手教學結束時就會記下 seenMajor；這裡是 null 代表 1.0 時代的舊存檔，要看更新說明
     if (S.meta.seenMajor >= major) return;
     S.meta.seenMajor = major; saveMeta();
     if (!note) return;
