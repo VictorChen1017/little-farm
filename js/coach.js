@@ -5,6 +5,7 @@ import { S, saveMeta } from './store.js';
 import * as ui from './ui.js';
 const { h, go, toast } = ui;
 import { el } from './art.js';
+import { give, nameOf } from './items.js';
 
 export const farmAPI = {}; // farm.js 掛上：rect(kind)、reveal(kind)、openPet()、booth()
 const Q = s => () => document.querySelector(s);
@@ -48,6 +49,11 @@ export const TOURS = {
 export const GROUPS = [['採集與小遊戲', ['spot', 'hunt', 'fish', 'gold']], ['雜貨攤', ['shop']], ['摸摸與照顧', ['pet']], ['拍貼機', ['booth']], ['衣櫃換裝', ['dress']]];
 export const BADGE_TOUR = { spot: 0, hunt: 0, fish: 0, gold: 0, night: 0, shop: 1, barter: 1, sell: 1, feed: 2, gift: 2, play: 2, lv3: 2, photo: 3, booth: 3, dress: 4, acc: 4 };
 
+// 第一次看完（或跳過）某段教學的小獎勵：基礎物資，讓前期材料寬裕一點；重看不會再給
+export const REWARD = {
+  spot: { twig: 3, pebble: 3, leaf: 2 }, hunt: { carrot: 2, berry: 2, '★': 3 }, fish: { shrimp: 2, clay: 2 }, gold: { pebble: 2, '★': 3 },
+  shop: { rice: 2, '★': 5 }, pet: { starcandy: 2, eggcake: 1 }, booth: { film_dot: 1 }, booth2: { petal: 3 }, dress: { cloth: 1, '★': 3 },
+};
 let run = null;
 export const coachBusy = () => !!run;
 const seen = k => (S.meta.coach ||= {})[k];
@@ -55,15 +61,17 @@ const seen = k => (S.meta.coach ||= {})[k];
 export function coachOnce(k, delay = 400) {
   if (!S.meta?.tut || seen(k) || run) return;
   run = { pending: k }; const pg = ui.current;
-  setTimeout(() => { if (run?.pending !== k) return; run = null; if (ui.current !== pg) return; if (!seen(k)) start(k); }, delay);
+  setTimeout(() => { if (run?.pending !== k) return; run = null; if (ui.current !== pg) return; if (!seen(k)) start(k, { first: 1 }); }, delay);
 }
 export function coach(keys, done) { const ks = [].concat(keys).filter(k => TOURS[k]); if (ks.length) start(...ks, ...(done ? [done] : [])); }
 
 function start(...args) {
   run?.end?.();
-  const done = typeof args.at(-1) === 'function' ? args.pop() : null;
+  const done = typeof args.at(-1) === 'function' ? args.pop() : null, first = typeof args.at(-1) === 'object' ? args.pop() : null;
   const steps = args.flatMap(k => TOURS[k].map(s => ({ ...s, k })));
   for (const k of args) (S.meta.coach ||= {})[k] = 1;
+  const prize = first ? Object.entries(REWARD[args[0]] || {}) : [];
+  for (const [id, n] of prize) if (id === '★') S.meta.stars += n; else give(id, n);
   saveMeta();
   let i = 0, raf = 0, alive = true, rect = null;
   const hole = h('div', { class: 'coach-hole' }), arrow = h('div', { class: 'coach-arrow' }),
@@ -114,13 +122,13 @@ function start(...args) {
     const r = s.t?.(); if (r?.scrollIntoView) r.scrollIntoView({ block: 'center' });
     title.textContent = s.title; text.textContent = s.text;
     cnt.textContent = steps.length > 1 ? `${i + 1} / ${steps.length}` : '';
-    nextB.textContent = i < steps.length - 1 ? '下一步' : '知道了';
+    nextB.textContent = i < steps.length - 1 ? '下一步' : prize.length ? '收下小禮物' : '知道了';
     finger.className = 'coach-finger' + (s.g ? ' g-' + s.g : '');
     bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop');
     root.classList.remove('wait');
   }
   function next() { if (root.classList.contains('wait')) return; if (++i < steps.length) show(); else end(); }
-  function end() { alive = false; cancelAnimationFrame(raf); root.remove(); probe.remove(); run = null; done?.(); }
+  function end() { alive = false; cancelAnimationFrame(raf); root.remove(); probe.remove(); run = null; if (prize.length) toast(`教學小禮物：${prize.map(([id, n]) => id === '★' ? `${n}★` : `${nameOf(id)} ×${n}`).join('、')}`); done?.(); }
   show(); place();
 }
 
