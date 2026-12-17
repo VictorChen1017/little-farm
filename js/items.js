@@ -101,8 +101,8 @@ export const BARTER = [{ id: 'honey', n: 5 }, { id: 'bean', n: 5 }];
 export const BARTER_DAILY = 3;
 // 每日特價：羽毛、布料輪流，每天 1 個
 export const SPECIAL = ['feather', 'cloth'], SPECIAL_PRICE = 10;
-// 拍貼機相紙：每張 3★，不限次數
-export const FILMS = ['film_dot', 'film_tape', 'film_night'], FILM_PRICE = 3;
+// 拍貼機相紙：每張 10★，不限次數
+export const FILMS = ['film_dot', 'film_tape', 'film_night'], FILM_PRICE = 10;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
   { out: 'mochi', n: 2, need: { rice: 2 } },

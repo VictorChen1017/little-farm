@@ -238,7 +238,7 @@ export function mount(view) {
         h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `免費試用（剩 ${left} 次）`))));
   }
   function boothInfo() {
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '免費試用已經用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 3★）就能繼續拍。'),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '免費試用已經用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 10★）就能繼續拍。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
   }
   const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
