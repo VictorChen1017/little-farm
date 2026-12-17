@@ -87,7 +87,7 @@ export const RECIPES = [
   { out: 'knitcap', bp: 1, late: 1, need: { cloth: 2, pebble: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
-export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定' };
+export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定' };
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
@@ -142,6 +142,7 @@ export const SPOTS = [
   { id: 'reed', b: 'swamp', fx: .5, fy: .6, art: 'bug', name: '蘆葦叢', area: [.1, .9, .3, .9] },
   { id: 'creek', b: 'river', fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', area: 'bank' },
   { id: 'lotus', b: 'pond', fx: .38, fy: .5, art: 'lotus', name: '荷花', area: [.36, .64, .44, .62] },
+  { id: 'acacia', b: 'savanna', fx: .5, fy: .6, art: 'veg', name: '金合歡樹下', area: [.1, .9, .3, .9] },
   { id: 'cactus', b: 'desert', fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', area: [.1, .9, .25, .9] },
 ];
 for (const sp of SPOTS) sp.biome = BIOMES.findIndex(x => x.id === sp.b);

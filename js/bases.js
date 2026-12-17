@@ -135,9 +135,40 @@ export const BASES = {
       ['l', 'limb', [[320, 376], [342, 410], [300, 400]]],
       ['e', 'pat', 410, 290, 6, 7], ['e', 'pat', 440, 306, 5, 4], ['l', 'pat', [[440, 312], [470, 306]]], ['l', 'pat', [[440, 316], [470, 320]]], ['e', 'pat', 230, 320, 6, 4], ['e', 'pat', 280, 340, 6, 4]],
   },
+  zebra: {
+    name: '斑馬', habitat: 'savanna', move: 'walk', fav: 'carrot', diet: 'herb',
+    acts: [['wiggle', '甩尾巴'], ['stand', '豎耳朵'], ['jump', '蹬一下']],
+    shapes: [['e', 'body', 240, 315, 118, 60], ['l', 'body', [[320, 290], [355, 215]]], ['l', 'body', [[345, 300], [380, 225]]], ['e', 'body', 395, 210, 42, 24, 0.5],
+      ['l', 'body', [[352, 218], [370, 200], [385, 192]]], ['e', 'body', 372, 178, 8, 16],
+      ['l', 'limb', [[170, 360], [168, 450]]], ['l', 'limb', [[210, 370], [210, 452]]], ['l', 'limb', [[275, 370], [277, 452]]], ['l', 'limb', [[310, 360], [314, 450]]], ['l', 'limb', [[122, 300], [100, 340]]],
+      ['l', 'pat', [[200, 262], [195, 368]]], ['l', 'pat', [[235, 256], [232, 372]]], ['l', 'pat', [[270, 258], [268, 370]]], ['l', 'pat', [[305, 268], [300, 360]]], ['e', 'pat', 408, 200, 5, 6]],
+  },
+  giraffe: {
+    name: '長頸鹿', habitat: 'savanna', move: 'walk', fav: 'veg', diet: 'herb',
+    acts: [['stand', '伸長脖子'], ['wiggle', '嚼葉子'], ['shrink', '低頭喝水']],
+    shapes: [['e', 'body', 225, 345, 100, 52], ['l', 'body', [[290, 320], [345, 140]]], ['l', 'body', [[315, 335], [372, 150]]], ['e', 'body', 380, 125, 40, 22, 0.3],
+      ['l', 'body', [[350, 110], [348, 88]]], ['l', 'body', [[366, 106], [366, 84]]],
+      ['l', 'limb', [[160, 385], [158, 465]]], ['l', 'limb', [[195, 392], [195, 468]]], ['l', 'limb', [[255, 392], [257, 468]]], ['l', 'limb', [[290, 385], [294, 465]]], ['l', 'limb', [[126, 340], [108, 380]]],
+      ['e', 'pat', 200, 335, 16, 12], ['e', 'pat', 245, 350, 14, 11], ['e', 'pat', 330, 220, 9, 12], ['e', 'pat', 345, 170, 8, 10], ['e', 'pat', 388, 118, 5, 6]],
+  },
+  antelope: {
+    name: '羚羊', habitat: 'savanna', move: 'dash', fav: 'veg', diet: 'herb',
+    acts: [['jump', '彈跳！'], ['stand', '警戒'], ['wiggle', '甩甩頭']],
+    shapes: [['e', 'body', 245, 320, 108, 50], ['l', 'body', [[318, 300], [345, 245]]], ['l', 'body', [[338, 310], [365, 252]]], ['e', 'body', 372, 232, 32, 22, 0.3],
+      ['l', 'body', [[362, 214], [352, 170], [366, 140]]], ['l', 'body', [[376, 212], [372, 168], [390, 142]]],
+      ['l', 'limb', [[180, 360], [176, 450]]], ['l', 'limb', [[215, 366], [214, 452]]], ['l', 'limb', [[275, 366], [277, 452]]], ['l', 'limb', [[305, 358], [310, 450]]], ['l', 'limb', [[138, 310], [122, 330]]],
+      ['l', 'pat', [[160, 330], [330, 330]]], ['e', 'pat', 382, 226, 5, 6]],
+  },
+  hippo: {
+    name: '河馬', habitat: 'savanna', move: 'crawl', fav: 'waterlettuce', diet: 'herb',
+    acts: [['shrink', '張大嘴～'], ['wiggle', '打滾'], ['stand', '泡泡水']],
+    shapes: [['e', 'body', 240, 330, 140, 82], ['e', 'body', 392, 300, 62, 52], ['e', 'body', 440, 318, 34, 36], ['e', 'body', 372, 250, 10, 9], ['e', 'body', 405, 252, 10, 9],
+      ['e', 'limb', 160, 410, 26, 26], ['e', 'limb', 225, 418, 26, 24], ['e', 'limb', 290, 418, 26, 24], ['e', 'limb', 345, 405, 26, 26],
+      ['e', 'pat', 395, 282, 6, 7], ['e', 'pat', 450, 305, 5, 4], ['e', 'pat', 462, 316, 5, 4]],
+  },
   blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', diet: 'omni', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
 };
-export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle', 'deer', 'bear', 'polarbear', 'penguin', 'seal'];
+export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle', 'deer', 'bear', 'polarbear', 'penguin', 'seal', 'zebra', 'giraffe', 'antelope', 'hippo'];
 
 export const BIOMES = [
   { id: 'snow', name: '雪白冰原', ground: '#eef3f6', hill: '#dce7ee' },
@@ -148,6 +179,7 @@ export const BIOMES = [
   { id: 'swamp', name: '霧霧沼澤', ground: '#aac79e', hill: '#8fb59a' },
   { id: 'river', name: '清清河川', ground: '#b5dcc0', hill: '#94c9a8' },
   { id: 'pond', name: '荷花池塘', ground: '#b9dfb8', hill: '#9ccfa6' },
+  { id: 'savanna', name: '金黃莽原', ground: '#e3d89c', hill: '#cfc27a' },
   { id: 'desert', name: '暖沙石園', ground: '#f0dca8', hill: '#e8c98c' },
 ];
 // 食性是隱藏屬性（介面不顯示）：herb 草食不吃肉、carn 肉食對純植物興趣缺缺、omni 雜食什麼都吃、aqua 水生只吃水產和水生植物

@@ -11,6 +11,7 @@ export const TREE = [
   { name: '昆蟲', nodes: [['beetle', { n: 5 }], ['dragonfly', { after: 'beetle' }]] },
   { name: '熊', nodes: [['bear', { n: 6 }], ['polarbear', { after: 'bear' }]] },
   { name: '冰原海洋', nodes: [['penguin', { n: 7 }], ['seal', { after: 'penguin' }]] },
+  { name: '莽原', nodes: [['zebra', { n: 8 }], ['giraffe', { after: 'zebra' }], ['antelope', { after: 'zebra' }], ['hippo', { after: 'zebra' }]] },
 ];
 const RULE = Object.fromEntries(TREE.flatMap(g => g.nodes));
 const drawn = () => new Set(S.creatures.filter(c => !c.isDraft).map(c => c.base));

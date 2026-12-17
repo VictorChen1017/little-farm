@@ -125,6 +125,14 @@ function buildBiome(i, BW, H, GT, dpr) {
       for (let k = 0; k < 8; k++) { const yf = .2 + rnd() * .75, [cx, hw] = riverBand(BW, yf), s = k % 2 ? 1 : -1, rx = cx + s * (hw + 36 + rnd() * 20), ry = gy(yf); wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 30]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 32, 3, 7, '#9a7356', rnd, 1, 8); }
       for (let k = 0; k < 16; k++) { const tx = rnd() * BW, yf = .05 + rnd() * .9, [cx, hw] = riverBand(BW, yf); if (Math.abs(tx - cx) > hw + 40 && !(tx > cx && Math.abs(gy(yf) - gy(.52)) < 45)) tuft(tx, gy(yf)); }
     },
+    savanna() {
+      const acacia = (tx, ty, s) => { wline(x, [[tx, ty], [tx - 4 * s, ty - 40 * s], [tx - 14 * s, ty - 62 * s]], rnd, 5 * s, '#8a6a4f'); wline(x, [[tx - 4 * s, ty - 40 * s], [tx + 16 * s, ty - 60 * s]], rnd, 4 * s, '#8a6a4f'); blob(x, tx, ty - 66 * s, 62 * s, 14 * s, '#8fae5e', rnd, 2); blob(x, tx - 10 * s, ty - 72 * s, 34 * s, 8 * s, '#a3bf6c', rnd, 0); };
+      for (let k = 0; k < 3; k++) acacia(clampX(BW * (.18 + k * .32 + rnd() * .06), 70), GT + 10, .9 + rnd() * .3);
+      const wr = 56, wx = clampX(BW * .62, wr + 10), wyy = gy(.62); blob(x, wx, wyy, wr + 8, 18, '#d9c98a', rnd, 0); blob(x, wx, wyy, wr, 14, '#9fc9cf', rnd, 2); wline(x, [[wx - 24, wyy - 3], [wx - 4, wyy - 5]], rnd, 2, 'rgba(255,255,255,.8)');
+      const mx = clampX(BW * .2, 30), my = gy(.7); x.beginPath(); x.moveTo(mx - 24, my); x.quadraticCurveTo(mx - 14, my - 50, mx - 4, my - 62); x.quadraticCurveTo(mx + 6, my - 40, mx + 22, my); x.closePath(); x.fillStyle = '#c69a68'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke();
+      for (let k = 0; k < 45; k++) { const gx = inX(14), gyy = gy(.05 + rnd() * .93); for (let j = -1; j <= 1; j++) wline(x, [[gx + j * 3, gyy], [gx + j * 6 + (rnd() - .5) * 4, gyy - 14 - rnd() * 8]], rnd, 1.6, pick(['#b9a55a', '#a8b35e', '#c9b46a'])); }
+      for (let k = 0; k < 6; k++) blob(x, inX(), gy(.15 + rnd() * .8), 10 + rnd() * 6, 7, pick(['#c9c3b8', '#b9b2a6']), rnd, 1.6);
+    },
     swamp() {
       for (let k = 0; k < 4; k++) { const prx = 48 + rnd() * 26, px = clampX(BW * (.14 + k * .24 + rnd() * .06), prx + 16), py = gy(.25 + rnd() * .6); blob(x, px, py, prx, 16 + rnd() * 8, '#7fa596', rnd, 2); blob(x, px - 10, py - 3, 24, 6, 'rgba(255,255,255,.18)', rnd, 0); blob(x, px + 14, py + 2, 9, 5, '#7fbf78', rnd, 1.4); }
       const log = (lx, ly) => { x.save(); x.translate(lx, ly); x.rotate(-.12); x.beginPath(); x.roundRect(-46, -10, 92, 20, 10); x.fillStyle = '#7a5c44'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); x.beginPath(); x.ellipse(46, 0, 6, 10, 0, 0, 7); x.fillStyle = '#b08362'; x.fill(); x.stroke(); blob(x, -10, -10, 14, 5, '#6f9e5a', rnd, 1.2); x.restore(); };
@@ -189,7 +197,7 @@ export function renameBiome(i, after) {
 }
 export function mount(view) {
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
-  const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
+  const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', savanna: 'acacia', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
   const chips = BIOMES.map((b, i) => h('button', { class: 'chip ico', title: b.name, onclick: () => flyTo(i * BW + BW / 2 - W / 2) }, art.el(ICONS[i], 24)));
   const here = h('button', { class: 'here', title: '幫這區改名', onclick: () => renameBiome(Math.min(NB - 1, Math.floor((cam + W / 2) / BW)), () => { bgs = []; }) });
   const stars = h('span', { class: 'stars' });
