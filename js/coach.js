@@ -97,7 +97,10 @@ function start(...args) {
     probe = h('div', { style: 'position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)' });
   arrow.innerHTML = '<svg viewBox="0 0 40 56" width="34" height="48"><path d="M20 52 Q12 34 22 18 Q25 12 20 4 M10 14 Q16 8 20 4 Q24 9 31 12" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   root.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
-  root.addEventListener('click', e => { if (e.target === root || e.target === hole) next(); });
+  root.addEventListener('click', e => {
+    if (e.target === hole && steps.length === 1 && steps[0].g === 'tap' && !root.classList.contains('wait')) { end(); passTap(e.clientX, e.clientY); return; }
+    if (e.target === root || e.target === hole) next();
+  });
   document.body.append(root, probe);
   const cs = getComputedStyle(probe), safeT = parseFloat(cs.paddingTop) || 0, safeB = parseFloat(cs.paddingBottom) || 0;
   run = { end };
@@ -145,6 +148,14 @@ function start(...args) {
   function next() { if (root.classList.contains('wait')) return; if (++i < steps.length) show(); else end(); }
   function end() { alive = false; cancelAnimationFrame(raf); root.remove(); probe.remove(); run = null; if (prize.length) toast(`教學小禮物：${prize.map(([id, n]) => id === '★' ? `${n}★` : `${nameOf(id)} ×${n}`).join('、')}`); done?.(); }
   show(); place();
+}
+
+// 點框框裡的目標：關掉提示後，把這一下轉給底下真正的按鈕／畫布（不用再點第二次）
+function passTap(x, y) {
+  const t = document.elementFromPoint(x, y); if (!t) return;
+  const o = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 };
+  t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', o));
+  t.dispatchEvent(new MouseEvent('click', o));
 }
 
 // 從成就章或設定重看：先帶到對的地方，再開始
