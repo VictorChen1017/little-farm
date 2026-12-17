@@ -50,6 +50,22 @@ export const LOOT = {
   gold: { name: '河邊淘金（每一盤）', pools: [{ rolls: 1, entries: [
       { id: 'goldflake', w: 12, n: [1, 2] }, { id: 'pebble', w: 5, n: [1, 2] }, { id: 'clay', w: 3 }, { id: 'nugget', w: 1 },
     ] }] },
+  // 敲石頭（每一顆）：看石頭外觀猜裡面有什麼。河川是常見和少見礦物，沙石園才有化石和台灣彩蛋
+  'rock:river:geode': { name: '河川．圓滾滾的晶洞石', pools: [{ rolls: 1, entries: [
+      { id: 'quartz', w: 10, n: [1, 2] }, { id: 'calcite', w: 6 }, { id: 'amethyst', w: 3 }, { id: 'rosequartz', w: 3 }, { id: 'pebble', w: 5, n: [1, 2] }] }] },
+  'rock:river:shale': { name: '河川．一層層的頁岩', pools: [{ rolls: 1, entries: [
+      { id: 'mica', w: 10, n: [1, 2] }, { id: 'feldspar', w: 6 }, { id: 'pyrite', w: 4 }, { id: 'clay', w: 5, n: [1, 2] }, { id: 'pebble', w: 3 }] }] },
+  'rock:river:basalt': { name: '河川．黑亮的火成岩', pools: [{ rolls: 1, entries: [
+      { id: 'feldspar', w: 8, n: [1, 2] }, { id: 'quartz', w: 4 }, { id: 'obsidian', w: 3 }, { id: 'malachite', w: 2 }, { id: 'pebble', w: 6, n: [1, 2] }] }] },
+  'rock:desert:geode': { name: '沙石園．圓滾滾的晶洞石', pools: [{ rolls: 1, entries: [
+      { id: 'amethyst', w: 6 }, { id: 'rosequartz', w: 4 }, { id: 'fluorite', w: 3 }, { id: 'quartz', w: 6, n: [1, 2] },
+      { id: 'bluechalc', w: 1 }, { id: 'rhodonite', w: 1 }, { id: 'notebook', w: 1 }, { id: 'loupe', w: 1 }] }] },
+  'rock:desert:shale': { name: '沙石園．一層層的頁岩', pools: [{ rolls: 1, entries: [
+      { id: 'ammonite', w: 4 }, { id: 'trilobite', w: 4 }, { id: 'amber', w: 3 }, { id: 'pyrite', w: 4 }, { id: 'mica', w: 5, n: [1, 2] },
+      { id: 'notebook', w: 2 }, { id: 'loupe', w: 1 }] }] },
+  'rock:desert:basalt': { name: '沙石園．黑亮的火成岩', pools: [{ rolls: 1, entries: [
+      { id: 'obsidian', w: 5 }, { id: 'sulfur', w: 4 }, { id: 'malachite', w: 3 }, { id: 'feldspar', w: 5, n: [1, 2] },
+      { id: 'hokutolite', w: 1 }, { id: 'aragonite', w: 1 }, { id: 'notebook', w: 1 }, { id: 'loupe', w: 1 }] }] },
   night: { name: '夜晚的採集點（晚上 7 點到早上 6 點，一半機率多撿到一樣）', pools: [{ rolls: 1, entries: [
       { id: 'moonberry', w: 4 }, { id: 'glowshroom', w: 3 }, { id: 'firefly', w: 2 },
     ] }] },

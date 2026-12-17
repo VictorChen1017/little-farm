@@ -1,6 +1,7 @@
 import { CHANGELOG } from './changelog.js';
 import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, HIDDEN, award, exportSave, importSave, checkBadges } from './store.js';
-import { give, nameOf } from './items.js';
+import { give, nameOf, iconEl, FX_LABEL, FOODS, RECIPES } from './items.js';
+import { MINERALS, TIER_NAME } from './minerals.js';
 import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName, IS_IOS } from './ui.js';
 import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
@@ -27,7 +28,7 @@ export function mount(view, focusId) {
     page.replaceChildren(
       h('div', { class: 'row between' }, h('h2', {}, '圖鑑'), h('button', { class: 'btn round', onclick: settings }, artEl('gear', 26))),
       h('div', { class: 'stats' }, `朋友 ${live.length} 位・★ ${S.meta.stars}・成就章 ${ALL_B().filter(id => S.meta.badges.includes(id)).length}/${ALL_B().length}`),
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿'))),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿')), S.meta.minerals?.length ? h('button', { class: 'btn', onclick: minerals }, ...ib('quartz', '礦物標本')) : null),
       h('div', { class: 'row scroll' }, h('button', { class: 'chip' + (filter === 'all' ? ' on' : ''), onclick: () => { filter = 'all'; render(); } }, '全部'),
         ...BIOMES.map(b => h('button', { class: 'chip' + (filter === b.id ? ' on' : ''), onclick: () => { filter = b.id; render(); } }, b.name))),
       shown.length ? h('div', { class: 'grid3' }, ...shown.map((c, i) => h('button', { class: 'card pick' + (c.hidden ? ' dim' : ''), onclick: () => detail(c) },
@@ -86,6 +87,18 @@ export function mount(view, focusId) {
           ? h('li', { class: 'got' }, artEl('medal', 22), h('span', { class: 'grow' }, ' ' + hd.name, h('small', { class: 'muted hint' }, hd.note)))
           : h('li', {}, artEl('lock', 22), h('span', { class: 'grow' }, ' ？？？')))))); };
     render(); sheet(body);
+  }
+  // 礦物標本冊：敲石頭找到的礦物，沒找到的是灰色剪影
+  function minerals() {
+    const got = S.meta.minerals || [];
+    const info = m => { const fx = FOODS[m.id]?.fx, r = RECIPES.find(q => q.mineral === m.id);
+      sheet(h('div', { class: 'center' }, iconEl(m.id, 72), h('h3', {}, m.n), h('p', { class: 'muted small' }, TIER_NAME[m.t]), h('p', {}, m.d),
+        h('p', { class: 'muted small' }, [m.p ? `雜貨攤收購 ${m.p}★` : null, fx ? `拿給動物看：${FX_LABEL[fx]}` : null, m.wear ? '可以到衣櫃戴上' : null, r ? `可以合成${nameOf(r.out)}` : null].filter(Boolean).join('　'))));
+    };
+    sheet(h('div', {}, h('h3', {}, `礦物標本冊　${got.length} / ${MINERALS.length}`),
+      h('p', { class: 'muted small' }, '清清河川和暖沙石園的石頭敲開來找。沙石園的石頭藏著化石和台灣才有的礦物。'),
+      h('div', { class: 'grid3' }, ...MINERALS.map(m => { const ok = got.includes(m.id), ic = iconEl(m.id, 56); if (!ok) ic.style.filter = 'brightness(0) opacity(.18)';
+        return h('button', { class: 'card pick', onclick: ok ? () => info(m) : () => toast(m.t === 'rare' || m.t === 'tw' ? '還沒找到…暖沙石園的石頭裡比較有機會' : '還沒找到…多敲幾顆石頭看看') }, ic, h('b', { class: 'small' }, ok ? m.n : '？？？'), h('span', { class: 'muted small' }, TIER_NAME[m.t])); }))));
   }
   // 相簿：拍貼機一本，其他照片按月份分本；點進去一頁 4 張，可以左右翻頁
   async function album() {

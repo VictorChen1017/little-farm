@@ -31,6 +31,7 @@ export function devPanel() {
       act('草叢立刻有動靜', () => { S.meta.hunt = { slot: -1, done: [] }; }),
       act('湖邊立刻有魚', () => { S.meta.fish = null; }),
       act('河邊立刻可淘金', () => { S.meta.gold = null; }),
+      act('立刻可敲石頭', () => { S.meta.rock = {}; }),
       act('雜貨攤重新進貨', () => { delete S.meta.shop; }),
       act('動物今天的禮物和好感上限重置', () => Promise.all(S.creatures.map(c => { c.daily = null; return saveC(c); })))),
     h('h4', {}, '其他'),

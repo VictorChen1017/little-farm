@@ -48,7 +48,8 @@ export function mount(view) {
       h('div', { class: 'list' }, ...Object.keys(MATS).map(k => h('div', { class: 'card row' }, iconEl(k, 36), h('div', { class: 'grow' }, h('b', {}, `${MATS[k][1]} ×${count(k)}`), h('div', { class: 'muted small' }, MAT_SRC[k]))))));
   }
   function craft() {
-    return h('div', { class: 'list' }, ...RECIPES.map(r => {
+    return h('div', { class: 'list' }, ...RECIPES.filter(r => !r.mineral || S.meta.minerals?.length).map(r => {
+      if (!known(r) && r.mineral) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, '敲石頭找到某種礦物就會想到做法')));
       if (!known(r)) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, r.late ? '需要進階圖紙，打獵時有機會找到' : '需要圖紙，打獵時有機會找到')));
       const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
       return h('div', { class: 'card row', 'data-coach': 'craft-' + r.out }, iconEl(r.out, 40),
@@ -75,7 +76,7 @@ export function mount(view) {
       ...special(), ...tools(), ...barter(),
       ...accShop(),
       h('h3', {}, '收購'), h('p', { class: 'muted small' }, `老闆今天還收 ${sleft} 個。`),
-      h('div', { class: 'list' }, ...SELL.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+      h('div', { class: 'list' }, ...SELL.filter(it => !it.mineral || count(it.id) > 0).map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small', disabled: sleft <= 0 || count(it.id) <= 0, onclick: () => {
           if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sellgold'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();

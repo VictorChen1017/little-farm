@@ -3,6 +3,7 @@ import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, S
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
 import { fishReady, openFish } from './fish.js';
 import { goldReady, openGold } from './gold.js';
+import { rockReady, openRock } from './rock.js';
 import { biomeReady } from './games.js';
 import { bRange, bOpenIdx, bHint, bNeed } from './unlock.js';
 import { spriteOf } from './render.js';
@@ -24,7 +25,7 @@ export function focus(id) { focusId = id; }
 let focusB = -1;
 export function focusBiome(i) { focusB = typeof i === 'string' ? BIOMES.findIndex(b => b.id === i) : i; }
 const PER_BIOME = 12;
-const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰', eyeroll: '翻了一個大白眼', faint: '等下課等到昏睡過去', drunk: '醉倒睡了一下，醒來沒事了', overwork: '爆肝工作了好一陣子', scared: '被嚇了一大跳', chew: '把它嚼嚼嚼吃掉了', drink: '咕嚕咕嚕喝掉，說很好喝' };
+const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰', eyeroll: '翻了一個大白眼', faint: '等下課等到昏睡過去', drunk: '醉倒睡了一下，醒來沒事了', overwork: '爆肝工作了好一陣子', scared: '被嚇了一大跳', chew: '把它嚼嚼嚼吃掉了', drink: '咕嚕咕嚕喝掉，說很好喝', onsen: '泡了一場溫泉，全身暖呼呼', sneeze: '聞了一下就打了個大噴嚏', twirl: '開心得轉了好幾圈' };
 const GIFTS = ['一朵小花', '一片漂亮的葉子', '一顆圓圓的小石頭', '一根羽毛', '一個小貝殼', '一顆亮晶晶的種子'];
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -408,6 +409,7 @@ export function mount(view) {
     if (r.dizzyT > 0) art.draw(x, 'dizzy', sx + Math.cos(T * 4) * 18, topY + 2 + Math.sin(T * 4) * 4, 24);
     if (r.boostT > 0 && r.runHat) art.draw(x, r.runHat, sx, topY + 4, r.runHat === 'strawhat' ? 40 : 26);
     if (r.fx === 'dance' && r.state === 'act' && Math.random() < dtNow * 2) burst(r, 'note', 1);
+    if (r.fx === 'onsen' && r.state === 'act' && Math.random() < dtNow * 4) burst(r, 'steam', 1);
     if (r.state === 'act' && r.act) {
       const kd = r.act[0], fr = Math.random() < dtNow * 3;
       if (kd === 'sing' && fr) burst(r, 'note', 1);
@@ -438,6 +440,18 @@ export function mount(view) {
     art.draw(x, 'goldpan', sx, wy - 8, 48);
     if (goldReady()) { art.draw(x, 'alert', sx + 16, wy - 44 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 20, wy - 30 + Math.sin(T * 5) * 2, 12); }
     goldHit = [sx - 30, wy - 50, sx + 30, wy + 12];
+  }
+  // 敲石頭：河川右岸一堆、暖沙石園一堆（沙石園出稀有礦物）
+  const DI_ = BIOMES.findIndex(b => b.id === 'desert'); let rockHits = [];
+  const rockPos = b => { if (b === 'river') { const yf = .44, [cx, hw] = riverBand(BW, yf); return [RI_ * BW + cx + hw + 44, GT + (H - GT) * yf]; } return [DI_ * BW + BW * .8, GT + (H - GT) * .74]; };
+  function drawRocks(T) {
+    rockHits = [];
+    for (const b of ['river', 'desert']) {
+      const [wx, wy] = rockPos(b), sx = wx - cam; if (sx < -60 || sx > W + 60) continue;
+      art.draw(x, 'rockpile', sx, wy - 10, 50);
+      if (rockReady(b)) { art.draw(x, 'alert', sx + 18, wy - 48 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 20, wy - 30 + Math.sin(T * 5) * 2, 12); }
+      rockHits.push([b, sx - 30, wy - 44, sx + 30, wy + 12]);
+    }
   }
   let bushHit = [];
   function drawBushes(T) {
@@ -533,7 +547,7 @@ export function mount(view) {
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
-    drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawSpots(t / 1000);
+    drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawRocks(t / 1000); drawSpots(t / 1000);
     autoCoach();
     if (!coachBusy()) for (const r of runtime) update(r, dt); // 引導進行中動物先停下來，聚光框才不會追著跑、抖動
     for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
@@ -581,6 +595,8 @@ export function mount(view) {
     if (spH) { pickSpot(spH[0]); return; }
     const bh = bushHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (bh && !hitR(px, py)) { openHunt(bh[0]); return; }
+    const rkH = !hitR(px, py) && rockHits.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
+    if (rkH) { openRock(rkH[0]); return; }
     if (goldHit && px >= goldHit[0] && px <= goldHit[2] && py >= goldHit[1] && py <= goldHit[3] && !hitR(px, py)) { openGold(); return; }
     if (fishHit && px >= fishHit[0] && px <= fishHit[2] && py >= fishHit[1] && py <= fishHit[3] && !hitR(px, py)) { openFish(); return; }
     const r = hitR(px, py);
@@ -625,6 +641,7 @@ export function mount(view) {
     proud: ['spin', '考上了！', 3, 'firework', 'cap'], cry: ['shrink', '嗚嗚好感動', 4, 'drop', 'drop'], dizzy: ['wiggle', '頭暈暈…', 4, 'dizzy', 'dizzy'],
     eyeroll: ['stand', '…（翻白眼）', 3.5, 'eyeroll', 'eyeroll'], happy: ['jump', '好可愛！抱抱！', 3, 'heartRed', 'cookerdoll'], chew: ['wiggle', '嚼嚼嚼…', 4, 'resmap', 'resmap'],
     drink: ['stretch', '咕嚕咕嚕，好喝！', 2.5, 'drop', 'creekwater'],
+    onsen: ['stretch', '泡溫泉～好舒服', 5, 'steam', 'hokutolite'],
     scared: ['shrink', '有蛇！好可怕！', 3, 'drop', 'georyu'],
     cold: ['shrink', '好冰！好好吃！', 2.5, 'sparkle', 'cactusice'], psy: ['dance', '世界在轉圈圈～', 5, 'rainbow', 'rainbow'],
     // 自創道具可選的反應（整隻動物一起動，任何畫法都適用）
@@ -703,7 +720,7 @@ export function mount(view) {
       let aff = meh ? 0 : f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
       const g = addAff(c, aff);
       if (fav && !c.diary.some(e => e.text.includes('最愛'))) diary(c, `吃到最愛的${f.n}，開心得轉圈圈`);
-      else if (!FOODS[k] || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore', 'eyeroll', 'faint', 'drunk', 'overwork', 'scared', 'chew'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
+      else if (!FOODS[k] || f.mineral || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore', 'eyeroll', 'faint', 'drunk', 'overwork', 'scared', 'chew'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
       saveC(c);
       if (g === 0 && aff > 0) toast(`${c.name} 今天已經很滿足了，親密度明天再加`);
     }
@@ -763,21 +780,23 @@ export function mount(view) {
   }
   // 重點引導：農場畫在 canvas 上，所以把採集點／草叢／碼頭／淘金盤的位置換算成螢幕座標給 coach.js
   const RI2 = BIOMES.findIndex(b => b.id === 'river'), PI2 = BIOMES.findIndex(b => b.id === 'pond');
-  const HIT = { spot: () => spotHit[0]?.slice(1), bush: () => (bushHit.find(b => ready(b[0])) || bushHit[0])?.slice(1), fish: () => fishHit, gold: () => goldHit };
+  const HIT = { spot: () => spotHit[0]?.slice(1), bush: () => (bushHit.find(b => ready(b[0])) || bushHit[0])?.slice(1), fish: () => fishHit, gold: () => goldHit, rock: () => rockHits.find(b => b[0] === 'river')?.slice(1) };
   const onScreen = b => b && b[0] + b[2] > 40 && b[0] + b[2] < W * 2 - 40 && bOpenIdx(Math.floor(((b[0] + b[2]) / 2 + cam) / BW));
   function autoCoach() {
-    const m = S.meta.coach || {}; if (m.spot && m.hunt && m.fish && m.gold) return;
+    const m = S.meta.coach || {}; if (m.spot && m.hunt && m.fish && m.gold && m.rock) return;
     const gi = S.meta.guide, guiding = gi != null && gi !== 'done'; // 新手主線進行中：採集由主線自己帶，打獵只在射箭那一步出現
     if (!S.meta.tut || coachBusy() || drag || flyT !== null || document.querySelector('.sheet-back')) return;
     if (!m.spot && !guiding && onScreen(HIT.spot())) return coachOnce('spot');
     if (!m.hunt && (!guiding || gi === 6) && bushHit.some(b => ready(b[0])) && onScreen(HIT.bush())) return coachOnce('hunt');
     if (!m.fish && fishReady() && onScreen(fishHit)) return hintOnce('fish', '欸，注意閃亮的東西！');
     if (!m.gold && goldReady() && onScreen(goldHit)) return hintOnce('gold', '欸，注意閃亮的東西！');
+    if (!m.rock && rockReady('river') && onScreen(HIT.rock())) return hintOnce('rock', '欸，河邊好像有奇怪的石頭！');
   }
   const WX = {
     spot: () => { const rs = SPOTS.filter(sp => bOpenIdx(sp.biome) && spotReady(sp)), sp = rs.find(q => q.biome === curB()) || rs[0]; return sp ? spotPos(sp)[0] : null; },
     bush: () => bushPos(0)[0], fish: () => PI2 * BW + BW * .5 + BW * .032 + 62,
     gold: () => { const [cx, hw] = riverBand(BW, .78); return RI2 * BW + cx - hw - 26; },
+    rock: () => rockPos('river')[0],
   };
   Object.assign(farmAPI, {
     rect: k => { const b = HIT[k]?.(); if (!b) return null; const rc = cv.getBoundingClientRect(); return { left: rc.left + b[0], top: rc.top + b[1], right: rc.left + b[2], bottom: rc.top + b[3], width: b[2] - b[0], height: b[3] - b[1], getBoundingClientRect: null }; },

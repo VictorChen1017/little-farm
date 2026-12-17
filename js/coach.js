@@ -19,6 +19,7 @@ export const TOURS = {
   huntSheet: [{ t: () => { const c = document.querySelector('.hunt-cv'); if (!c) return null; const r = c.getBoundingClientRect(); return { left: r.left + r.width * .3, right: r.right - r.width * .3, top: r.top + r.height * .62, bottom: r.bottom, width: r.width * .4, height: r.height * .38 }; }, g: 'pull', title: '拉弓射箭', text: '按住畫面往後拉，放開就射出去。' }],
   fish: [{ t: F('fish'), before: R('fish'), g: 'tap', title: '碼頭釣魚', text: '看到驚嘆號時點釣竿就能釣魚，有機會釣到魚和專屬圖紙。' }],
   gold: [{ t: F('gold'), before: R('gold'), g: 'tap', title: '河邊淘金', text: '點淘金盤就能淘金。淘到的砂金和金塊可以賣給雜貨攤換小星星。' }],
+  rock: [{ t: F('rock'), before: R('rock'), g: 'tap', title: '敲石頭找礦物', text: '點石頭堆，挑一顆石頭敲敲看，裡面可能有水晶或礦物。暖沙石園的石頭還藏著化石！' }],
   shop: [
     { t: Q('[data-coach="shop-buy"] > :first-child'), g: 'tap', title: '用小星星買東西', text: '雜貨攤每天只進一點貨，上面會寫今天還能買幾次。' },
     { t: H3('特別道具'), title: '特別道具', text: '拍貼機、相紙這些特別的東西在這裡。' },
@@ -46,12 +47,12 @@ export const TOURS = {
     { t: Q('.ward .acc.new'), g: 'tap', title: '自己畫飾品', text: '想要的飾品找不到？自己畫一個！' }],
 };
 // 重看清單（設定、成就章）：一組可以串好幾段
-export const GROUPS = [['採集與小遊戲', ['spot', 'hunt', 'fish', 'gold']], ['雜貨攤', ['shop']], ['摸摸與照顧', ['pet']], ['拍貼機', ['booth']], ['衣櫃換裝', ['dress']]];
-export const BADGE_TOUR = { spot: 0, hunt: 0, fish: 0, gold: 0, night: 0, shop: 1, barter: 1, sell: 1, sellgold: 1, buybooth: 1, quirk: 2, feed: 2, gift: 2, play: 2, lv3: 2, photo: 3, booth: 3, dress: 4, acc: 4 };
+export const GROUPS = [['採集與小遊戲', ['spot', 'hunt', 'fish', 'gold', 'rock']], ['雜貨攤', ['shop']], ['摸摸與照顧', ['pet']], ['拍貼機', ['booth']], ['衣櫃換裝', ['dress']]];
+export const BADGE_TOUR = { spot: 0, hunt: 0, fish: 0, gold: 0, rock: 0, night: 0, shop: 1, barter: 1, sell: 1, sellgold: 1, buybooth: 1, quirk: 2, feed: 2, gift: 2, play: 2, lv3: 2, photo: 3, booth: 3, dress: 4, acc: 4 };
 
 // 第一次看完（或跳過）某段教學的小獎勵：基礎物資，讓前期材料寬裕一點；重看不會再給
 export const REWARD = {
-  spot: { twig: 3, pebble: 3, leaf: 2 }, hunt: { carrot: 2, berry: 2, '★': 3 }, fish: { shrimp: 2, clay: 2 }, gold: { pebble: 2, '★': 3 },
+  spot: { twig: 3, pebble: 3, leaf: 2 }, hunt: { carrot: 2, berry: 2, '★': 3 }, fish: { shrimp: 2, clay: 2 }, gold: { pebble: 2, '★': 3 }, rock: { quartz: 2, mica: 1 },
   shop: { rice: 2, '★': 5 }, pet: { starcandy: 2, eggcake: 1 }, booth: { film_dot: 1 }, booth2: { petal: 3 }, dress: { cloth: 1, '★': 3 },
 };
 let run = null;

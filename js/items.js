@@ -3,6 +3,7 @@ import { pick, BIOMES } from './bases.js';
 import { ACC, drawItem } from './acc.js';
 import * as art from './art.js';
 import { rollTable } from './loot.js';
+import { MINERALS } from './minerals.js';
 
 export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
   feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'],
@@ -73,16 +74,22 @@ export const FOODS = {
   mos: { n: '小福的摩斯', i: 'mos', aff: 3, full: 40, fx: 'yum', d: '小福買的摩斯漢堡，吃了飽飽。' },
   gradvid: { n: '畢業典禮影片', i: 'film', aff: 3, full: 0, fx: 'cry', d: '看了會掉眼淚的那種。' },
 };
+// 礦物（敲石頭限定）：有反應的放進 FOODS（拿給動物看），沒有的當材料
+for (const m of MINERALS) {
+  if (m.wear) continue;
+  if (m.fx) FOODS[m.id] = { n: m.n, i: m.id, aff: { common: 1, un: 1, rare: 2, tw: 3, fun: 1 }[m.t], full: 0, fx: m.fx, d: m.d, mineral: 1 };
+  else MATS[m.id] = [m.id, m.n];
+}
 // 無限使用（keep）機制：先關掉，全部當消耗品；之後想開回來把 KEEP_ON 改成 true 即可
 export const KEEP_ON = false;
 export const isKeep = id => KEEP_ON && !!FOODS[id]?.keep;
 if (!KEEP_ON) for (const f of Object.values(FOODS)) if (f.keep) f.d = f.d.replace(/用了不會消失。?/, '').trim();
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',
-  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', scared: '嚇一跳', forget: '忘記你是誰', recall: '想起一切',
+  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', onsen: '泡溫泉', scared: '嚇一跳', forget: '忘記你是誰', recall: '想起一切',
   sneeze: '打噴嚏', grow: '變大', tiny: '變小', blush: '害羞臉紅', twirl: '原地轉圈圈', hop: '跳高高', vanish: '隱形', rainbow: '變彩虹色', sing: '唱歌', burp: '打嗝冒泡泡', fire: '噴小火', float: '飄起來' };
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
-export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap'];
+export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap', 'loupe', 'crystalneck', 'amberpend', 'fossilpin', 'obsglasses', 'gemclip'];
 
 // 材料分級：常見材料靠各區採集點撿；蜂蜜、紅豆可在雜貨攤用小星星買；羽毛、布料只有打獵拿得到
 // 前期配方只用常見＋可購買材料，後期（late）圖紙才需要打獵限定材料
@@ -92,7 +99,7 @@ export const HUNT_ONLY = ['feather', 'cloth'];
 export const SHOP = [{ id: 'honey', p: 6 }, { id: 'bean', p: 6 }, { id: 'rice', p: 2 }, { id: 'clay', p: 2 }, { id: 'twig', p: 1 }, { id: 'pebble', p: 1 }, { id: 'petal', p: 1 }, { id: 'leaf', p: 1 }, { id: 'carrot', p: 2 }, { id: 'veg', p: 2 }, { id: 'fish', p: 3 }, { id: 'starcandy', p: 2 }];
 export const SHOP_DAILY = 5;
 // 雜貨攤收購：每天最多賣 SELL_DAILY 個，避免小星星太好賺
-export const SELL = [{ id: 'goldflake', p: 1 }, { id: 'nugget', p: 5 }];
+export const SELL = [{ id: 'goldflake', p: 1 }, { id: 'nugget', p: 5 }, ...MINERALS.filter(m => m.p).map(m => ({ id: m.id, p: m.p, mineral: 1 }))];
 export const SELL_DAILY = 8;
 // 收購常見材料：1 個 1★，每天 10 個（和金子分開算）
 export const SELL_MATS = ['twig', 'pebble', 'clay', 'leaf', 'petal'];
@@ -137,9 +144,16 @@ export const RECIPES = [
   { out: 'gradcap', bp: 1, late: 1, need: { petal: 1, cloth: 1 } },
   { out: 'featherpin', bp: 1, late: 1, need: { feather: 2, petal: 1 } },
   { out: 'knitcap', bp: 1, late: 1, need: { cloth: 2, pebble: 1 } },
+  // 礦物飾品：1 個礦物＋常見材料，拿到礦物就看得到配方
+  { out: 'crystalneck', mineral: 'amethyst', need: { amethyst: 1, quartz: 2 } },
+  { out: 'gemclip', mineral: 'rosequartz', need: { rosequartz: 1, mica: 1 } },
+  { out: 'obsglasses', mineral: 'obsidian', need: { obsidian: 2, twig: 1 } },
+  { out: 'amberpend', mineral: 'amber', need: { amber: 1, twig: 1 } },
+  { out: 'fossilpin', mineral: 'ammonite', need: { ammonite: 1, clay: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
 export const MAT_SRC = { ginkgo: '晚上到林間小徑的採集點撿', twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', film_dot: '雜貨攤（拍貼機用）', film_tape: '雜貨攤（拍貼機用）', film_night: '雜貨攤（拍貼機用）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
+for (const id of ['quartz', 'mica', 'feldspar', 'calcite']) MAT_SRC[id] = '清清河川、暖沙石園敲石頭';
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
@@ -155,7 +169,7 @@ export function take(id, n = 1) {
   if (id === 'meat') { for (let k = 0; k < n; k++) { const m = MEATS.filter(m => S.meta.inv[m]).sort((a, b) => S.meta.inv[b] - S.meta.inv[a])[0]; if (m) take(m, 1); } return; }
   S.meta.inv[id] = Math.max(0, count(id) - n); if (!S.meta.inv[id]) delete S.meta.inv[id]; saveMeta(); }
 export const canCraft = r => Object.entries(r.need).every(([k, v]) => count(k) >= v);
-export const known = r => !r.bp || S.meta.bps.includes(r.out);
+export const known = r => r.mineral ? (S.meta.minerals || []).includes(r.mineral) : !r.bp || S.meta.bps.includes(r.out);
 
 export const bpLeft = () => RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
 export const rollLoot = () => rollTable('hunt', bpLeft)[0];
