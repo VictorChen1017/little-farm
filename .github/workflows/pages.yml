@@ -1,0 +1,35 @@
+# 部署 GitHub Pages：main → 正式版（根目錄），dev → 測試版（/beta/）
+# dev 有新推送時，dev 上的「Beta ping」跑完會觸發這裡重新部署
+name: Deploy Pages
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Beta ping"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: site }
+      - uses: actions/checkout@v4
+        with: { ref: dev, path: site/beta }
+        continue-on-error: true
+      - run: rm -rf site/.git site/.github site/beta/.git site/beta/.github
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
