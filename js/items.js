@@ -113,11 +113,11 @@ export function drawIcon(x, ic, cx, cy, s) {
 
 // 場景裡可以撿東西的地方（每 10 分鐘可以撿一次）
 export const SPOTS = [
-  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', drops: ['eggcake', 'redturtle', 'starcandy', 'fish', 'bone'], mats: ['rice', 'rice', 'petal'] },
-  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', drops: ['snail', 'snail', 'carrot', 'berry'], mats: ['petal', 'leaf', 'rice'] },
-  { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', drops: ['mushroom', 'mushroom', 'magicmush'], mats: ['twig', 'leaf', 'twig'] },
-  { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', drops: ['shrimp', 'shrimp', 'waterlettuce'], mats: ['pebble', 'clay', 'pebble'] },
-  { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', drops: ['lotusroot', 'waterlettuce', 'lotus'], mats: ['clay', 'leaf', 'petal'] },
-  { id: 'cactus', biome: 5, fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', drops: ['cactusflower', 'cactusice', 'desertrose'], mats: ['pebble', 'clay', 'twig'] },
+  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', drops: ['eggcake', 'redturtle', 'starcandy', 'fish', 'bone'], mats: ['rice', 'rice', 'petal'], area: [.5, .9, .15, .5] },
+  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', drops: ['snail', 'snail', 'carrot', 'berry'], mats: ['petal', 'leaf', 'rice'], area: [.1, .9, .2, .9] },
+  { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', drops: ['mushroom', 'mushroom', 'magicmush'], mats: ['twig', 'leaf', 'twig'], area: [.1, .9, .3, .9] },
+  { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', drops: ['shrimp', 'shrimp', 'waterlettuce'], mats: ['pebble', 'clay', 'pebble'], area: 'bank' },
+  { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', drops: ['lotusroot', 'waterlettuce', 'lotus'], mats: ['clay', 'leaf', 'petal'], area: [.36, .64, .44, .62] },
+  { id: 'cactus', biome: 5, fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', drops: ['cactusflower', 'cactusice', 'desertrose'], mats: ['pebble', 'clay', 'twig'], area: [.1, .9, .25, .9] },
 ];
 export const SPOT_CD = 10 * 60e3;

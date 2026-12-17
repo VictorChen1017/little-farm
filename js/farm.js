@@ -313,7 +313,13 @@ export function mount(view) {
   }
   S.meta.picks ||= {};
   let spotHit = [], pops = [];
-  const spotPos = sp => [sp.biome * BW + BW * sp.fx, GT + (H - GT) * sp.fy];
+  // 採集點每次長出來都換個位置：用上次採集的時間當種子，同一輪位置固定
+  const spotPos = sp => {
+    const seed = S.meta.picks[sp.id] || 0, r = rng(Math.floor(seed / 1000) * 31 + sp.biome * 7 + 1), a = sp.area;
+    if (!seed) return [sp.biome * BW + BW * sp.fx, GT + (H - GT) * sp.fy];
+    if (a === 'bank') { const yf = .3 + r() * .6, [cx, hw] = riverBand(BW, yf), side = r() < .5 ? -1 : 1; return [sp.biome * BW + cx + side * (hw + 24 + r() * 20), GT + (H - GT) * yf]; }
+    return [sp.biome * BW + BW * (a[0] + r() * (a[1] - a[0])), GT + (H - GT) * (a[2] + r() * (a[3] - a[2]))];
+  };
   const spotReady = sp => netNow() - (S.meta.picks[sp.id] || 0) >= SPOT_CD;
   function drawSpots(T) {
     spotHit = [];
@@ -335,8 +341,8 @@ export function mount(view) {
   }
   function pickSpot(sp) {
     if (!spotReady(sp)) return;
-    const id = pick(sp.drops), m = pick(sp.mats), mn = 1 + (Math.random() < .5); S.meta.picks[sp.id] = netNow(); give(id, 1); give(m, mn);
-    const [wx, wy] = spotPos(sp); pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
+    const [wx, wy] = spotPos(sp), id = pick(sp.drops), m = pick(sp.mats), mn = 1 + (Math.random() < .5); S.meta.picks[sp.id] = netNow(); give(id, 1); give(m, mn);
+    pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
     blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}！`);
   }
   function bubble(bx, by, text, icon) {
