@@ -28,6 +28,12 @@ export const LOOT = {
   'spot:reed': { name: '沼澤．蘆葦叢', pools: [
     { rolls: 1, entries: [{ id: 'bug', w: 3 }, { id: 'snail', w: 1 }, { id: 'waterlettuce', w: 1 }] },
     { rolls: 1, entries: [{ id: 'clay', w: 2, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }, { id: 'twig', w: 1, n: [2, 2] }] }] },
+  fish: { name: '湖邊釣魚', pools: [{ rolls: 1, entries: [
+      { id: 'shrimp', w: 18, n: [1, 3] }, { id: 'fish', w: 16, n: [1, 2] }, { id: 'icefish', w: 6, n: [1, 2] },
+      { id: 'lotusroot', w: 10, n: [1, 2] }, { id: 'waterlettuce', w: 10, n: [1, 2] }, { id: 'lotus', w: 6 },
+      { id: 'clay', w: 6, n: [1, 2] }, { id: 'pebble', w: 6, n: [1, 2] }, { id: 'cloth', w: 3 }, { id: 'feather', w: 2 },
+      { bp: 1, w: 4 }, { id: 'island', w: 2 }, { id: 'chip', w: 1 }, { id: 'flyer', w: 1 },
+    ] }] },
   'spot:jar': { name: '小屋．點心罐', pools: [
     { rolls: 1, entries: [{ id: 'eggcake', w: 2 }, { id: 'redturtle', w: 2 }, { id: 'starcandy', w: 3 }, { id: 'fish', w: 2 }, { id: 'bone', w: 2 }] },
     { rolls: 1, entries: [{ id: 'rice', w: 2, n: [2, 2] }, { id: 'petal', w: 1, n: [2, 2] }] }] },

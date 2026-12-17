@@ -38,8 +38,8 @@ export function mount(view) {
       const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
       return h('div', { class: 'card row' }, iconEl(r.out, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : '')),
-          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${MATS[k][1]} ${count(k)}/${v}`))),
-          ...Object.entries(r.need).filter(([k, v]) => count(k) < v).map(([k]) => h('div', { class: 'muted small' }, `${MATS[k][1]}：${MAT_SRC[k]}`))),
+          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${nameOf(k)} ${count(k)}/${v}`))),
+          ...Object.entries(r.need).filter(([k, v]) => count(k) < v).map(([k]) => h('div', { class: 'muted small' }, `${nameOf(k)}：${MAT_SRC[k] || '背包裡的食物'}`))),
         h('button', { class: 'btn small primary', disabled: !canCraft(r) || own, onclick: () => {
           for (const [k, v] of Object.entries(r.need)) take(k, v);
           give(r.out, r.n || 1); award('craft'); blip(990, .15, 'triangle');

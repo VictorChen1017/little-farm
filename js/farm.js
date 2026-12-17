@@ -1,6 +1,7 @@
 import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull } from './store.js';
 import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON, rollSpot } from './items.js';
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
+import { fishReady, openFish } from './fish.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
@@ -327,6 +328,15 @@ export function mount(view) {
     if (daily(r.c).gift && r.state !== 'sleep') { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
   }
   const BUSH_X = [.22, .52, .8], bushPos = j => [FI * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
+  // 池塘碼頭：釣魚點
+  const PI_ = BIOMES.findIndex(b => b.id === 'pond'); let fishHit = null;
+  function drawFishing(T) {
+    const wx = PI_ * BW + BW * .5 + BW * .032 + 62, wy = GT + (H - GT) * .52 - 4, sx = wx - cam; fishHit = null;
+    if (sx < -60 || sx > W + 60) return;
+    const on = fishReady(); art.draw(x, 'rod', sx, wy - 22, 34);
+    if (on) { art.draw(x, 'alert', sx + 14, wy - 52 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 16, wy - 40 + Math.sin(T * 5) * 2, 12); }
+    fishHit = [sx - 30, wy - 64, sx + 30, wy + 6];
+  }
   let bushHit = [];
   function drawBushes(T) {
     bushHit = [];
@@ -394,7 +404,7 @@ export function mount(view) {
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
-    drawBushes(t / 1000); drawSpots(t / 1000);
+    drawBushes(t / 1000); drawFishing(t / 1000); drawSpots(t / 1000);
     for (const r of runtime) update(r, dt);
     for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
     for (const r of [...runtime].sort((a, b) => a.y - b.y)) drawR(r);
@@ -424,6 +434,7 @@ export function mount(view) {
     if (g) { claimGift(g); return; }
     const bh = bushHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (bh && !hitR(px, py)) { openHunt(bh[0]); return; }
+    if (fishHit && px >= fishHit[0] && px <= fishHit[2] && py >= fishHit[1] && py <= fishHit[3] && !hitR(px, py)) { openFish(); return; }
     const r = hitR(px, py);
     drag = { r, x0: e.clientX, lx: e.clientX, ly: e.clientY, t0: e.timeStamp, dist: 0, petAcc: 0, lt: e.timeStamp };
   });

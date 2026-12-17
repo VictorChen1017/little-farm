@@ -26,6 +26,11 @@ export const FOODS = {
   frostberry: { n: '凍莓', i: 'frostberry', aff: 2, full: 15, fx: 'cold', plant: 1, d: '結了一層霜的小莓果，冰冰涼涼。' },
   snowcone: { n: '雪花冰', i: 'snowcone', aff: 2, full: 10, fx: 'cold', d: '冰原上現挖的雪淋上果醬。' },
   icefish: { n: '冰魚', i: 'icefish', aff: 2, full: 30, fx: 'yum', aqua: 1, d: '從冰洞釣上來的小魚，水生的朋友最愛。' },
+  mochi: { n: '麻糬', i: 'mochi', aff: 2, full: 30, fx: 'yum', d: '糯米搗成的 Q 彈麻糬。' },
+  salad: { n: '田園沙拉', i: 'salad', aff: 2, full: 30, fx: 'yum', plant: 1, d: '紅蘿蔔加青菜，清爽的一盤。' },
+  fishsoup: { n: '鮮魚湯', i: 'fishsoup', aff: 3, full: 45, fx: 'yum', aqua: 1, d: '小魚和水芙蓉煮的湯，水生的朋友也能喝。' },
+  jam: { n: '莓果醬', i: 'jam', aff: 3, full: 20, fx: 'sparkle', d: '莓果加蜂蜜熬成的果醬。' },
+  skewer: { n: '烤蘑菇串', i: 'skewer', aff: 2, full: 35, fx: 'yum', d: '用小樹枝串起來烤，香香的。' },
   mushroom: { n: '蘑菇', i: 'mushroom', aff: 2, full: 15, fx: 'yum', d: '森林裡撿的普通蘑菇。' },
   magicmush: { n: '迷幻蘑菇', i: 'magicmush', aff: 1, full: 10, fx: 'psy', d: '顏色怪怪的…吃了會看到彩虹一下下。' },
   cactusflower: { n: '仙人掌花', i: 'cactusflower', aff: 2, full: 10, fx: 'sparkle', d: '沙漠裡難得的粉紅小花。' },
@@ -53,17 +58,24 @@ export const FOODS = {
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹' };
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
-export const WEARS = ['vine', 'gradcap', 'pottery'];
+export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap'];
 
 // 材料分級：常見材料靠各區採集點撿；蜂蜜、紅豆可在雜貨攤用小星星買；羽毛、布料只有打獵拿得到
 // 前期配方只用常見＋可購買材料，後期（late）圖紙才需要打獵限定材料
 export const COMMON = ['twig', 'pebble', 'clay', 'leaf', 'petal', 'rice'];
 export const BUYABLE = ['honey', 'bean'];
 export const HUNT_ONLY = ['feather', 'cloth'];
-export const SHOP = [{ id: 'honey', p: 6 }, { id: 'bean', p: 6 }, { id: 'rice', p: 2 }, { id: 'clay', p: 2 }];
-export const SHOP_DAILY = 3;
+export const SHOP = [{ id: 'honey', p: 6 }, { id: 'bean', p: 6 }, { id: 'rice', p: 2 }, { id: 'clay', p: 2 }, { id: 'twig', p: 1 }, { id: 'pebble', p: 1 }, { id: 'petal', p: 1 }, { id: 'leaf', p: 1 }, { id: 'carrot', p: 2 }, { id: 'veg', p: 2 }, { id: 'fish', p: 3 }, { id: 'starcandy', p: 2 }];
+export const SHOP_DAILY = 5;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
+  { out: 'mochi', n: 2, need: { rice: 2 } },
+  { out: 'salad', need: { carrot: 1, veg: 1 } },
+  { out: 'skewer', need: { mushroom: 2, twig: 1 } },
+  { out: 'jam', n: 2, need: { berry: 2, honey: 1 } },
+  { out: 'fishsoup', need: { fish: 1, waterlettuce: 1 } },
+  { out: 'flowercrown', need: { petal: 3, leaf: 1 } },
+  { out: 'necklace', need: { pebble: 3, twig: 1 } },
   { out: 'eggcake', need: { rice: 1, honey: 1 } },
   { out: 'hammer', bp: 1, need: { twig: 1, pebble: 1 } },
   { out: 'vine', bp: 1, need: { leaf: 2, twig: 1 } },
@@ -71,6 +83,8 @@ export const RECIPES = [
   { out: 'torch', bp: 1, late: 1, need: { twig: 1, feather: 1 } },
   { out: 'mic', bp: 1, late: 1, need: { pebble: 1, cloth: 1 } },
   { out: 'gradcap', bp: 1, late: 1, need: { petal: 1, cloth: 1 } },
+  { out: 'featherpin', bp: 1, late: 1, need: { feather: 2, petal: 1 } },
+  { out: 'knitcap', bp: 1, late: 1, need: { cloth: 2, pebble: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
 export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定' };
@@ -88,7 +102,7 @@ export function take(id, n = 1) { S.meta.inv[id] = Math.max(0, count(id) - n); i
 export const canCraft = r => Object.entries(r.need).every(([k, v]) => count(k) >= v);
 export const known = r => !r.bp || S.meta.bps.includes(r.out);
 
-const bpLeft = () => RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
+export const bpLeft = () => RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
 export const rollLoot = () => rollTable('hunt', bpLeft)[0];
 export const rollSpot = id => rollTable('spot:' + id, bpLeft);
 export function claim(l) {
