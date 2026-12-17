@@ -1,5 +1,5 @@
 import { load, S } from './store.js';
-import { registerPages, go } from './ui.js';
+import { registerPages, go, toast } from './ui.js';
 import { tick } from './sound.js';
 import { el as artEl } from './art.js';
 import * as farm from './farm.js';
@@ -41,4 +41,9 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
   if (IS_BETA) document.body.classList.add('beta');
   syncTime(); startGuide();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // 遊戲檔案先用手機裡存的版本；新版在背景下載好之後提示一下，下次打開就是新版
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('新版本準備好了，重新打開就會更新'); });
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js')); // 等畫面載完再開始存檔案，不跟首次載入搶網路
+}

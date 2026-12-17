@@ -5,7 +5,7 @@
 ## 1. 發佈流程
 
 - `main` = 正式版（`/little-farm/`），`dev` = 測試版（`/little-farm/beta/`，存檔用另一個 IndexedDB `little-farm-beta`，設定裡有開發工具）。
-- 每一輪在 `dev`：`js/version.js` 的 `VERSION` +0.1，`sw.js` 快取名 `little-farm-vN` +1，`js/changelog.js` 最上面加一行。
+- 每一輪在 `dev`：`js/version.js` 的 `VERSION` +0.1，`sw.js` 的 `V` +1（不加的話玩家會一直用手機裡的舊版），`js/changelog.js` 最上面加一行。
 - 驗收後 `dev` 合併到 `main`，升大版（3.0、4.0…），填 `WHATS_NEW['N.0']`，並留快照分支 `release-N.0`。
 - `.github/workflows/pages.yml`（在 main）同時部署 main 根目錄與 dev 的 `/beta`，最後一步會檢查線上的 `version.js`，綠燈 = 已上線。
 
@@ -43,6 +43,7 @@
 | `main.js` | 啟動：載入存檔、註冊頁面、單指保護（拍貼機畫布例外）、新手教學、更新通知 |
 | `store.js` | 全域狀態 `S`（meta / creatures / drawings）、載入與舊存檔遷移、親密度、成就 `BADGES` `BADGE_HINT` `STAGES` `award()` `checkBadges()`、匯出匯入 |
 | `db.js` | IndexedDB key-value：`meta`、`c:動物`、`d:畫`、`p:照片` |
+| `sw.js`（根目錄） | 離線快取：先用手機裡的版本（秒開），`V` 變了才在背景整包換新，換好跳提示；正式版和測試版的快取分開 |
 | `ui.js` | `h()` 建 DOM、`sheet` 彈出卡、toast、頁面切換、`fontReady()`（畫字到 canvas 前先載芫荽字） |
 | `version.js` / `changelog.js` | 版本號、大版更新通知、改版紀錄 |
 | `bases.js` | 動物底稿、`BIOMES`（由左冷到右暖）、食性、移動方式 |
@@ -72,4 +73,6 @@
 - **新成就**：`BADGES` + `BADGE_HINT` + 放進某個 `STAGES`，在對應動作呼叫 `award(id)`（或在 `checkBadges` 用狀態判斷）。
 - **存檔新欄位**：一律放在 `S.meta` 並在使用處給預設值（`??=`），舊存檔就不用遷移；匯出匯入是整個資料庫，自動包含。
 - **畫字到 canvas**：先 `await fontReady(文字)`。
+- **新增 js 檔**：加進 `sw.js` 的 `FILES`（離線快取清單）。
+- **加了新的中文字**（介面文字、物品名…）：跑 `python3 tools/subset-font.py` 重新產生 `fonts/iansui-sub.woff2` 和 `fonts/iansui.css`。沒跑也不會壞，只是新字會改從 Google 下載。
 - **拍貼/拼貼類功能**：參考技能「photo-collage-editor」的踩坑整理。
