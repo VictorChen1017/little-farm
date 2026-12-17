@@ -4,6 +4,7 @@ import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take,
 import { fmtLeft } from './hunt.js';
 import { GAMES } from './games.js';
 import { el } from './art.js';
+import { ACC, ACC_ORDER, SEASONS, drawItem } from './acc.js';
 
 let tab = 'items';
 export function mount(view) {
@@ -58,12 +59,25 @@ export function mount(view) {
           S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(it.id)}！`); render();
         } }, `${it.p}★ 買`)))),
       left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null,
+      ...accShop(),
       h('h3', {}, '收購'), h('p', { class: 'muted small' }, `老闆今天還收 ${sleft} 個。`),
       h('div', { class: 'list' }, ...SELL.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small', disabled: sleft <= 0 || count(it.id) <= 0, onclick: () => {
           if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
         } }, `賣 ${it.p}★`)))));
+  }
+  // 飾品櫃：用小星星買飾品（不算在每日進貨次數裡），買了到衣櫃就能幫動物戴上
+  let season = 'xmas';
+  function accShop() {
+    const ids = ACC_ORDER.filter(id => ACC[id].price != null && (season === 'basic' ? !ACC[id].season : ACC[id].season === season));
+    const icon = id => { const c = h('canvas', { width: 80, height: 80, style: 'width:40px;height:40px' }), x = c.getContext('2d'); x.translate(40, 40); x.scale(.62, .62); drawItem(x, { a: id, x: 0, y: 0, s: 1 }); return c; };
+    return [h('h3', {}, '飾品櫃'), h('p', { class: 'muted small' }, '買了以後到「衣櫃」就能幫動物戴上。'),
+      h('div', { class: 'row wrap' }, ...[...Object.entries(SEASONS), ['basic', '經典']].map(([k, n]) => h('button', { class: 'chip' + (season === k ? ' on' : ''), onclick: () => { season = k; render(); } }, n))),
+      h('div', { class: 'list' }, ...ids.map(id => { const a = ACC[id], own = S.meta.owned.includes(id);
+        return h('div', { class: 'card row' }, icon(id), h('div', { class: 'grow' }, h('b', {}, a.name), h('div', { class: 'muted small' }, own ? '已經有了' : `${a.price}★`)),
+          h('button', { class: 'btn small primary', disabled: own || S.meta.stars < a.price, onclick: () => confirmSheet(`用 ${a.price}★ 買「${a.name}」？`, '買！', () => {
+            S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : '買')); }))];
   }
   function custom() {
     let icon = CUSTOM_ICONS[0], fx = 'yum';
