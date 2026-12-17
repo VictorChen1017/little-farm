@@ -148,12 +148,12 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     const sizer = {};
     const input = h('input', { class: 'input grow', maxlength: 14, placeholder: '自己打字…' });
-    const fonts = h('div', { class: 'row' }, ...[['hand', '手寫風'], ['brush', '毛筆風']].map(([k, n]) => h('button', { class: 'chip' + (k === font ? ' on' : ''), onclick: ev => { font = k; fonts.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); if (sel >= 0) { texts[sel].font = k; if (k === 'brush') loadBrush(''); draw(); } } }, n)));
+    // 毛筆風字型在 iOS 上載不到，先只留手寫風（Victor 2.20）
     const stage = h('div', { class: 'booth-stage' }, cv, menu);
     body.replaceChildren(h('h3', {}, '排一排、加點字吧'), stage,
       h('p', { class: 'muted small' }, '動物、文字、貼紙都可以用手指拖曳；點一下選到，上面會出現小選單可以調大小、前後順序或刪掉。'),
       drawer('文字', h('div', { class: 'row wrap' }, ...PHRASES.map(p => h('button', { class: 'chip', onclick: () => add(p) }, p))),
-        h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')), fonts),
+        h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上'))),
       drawer('拼貼', h('div', { class: 'row wrap' }, ...STICKERS.map(k => h('button', { class: 'chip', onclick: () => addStamp(k) }, el(k, 24))))),
       myAcc.length ? drawer('飾品', h('div', { class: 'row wrap' }, ...myAcc.map(id => h('button', { class: 'chip', title: ACC[id].name, onclick: () => addAcc(id) }, accImg(id))))) : null,
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => confirmSheet('不拍了嗎？這張不會存起來，也不會用掉相紙。', '不拍了', () => s.close()) }, '取消'), h('button', { class: 'btn primary grow', onclick: () => { sel = -1; paintNow(); finish(cv); } }, '完成')));
