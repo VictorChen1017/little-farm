@@ -192,7 +192,7 @@ export const NAMES = ['麻糬', '小湯圓', '豆花', '芝麻', '布丁', '奶�
   '小白', '小黑', '旺財', '來福', '皮蛋', '黑糖', '咪咪', '妞妞', '胖虎', '毛毛', '豆豆', '嘟嘟', '乖乖', '橘子', '年糕', '小虎', '呆呆', '大福', '招財', '牛奶', '小花', '阿財', '虎斑', '肉圓', '黑輪', '小八', '歐利', '圓圓',
   'Lucky', 'Coco', 'Milo', 'Mochi', 'Lucy', 'Max', 'Bella', 'Luna', 'Oreo', 'Kiki', 'Lulu', 'Momo', 'Teddy', 'Bobo', 'Happy', 'Candy', 'Leo', 'Daisy', 'Peanut', 'Cookie', 'Toby', 'Nana', 'Charlie', 'Buddy', 'Muffin',
   // 小彩蛋：粉絲叫的小名（只放小名，不放團名、本名、商標角色名）；糖糖、麻糬、Mochi 上面已經有
-  '泰泰', '果果'];
+  '泰泰', '果果', 'Kookie', 'Hobi', 'TaeTae', 'Nino', '隊長', '木拓'];
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 
 function sample(sh) {
