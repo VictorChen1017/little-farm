@@ -136,7 +136,7 @@ export function openHunt(i, after) {
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
   function land(d, ly, hit) {
     if (hit) {
-      over = true; blip(1040, .2); award('hunt'); S.meta.huntHits = huntHits() + 1;
+      over = true; blip(1040, .2); S.meta.huntHits = huntHits() + 1;
       if (pro) {
         const bull = d < 10, got = [claim(rollPro()), claim(rollPro())]; if (bull) got.push(claim(rollPro()));
         S.meta.stars += 2; got.push('小星星 ×2');
@@ -148,7 +148,7 @@ export function openHunt(i, after) {
     else { shot = null; toast(pro && ly >= 48 && ly <= 196 ? '差一點！往草叢要跑去的方向射射看' : ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
   }
   function finish(title, got) {
-    (S.meta.gf ||= {}).hunted = 1; done(i);
+    (S.meta.gf ||= {}).hunted = 1; award('hunt'); done(i); // 射了就算（中不中都拿得到成就）
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
       h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, 250);
   }
