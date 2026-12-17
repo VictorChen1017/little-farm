@@ -6,7 +6,7 @@ import { rollTable } from './loot.js';
 
 export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
   feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'],
-  goldflake: ['goldflake', '砂金'], nugget: ['nugget', '金塊'] };
+  goldflake: ['goldflake', '砂金'], film_dot: ['film_dot', '粉紅點點相紙'], film_tape: ['film_tape', '和紙膠帶相紙'], film_night: ['film_night', '星空相紙'], nugget: ['nugget', '金塊'] };
 
 // fx：農場裡的反應（全部是整隻動物的動作或疊加效果，任何畫出來的動物都適用）
 export const FOODS = {
@@ -98,6 +98,8 @@ export const BARTER = [{ id: 'honey', n: 5 }, { id: 'bean', n: 5 }];
 export const BARTER_DAILY = 3;
 // 每日特價：羽毛、布料輪流，每天 1 個
 export const SPECIAL = ['feather', 'cloth'], SPECIAL_PRICE = 10;
+// 拍貼機相紙：每張 3★，不限次數
+export const FILMS = ['film_dot', 'film_tape', 'film_night'], FILM_PRICE = 3;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
   { out: 'mochi', n: 2, need: { rice: 2 } },
@@ -129,7 +131,7 @@ export const RECIPES = [
   { out: 'knitcap', bp: 1, late: 1, need: { cloth: 2, pebble: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
-export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
+export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', film_dot: '雜貨攤（拍貼機用）', film_tape: '雜貨攤（拍貼機用）', film_night: '雜貨攤（拍貼機用）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);

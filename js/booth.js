@@ -4,49 +4,95 @@ import * as db from './db.js';
 import { h, sheet, toast, blip, dlName, saveImage } from './ui.js';
 import { thumb } from './acc.js';
 import { el } from './art.js';
+import { FILMS, count, take, nameOf, iconEl } from './items.js';
 
-const FRAMES = [
-  { n: '粉紅', bg: '#fbe3ea', dot: '#f4a7b9', tape: '#f7c6d6' },
-  { n: '天藍', bg: '#e2eff8', dot: '#9bb7e8', tape: '#cfe3f2' },
-  { n: '奶油', bg: '#fff3d1', dot: '#f3d36b', tape: '#f6e3a8' },
-  { n: '薄荷', bg: '#e4f3e2', dot: '#9ed39b', tape: '#cfe8cc' },
-];
+// 相紙款式：決定拍貼照的樣子
+const FRAMES = {
+  film_dot: { bg: '#fbe3ea', dot: '#f4a7b9', tape: '#f7c6d6', ink: '#4a3b32', sub: '#8a7a6a', paper: '#fffaf0' },
+  film_tape: { bg: '#fff3d1', dot: null, tapes: ['#9bb7e8', '#f4a7b9', '#9ed39b', '#f3d36b'], ink: '#4a3b32', sub: '#8a7a6a', paper: '#fffaf0' },
+  film_night: { bg: '#2f3a6b', star: '#fff3c4', tape: '#9bb7e8', ink: '#fffaf0', sub: '#c9d3f0', paper: '#232b52' },
+};
 const STAMPS = ['heartRed', 'star', 'sparkle', 'note'];
+const PHRASES = ['當心教授', '當心咪挺', '陪我寫論文', '研究生禮貌運動', '畢業了沒', '岩壁戰士', '死線戰士', '風好大我好害怕', '開心', '緊張刺激'];
 
 export function openBooth() {
   const all = visible(); if (!all.length) return toast('農場還沒有動物可以一起拍喔');
-  let pick = all.slice(0, Math.min(2, all.length)).map(c => c.id), fr = 0;
+  let pick = all.slice(0, Math.min(2, all.length)).map(c => c.id), fr = FILMS.find(f => count(f)) || FILMS[0];
   const grid = h('div', { class: 'tray' }), frames = h('div', { class: 'row wrap' }), body = h('div', {});
   function renderPick() {
     grid.replaceChildren(...all.map(c => h('button', { class: 'acc' + (pick.includes(c.id) ? ' fav' : ''), onclick: () => {
       if (pick.includes(c.id)) pick = pick.filter(x => x !== c.id); else if (pick.length < 4) pick.push(c.id); else return toast('一次最多 4 隻擠進去');
       renderPick(); } }, thumb(c, 48), h('span', {}, c.name))));
-    frames.replaceChildren(...FRAMES.map((f, i) => h('button', { class: 'chip' + (i === fr ? ' on' : ''), onclick: () => { fr = i; renderPick(); } }, f.n)));
+    frames.replaceChildren(...FILMS.map(f => h('button', { class: 'chip' + (f === fr ? ' on' : ''), onclick: () => { fr = f; renderPick(); } }, iconEl(f, 22), ` ${nameOf(f).replace('相紙', '')} ×${count(f)}`)));
   }
   renderPick();
   const s = sheet(body);
-  body.append(h('h3', {}, '拍貼機'), h('p', { class: 'muted small' }, '選 1 到 4 隻動物，再挑一個底色。'), grid, frames,
+  body.append(h('h3', {}, '拍貼機'), h('p', { class: 'muted small' }, '選 1 到 4 隻動物，再挑一種相紙。拍一次用掉一張相紙，相紙在雜貨攤買。'), grid, frames,
     h('button', { class: 'btn primary wide', onclick: shoot }, ...[el('camera', 22), ' 喀嚓！']));
   function shoot() {
     const cs = all.filter(c => pick.includes(c.id)); if (!cs.length) return toast('先選至少一隻動物');
+    if (!count(fr)) return toast(`${nameOf(fr)}用完了，去雜貨攤買幾張吧`);
+    take(fr, 1);
     const f = FRAMES[fr], W = 600, H = 760, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
-    x.fillStyle = '#fffaf0'; x.fillRect(0, 0, W, H);
+    x.fillStyle = f.paper; x.fillRect(0, 0, W, H);
     x.fillStyle = f.bg; x.beginPath(); x.roundRect(30, 30, W - 60, H - 170, 24); x.fill();
-    x.fillStyle = f.dot; for (let i = 0; i < 40; i++) { x.globalAlpha = .35; x.beginPath(); x.arc(40 + Math.random() * (W - 80), 40 + Math.random() * (H - 190), 4 + Math.random() * 6, 0, 7); x.fill(); } x.globalAlpha = 1;
+    if (f.dot) { x.fillStyle = f.dot; for (let i = 0; i < 40; i++) { x.globalAlpha = .35; x.beginPath(); x.arc(40 + Math.random() * (W - 80), 40 + Math.random() * (H - 190), 4 + Math.random() * 6, 0, 7); x.fill(); } x.globalAlpha = 1; }
+    if (f.star) { for (let i = 0; i < 60; i++) { x.globalAlpha = .4 + Math.random() * .6; x.fillStyle = f.star; x.beginPath(); x.arc(40 + Math.random() * (W - 80), 40 + Math.random() * (H - 190), 1 + Math.random() * 2.5, 0, 7); x.fill(); } x.globalAlpha = 1; x.save(); x.beginPath(); x.arc(W - 110, 110, 34, 0, 7); x.arc(W - 94, 98, 30, 0, 7, true); x.fillStyle = f.star; x.fill('evenodd'); x.restore(); }
+    if (f.tapes) { x.globalAlpha = .75; for (let i = 0; i < 9; i++) { x.save(); x.translate(50 + Math.random() * (W - 100), 50 + Math.random() * (H - 230)); x.rotate((Math.random() - .5) * 1.4); x.fillStyle = f.tapes[i % f.tapes.length]; x.fillRect(-55, -12, 110, 24); x.restore(); } x.globalAlpha = 1; }
     const n = cs.length, sz = n === 1 ? 380 : n === 2 ? 280 : 240;
     const pos = n === 1 ? [[W / 2, 330]] : n === 2 ? [[190, 330], [410, 330]] : n === 3 ? [[170, 250], [430, 250], [300, 450]] : [[175, 220], [425, 220], [175, 450], [425, 450]];
-    cs.forEach((c, i) => { const t = thumb(c, sz / 2); x.save(); x.translate(pos[i][0], pos[i][1]); x.rotate((Math.random() - .5) * .16); x.drawImage(t, -sz / 2, -sz / 2, sz, sz); x.restore(); });
+    cs.forEach((c, i) => { const t = thumb(c, sz / 2); x.save(); x.translate(pos[i][0], pos[i][1]); if (f.star) { const g = x.createRadialGradient(0, 0, sz * .1, 0, 0, sz * .5); g.addColorStop(0, 'rgba(255,248,225,.95)'); g.addColorStop(.75, 'rgba(255,248,225,.8)'); g.addColorStop(1, 'rgba(255,248,225,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, sz * .5, 0, 7); x.fill(); } x.rotate((Math.random() - .5) * .16); x.drawImage(t, -sz / 2, -sz / 2, sz, sz); x.restore(); });
     // 手繪貼紙
     for (let i = 0; i < 5; i++) { const ic = el(STAMPS[i % STAMPS.length], 44); x.drawImage(ic, 50 + Math.random() * (W - 140), 50 + Math.random() * (H - 280), 44, 44); }
-    x.fillStyle = f.tape; x.globalAlpha = .85; x.save(); x.translate(80, 40); x.rotate(-.3); x.fillRect(-60, -16, 120, 32); x.restore(); x.save(); x.translate(W - 80, 40); x.rotate(.3); x.fillRect(-60, -16, 120, 32); x.restore(); x.globalAlpha = 1;
+    x.fillStyle = f.tape || f.tapes[0]; x.globalAlpha = .85; x.save(); x.translate(80, 40); x.rotate(-.3); x.fillRect(-60, -16, 120, 32); x.restore(); x.save(); x.translate(W - 80, 40); x.rotate(.3); x.fillRect(-60, -16, 120, 32); x.restore(); x.globalAlpha = 1;
     const d = new Date(), ds = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
-    x.fillStyle = '#4a3b32'; x.textAlign = 'center'; x.font = '40px Iansui, sans-serif'; x.fillText(cs.map(c => c.name).join(' ♡ '), W / 2, H - 80, W - 80);
-    x.font = '24px Iansui, sans-serif'; x.fillStyle = '#8a7a6a'; x.fillText(`${S.meta.owner || ''}的小屋　${ds}`, W / 2, H - 36);
+    x.fillStyle = f.paper === '#fffaf0' ? '#4a3b32' : f.ink; x.textAlign = 'center'; x.font = '40px Iansui, sans-serif'; x.fillText(cs.map(c => c.name).join(' ♡ '), W / 2, H - 80, W - 80);
+    x.font = '24px Iansui, sans-serif'; x.fillStyle = f.sub; x.fillText(`${S.meta.owner || ''}的小屋　${ds}`, W / 2, H - 36);
     blip(1200, .08, 'square');
+    decorate(cv, f);
+  }
+  // 加字：預設詞組或自己打字，手寫風／毛筆風，可以調大小、用手指拖曳位置
+  function decorate(base, f) {
+    const W = base.width, H = base.height, cv = h('canvas', { class: 'full', style: 'border-radius:12px; touch-action:none' }); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'); let texts = [], sel = -1, font = 'hand', drag = null;
+    const FONT = { hand: 'Iansui, sans-serif', brush: '"LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", serif' };
+    const col = f.paper === '#fffaf0' ? '#4a3b32' : '#fffaf0';
+    function draw() {
+      x.drawImage(base, 0, 0);
+      texts.forEach((t, i) => { x.save(); x.translate(t.x, t.y); x.rotate(t.r); x.font = `${t.font === 'brush' ? 'bold ' : ''}${t.size}px ${FONT[t.font]}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.lineWidth = t.size / 6; x.strokeStyle = col === '#4a3b32' ? 'rgba(255,250,240,.95)' : 'rgba(35,43,82,.9)'; x.lineJoin = 'round'; x.strokeText(t.s, 0, 0); x.fillStyle = col; x.fillText(t.s, 0, 0);
+        if (i === sel) { const w = x.measureText(t.s).width; x.setLineDash([8, 6]); x.strokeStyle = '#e5738f'; x.lineWidth = 3; x.strokeRect(-w / 2 - 10, -t.size / 2 - 8, w + 20, t.size + 16); x.setLineDash([]); }
+        x.restore(); });
+    }
+    function loadBrush(str) { // 毛筆風字型只下載用得到的字
+      const id = 'brushfont'; document.getElementById(id)?.remove();
+      const all = [...new Set(texts.map(t => t.s).join('') + str)].join('');
+      document.head.append(h('link', { id, rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=${encodeURIComponent(all)}&display=swap` }));
+      setTimeout(() => document.fonts.load(`bold 40px "LXGW WenKai TC"`, all).then(draw, draw), 50);
+    }
+    function add(str) { if (!str) return; texts.push({ s: str, x: W / 2, y: 120 + (texts.length % 4) * 90, size: 56, font, r: (Math.random() - .5) * .25 }); sel = texts.length - 1; if (font === 'brush') loadBrush(str); draw(); sizer.value = 56; }
+    const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
+    cv.addEventListener('pointerdown', e => { const [mx, my] = pos(e); sel = texts.findLastIndex(t => Math.abs(mx - t.x) < t.s.length * t.size * .55 + 10 && Math.abs(my - t.y) < t.size * .7);
+      if (sel >= 0) { drag = [mx - texts[sel].x, my - texts[sel].y]; sizer.value = texts[sel].size; cv.setPointerCapture(e.pointerId); } draw(); });
+    cv.addEventListener('pointermove', e => { if (!drag || sel < 0) return; const [mx, my] = pos(e); texts[sel].x = mx - drag[0]; texts[sel].y = my - drag[1]; draw(); });
+    const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    const sizer = h('input', { type: 'range', min: 24, max: 140, value: 56, class: 'grow', oninput: e => { if (sel >= 0) { texts[sel].size = +e.target.value; draw(); } } });
+    const input = h('input', { class: 'input grow', maxlength: 14, placeholder: '自己打字…' });
+    const fonts = h('div', { class: 'row' }, ...[['hand', '手寫風'], ['brush', '毛筆風']].map(([k, n]) => h('button', { class: 'chip' + (k === font ? ' on' : ''), onclick: ev => { font = k; fonts.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); if (sel >= 0) { texts[sel].font = k; if (k === 'brush') loadBrush(''); draw(); } } }, n)));
+    body.replaceChildren(h('h3', {}, '加點字吧'), cv,
+      h('p', { class: 'muted small' }, '點詞組或自己打字就會貼上；用手指拖曳位置，點一下字可以再調大小或刪掉。'),
+      h('div', { class: 'row wrap' }, ...PHRASES.map(p => h('button', { class: 'chip', onclick: () => add(p) }, p))),
+      h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')),
+      fonts,
+      h('div', { class: 'row' }, h('span', { class: 'small' }, '大小'), sizer, h('button', { class: 'btn small', onclick: () => { if (sel >= 0) { texts.splice(sel, 1); sel = -1; draw(); } } }, '刪掉這段字')),
+      h('button', { class: 'btn primary wide', onclick: () => { sel = -1; draw(); finish(cv); } }, '完成'));
+    draw();
+  }
+  function finish(cv) {
     const url = cv.toDataURL('image/jpeg', .88), id = uid();
     db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); award('photo'); });
     body.replaceChildren(h('h3', {}, '拍好了！'), h('img', { src: url, class: 'full', style: 'border-radius:12px' }),
-      h('p', { class: 'muted small' }, '已經收進相簿。'),
+      h('p', { class: 'muted small' }, `已經收進相簿。${nameOf(fr)}還剩 ${count(fr)} 張。`),
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => saveImage(url, dlName(`${S.meta.owner || ''}的小屋-拍貼`)) }, '下載'),
         h('button', { class: 'btn primary grow', onclick: () => s.close() }, '好')));
   }
