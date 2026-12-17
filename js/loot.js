@@ -1,6 +1,7 @@
 // 掉落機率表（類似 Minecraft 的 loot table）
 // 每個來源一張表；表裡有幾個 pool，每個 pool 各抽 rolls 次。
 // entry：{ id, w: 權重, n: [最少, 最多] }；{ bp: 1, w } 代表合成圖紙（先給前期圖紙，都拿到才給後期）。
+// 圖紙可以加 src：{ bp: 1, src: 'fish' } 只會抽到 RECIPES 裡標 src: 'fish' 的圖紙（釣魚專屬），沒標的是打獵的。
 // 機率 = 該項權重 ÷ 同一個 pool 的權重總和。要調平衡只改這個檔案。
 export const LOOT = {
   hunt: {
@@ -11,12 +12,12 @@ export const LOOT = {
       { id: 'feather', w: 12, n: [1, 2] }, { id: 'cloth', w: 12, n: [1, 2] }, { id: 'honey', w: 5, n: [1, 2] }, { id: 'bean', w: 5, n: [1, 2] },
       // 一般食物
       { id: 'fish', w: 2, n: [1, 2] }, { id: 'bone', w: 2, n: [1, 2] }, { id: 'carrot', w: 2, n: [1, 2] }, { id: 'veg', w: 2, n: [1, 2] },
-      { id: 'bug', w: 2, n: [1, 2] }, { id: 'shrimp', w: 2, n: [1, 2] }, { id: 'berry', w: 2, n: [1, 2] }, { id: 'lotusroot', w: 2, n: [1, 2] },
-      { id: 'waterlettuce', w: 2, n: [1, 2] }, { id: 'abai', w: 2, n: [1, 1] }, { id: 'snail', w: 2, n: [1, 2] }, { id: 'starcandy', w: 2, n: [1, 2] },
+      { id: 'bug', w: 2, n: [1, 2] }, { id: 'berry', w: 2, n: [1, 2] },
+      { id: 'abai', w: 2, n: [1, 1] }, { id: 'snail', w: 2, n: [1, 2] }, { id: 'starcandy', w: 2, n: [1, 2] },
       // 肉類（稀有）
       { id: 'boar', w: 2 }, { id: 'goat', w: 2 }, { id: 'muntjac', w: 2 }, { id: 'squirrel', w: 1 }, { id: 'sambar', w: 1 }, { id: 'macaque', w: 1 },
       // 朋友彩蛋道具
-      { id: 'profrec', w: 2 }, { id: 'ticket', w: 2 }, { id: 'flyer', w: 2 }, { id: 'chip', w: 2 }, { id: 'island', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 },
+      { id: 'profrec', w: 2 }, { id: 'ticket', w: 2 }, { id: 'flyer', w: 2 }, { id: 'chip', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 },
       { id: 'chatlog', w: 1 }, { id: 'latebell', w: 1 }, { id: 'alcohol', w: 1 }, { id: 'mos', w: 1 },
     ] }],
   },
@@ -33,7 +34,7 @@ export const LOOT = {
       { id: 'shrimp', w: 18, n: [1, 3] }, { id: 'fish', w: 16, n: [1, 2] }, { id: 'icefish', w: 6, n: [1, 2] },
       { id: 'lotusroot', w: 10, n: [1, 2] }, { id: 'waterlettuce', w: 10, n: [1, 2] }, { id: 'lotus', w: 6 },
       { id: 'clay', w: 6, n: [1, 2] }, { id: 'pebble', w: 6, n: [1, 2] }, { id: 'cloth', w: 3 }, { id: 'feather', w: 2 },
-      { bp: 1, w: 4 }, { id: 'island', w: 2 }, { id: 'resmap', w: 1 }, { id: 'chip', w: 1 }, { id: 'flyer', w: 1 },
+      { bp: 1, src: 'fish', w: 6 }, { id: 'island', w: 3 }, { id: 'creekwater', w: 2 }, { id: 'chip', w: 1 }, { id: 'flyer', w: 1 },
     ] }] },
   gold: { name: '河邊淘金（每一盤）', pools: [{ rolls: 1, entries: [
       { id: 'goldflake', w: 12, n: [1, 2] }, { id: 'pebble', w: 5, n: [1, 2] }, { id: 'clay', w: 3 }, { id: 'nugget', w: 1 },
@@ -65,10 +66,10 @@ export const LOOT = {
 export function rollTable(key, bpLeft = () => []) {
   const out = [];
   for (const pool of LOOT[key].pools) for (let k = 0; k < (pool.rolls || 1); k++) {
-    const left = bpLeft(), ents = pool.entries.filter(e => !e.bp || left.length);
+    const all = bpLeft(), mine = e => all.filter(r => (r.src || 'hunt') === (e.src || 'hunt')), ents = pool.entries.filter(e => !e.bp || mine(e).length);
     let r = Math.random() * ents.reduce((s, e) => s + e.w, 0), e = ents[0];
     for (const x of ents) { if ((r -= x.w) < 0) { e = x; break; } }
-    if (e.bp) { const early = left.filter(x => !x.late); out.push({ bp: (early.length ? early : left)[Math.floor(Math.random() * (early.length ? early : left).length)].out }); continue; }
+    if (e.bp) { const left = mine(e), early = left.filter(x => !x.late); out.push({ bp: (early.length ? early : left)[Math.floor(Math.random() * (early.length ? early : left).length)].out }); continue; }
     const [a, b] = e.n || [1, 1]; out.push({ id: e.id, n: a + Math.floor(Math.random() * (b - a + 1)) });
   }
   return out;

@@ -10,8 +10,8 @@ export function openFish(after) {
   if (!fishReady()) return toast(`魚兒還在休息，${fmtLeft()} 後再來`);
   const W = 320, H = 260, cv = h('canvas', { class: 'hunt-cv', style: 'aspect-ratio: 320 / 260' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const info = h('p', { class: 'muted small' }, '點一下拋竿。浮標「咚」地沉下去的瞬間，馬上再點一下就能釣到！太早點魚會跑掉。共有 3 次機會。');
-  let state = 'idle', t = 0, biteAt = 0, biteT = 0, tries = 3, last = performance.now(), alive = true, ripple = [];
+  const info = h('p', { class: 'muted small' }, '點一下拋竿。浮標「咚」地沉下去的瞬間，馬上再點一下就能釣到！太早點魚會跑掉。可以釣到 2 條，失手 3 次就收竿。');
+  let caught = 0, got = [], state = 'idle', t = 0, biteAt = 0, biteT = 0, tries = 3, last = performance.now(), alive = true, ripple = [];
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, '湖邊釣魚'), cv, info), { onClose: () => { alive = false; } });
   const BX = W * .58, BY = 150;
   function frame(now) {
@@ -40,9 +40,11 @@ export function openFish(after) {
     if (state === 'done') return;
     if (state === 'idle') { state = 'wait'; biteAt = t + 1.4 + Math.random() * 2.6; ripple.push({ r: 4, a: 1 }); blip(420, .08, 'triangle'); return; }
     if (state === 'wait') { state = 'idle'; return lose('太早了，魚被嚇跑了'); }
-    if (state === 'bite') { state = 'done'; blip(1040, .2); award('fish'); const quick = biteT < .3, got = rollTable('fish', bpLeft).map(claim); if (quick) got.push(...rollTable('fish', bpLeft).map(claim)); finish(quick ? '眼明手快！大豐收！' : '釣到了！', got); }
+    if (state === 'bite') { blip(1040, .2); award('fish'); const quick = biteT < .3, g = rollTable('fish', bpLeft).map(claim); if (quick) g.push(...rollTable('fish', bpLeft).map(claim)); got.push(...g);
+      if (++caught >= 2) { state = 'done'; return finish(quick ? '眼明手快！大豐收！' : '兩條都釣到了！', got); }
+      state = 'idle'; toast(`${quick ? '眼明手快！' : '釣到了！'}${g.join('、')}　再拋一次竿吧`); }
   });
-  function lose(msg) { tries--; if (tries > 0) return toast(`${msg}（還有 ${tries} 次）`); state = 'done'; finish('今天魚兒不太賞臉…', [claim({ id: 'waterlettuce', n: 1 })]); }
+  function lose(msg) { tries--; if (tries > 0) return toast(`${msg}（還有 ${tries} 次）`); state = 'done'; finish(got.length ? '收竿！' : '今天魚兒不太賞臉…', got.length ? got : [claim({ id: 'waterlettuce', n: 1 })]); }
   function finish(title, got) {
     S.meta.fish = { slot: slot() }; saveMeta();
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
