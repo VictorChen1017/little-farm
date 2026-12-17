@@ -13,6 +13,7 @@ import { tutorial, askOwner } from './intro.js';
 import { GROUPS, BADGE_TOUR, replay } from './coach.js';
 import { VERSION, IS_BETA } from './version.js';
 import { devPanel } from './devtools.js';
+import { soft, applyVol, chime } from './sound.js';
 
 let filter = 'all';
 export function mount(view, focusId) {
@@ -31,6 +32,7 @@ export function mount(view, focusId) {
         : h('p', { class: 'muted center' }, '這裡還沒有朋友，去畫一隻吧！'));
   }
   function detail(c) {
+    soft('diary');
     const b = BASES[c.base] || BASES.blank;
     const name = h('input', { class: 'input', value: c.name, maxlength: 12, onchange: () => { c.name = name.value.trim() || c.name; saveC(c); award('rename'); render(); } });
     const hab = h('select', { class: 'input', onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.filter(x => bOpen(x.id) || x.id === c.habitat).map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
@@ -81,6 +83,7 @@ export function mount(view, focusId) {
   }
   // 相簿：拍貼機一本，其他照片按月份分本；點進去一頁 4 張，可以左右翻頁
   async function album() {
+    soft('album');
     const all = []; for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) all.push(p); }
     const books = [], booth = all.filter(p => p.biome === '拍貼機');
     if (booth.length) books.push({ title: '拍貼機', list: booth });
@@ -127,7 +130,10 @@ export function mount(view, focusId) {
       const a = h('a', { href: URL.createObjectURL(zip(files)), download: `little-farm-${fmtDate(Date.now()).replaceAll('/', '')}.zip` }); document.body.append(a); a.click(); a.remove();
     }
     const s = sheet(h('div', {}, h('h3', {}, '設定'),
-      h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.sound, onchange: e => { S.meta.sound = e.target.checked; saveMeta(); } }), '音效'),
+      h('div', { class: 'row wrap sound-row' },
+        h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.sound !== false, onchange: e => { S.meta.sound = e.target.checked; saveMeta(); applyVol(); chime(); } }), '聲音'),
+        h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.amb !== false, onchange: e => { S.meta.amb = e.target.checked; saveMeta(); applyVol(); } }), '環境音')),
+      h('label', { class: 'row vol-row' }, h('span', { class: 'small' }, '音量'), h('input', { type: 'range', class: 'grow', min: 0, max: 100, value: Math.round((S.meta.vol ?? .8) * 100), oninput: e => { S.meta.vol = e.target.value / 100; applyVol(); }, onchange: () => { saveMeta(); chime(); } })),
       h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱'), h('button', { class: 'btn', onclick: () => { s.close(); const t = sheet(h('div', {}, h('h3', {}, '重看教學'), h('div', { class: 'list' }, h('button', { class: 'btn wide', onclick: () => { t.close(); tutorial(); } }, '新手介紹'), ...GROUPS.map(([n], gi) => h('button', { class: 'btn wide', onclick: () => replay(gi) }, n))))); } }, '重看教學')),
       h('h4', {}, '備份'),
       h('p', { class: 'muted small' }, '存檔放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip（含所有畫作、物品和照片），之後再匯入就能接著玩。'),

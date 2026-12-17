@@ -1,5 +1,6 @@
 import { S, uid, saveC, saveD, saveMeta, diary, checkBadges, deleteCreature, deleteDrawing, award } from './store.js';
 import { h, go, sheet, toast } from './ui.js';
+import { flutePhrase, fanfare } from './sound.js';
 import { BASES, BIOMES, MOVES, TRAITS, NAMES, pick, BASE_ORDER } from './bases.js';
 import { thumb } from './acc.js';
 import { openList, syncBiomes, bOpen } from './unlock.js';
@@ -49,14 +50,14 @@ export function nameSheet(c) {
       c.habitat = hab.value; if (isBlank) c.move = mv.value;
       c.isDraft = false; c.arrivedAt = Date.now();
       diary(c, `來到了${BIOMES.find(b => b.id === c.habitat).name}`);
-      await saveC(c); s.close(); checkBadges();
+      await saveC(c); s.close(); checkBadges(); flutePhrase('new');
       if (c.base !== 'blank') {
         const before = new Set(openList()); S.meta.unlocks = (S.meta.unlocks || 0) + 1; saveMeta();
         const nb = openList().filter(id => !before.has(id) && id !== c.base);
         if (nb.length) setTimeout(() => toast(`解鎖新底稿：${nb.map(id => BASES[id].name).join('、')}！`), 900);
         if (nb.includes('salmon')) award('salmon');
       }
-      const nbm = syncBiomes(); if (nbm.length) { setTimeout(() => toast(`新地圖打開了：${nbm.map(b => b.name).join('、')}！`), 1600); }
+      const nbm = syncBiomes(); if (nbm.length) { setTimeout(() => { toast(`新地圖打開了：${nbm.map(b => b.name).join('、')}！`); fanfare('map'); }, 1600); }
       const farm = await import('./farm.js'); farm.focus(c.id); go('farm');
     } }, '放進農場')));
   name.focus();

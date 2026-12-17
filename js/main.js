@@ -1,5 +1,6 @@
 import { load, S } from './store.js';
 import { registerPages, go } from './ui.js';
+import { tick } from './sound.js';
 import { el as artEl } from './art.js';
 import * as farm from './farm.js';
 import * as draw from './draw.js';
@@ -27,7 +28,7 @@ for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => 
 window.addEventListener('touchstart', e => { if (e.touches.length > 1 && e.target?.tagName === 'CANVAS') e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 const TAB_ART = { farm: 'sprout', draw: 'pencil', bag: 'backpack', codex: 'book', wardrobe: 'dress' };
-document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').replaceChildren(artEl(TAB_ART[b.dataset.tab], 26)); b.addEventListener('click', () => go(b.dataset.tab)); });
+document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').replaceChildren(artEl(TAB_ART[b.dataset.tab], 26)); b.addEventListener('click', () => { tick(); go(b.dataset.tab); }); });
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();

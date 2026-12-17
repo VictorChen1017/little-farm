@@ -10,6 +10,7 @@ import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
 import { h, sheet, toast, blip, go, ib, fontReady } from './ui.js';
 import { applyBiomeNames } from './store.js';
+import { band, scene, stopScene } from './sound.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
@@ -490,6 +491,7 @@ export function mount(view) {
     if (flyT !== null) { cam += (flyT - cam) * Math.min(1, dt * 6); if (Math.abs(flyT - cam) < 1) flyT = null; }
     else if (!drag && Math.abs(vel) > 5) { cam -= vel * dt; vel *= Math.pow(.04, dt); }
     cam = clampCam(cam); lastCam = cam;
+    { const bid = BIOMES[curB()].id; scene(bid, isNight(), weatherOf(bid) === 'rain'); }
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
@@ -598,7 +600,7 @@ export function mount(view) {
     if (fx === 'explore') { r.runHat = 'strawhat'; r.boostT = 10; r.state = 'walk'; [r.tx, r.ty] = spot(r); note(r, `${r.c.name} 戴上草帽，出發冒險！`); blip(1100); return; }
     const [kind, msg, dur, em, ic] = FX[fx] || FX.yum;
     r.state = 'act'; r.act = [kind, fav ? '最愛這個！' : fx === 'pond' && !WATER.includes(r.c.habitat) ? '嗯…還可以' : msg, fav ? 'heartRed' : ic]; r.timer = r.actDur = dur;
-    burst(r, fav ? 'heartRed' : em, fx === 'proud' ? 8 : 4); blip(fav ? 1040 : 820);
+    burst(r, fav ? 'heartRed' : em, fx === 'proud' ? 8 : 4); if (fx === 'dance' && kind === 'dance') band('dance'); else blip(fav ? 1040 : 820);
     if (fx === 'glow') r.glowT = 15;
     if (fx === 'dizzy' || fx === 'psy') r.dizzyT = fx === 'psy' ? 5 : 8;
     if (fx === 'proud') burst(r, 'confetti', 4);
@@ -728,5 +730,5 @@ export function mount(view) {
     openPet: () => { const r = runtime.find(q => { const sx = q.x - cam; return sx > 0 && sx < W; }) || runtime[0]; if (r) { flyTo(r.x - W / 2); openCard(r); } },
     booth: () => enterBooth({ cur: curB(), biomeImg: biomeImage }),
   });
-  return { unmount() { alive = false; ro.disconnect(); } };
+  return { unmount() { alive = false; ro.disconnect(); stopScene(); } };
 }

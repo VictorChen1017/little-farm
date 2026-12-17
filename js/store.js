@@ -1,5 +1,6 @@
 import * as db from './db.js';
 import { toast } from './ui.js';
+import { chime, fanfare, flutePhrase } from './sound.js';
 import { BIOMES, BASES } from './bases.js';
 
 export const S = { meta: null, creatures: [], drawings: new Map() };
@@ -64,7 +65,7 @@ export function addAff(c, n) {
   const after = levelOf(c.affection);
   if (after > before) {
     diary(c, `和你更親近了（${'♥'.repeat(after)}）`);
-    toast(`${c.name} 的親密度升到 ${after} 級！`);
+    toast(`${c.name} 的親密度升到 ${after} 級！`); flutePhrase('lv');
     if (after >= 3) award('lv3');
     if (after === 5) award('lv5');
   }
@@ -95,6 +96,8 @@ export function award(id) {
   if (S.meta.badges.includes(id)) return;
   S.meta.badges.push(id); S.meta.stars += 3; saveMeta();
   toast(`獲得成就章：${BADGES[id]}（+3★）`);
+  const st = STAGES.find(s => s.ids.includes(id));
+  if (st && st.ids.every(b => S.meta.badges.includes(b))) setTimeout(() => fanfare('stage'), 300); else chime();
 }
 export function checkBadges() {
   const live = S.creatures.filter(c => !c.isDraft);

@@ -56,17 +56,7 @@ export function confirmSheet(text, okText, onOk) {
       h('button', { class: 'btn', onclick: () => s.close() }, '取消'),
       h('button', { class: 'btn warn', onclick: () => { s.close(); onOk(); } }, okText))));
 }
-let ac;
-export function blip(f = 660, d = 0.12, type = 'sine') {
-  if (!S.meta?.sound) return;
-  try {
-    ac ||= new AudioContext();
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + d);
-    g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
-  } catch { }
-}
+export { blip } from './sound.js';
 export const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
 // 下載圖片：用 blob 連結讓手機也吃到自訂檔名；檔名 = 前綴-日期-當日流水號
