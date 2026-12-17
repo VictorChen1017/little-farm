@@ -64,19 +64,32 @@ export function mount(view, focusId) {
     sheet(h('div', {}, h('h3', {}, '成就章'), h('ul', { class: 'badges' }, ...Object.entries(BADGES).map(([k, v]) =>
       h('li', { class: S.meta.badges.includes(k) ? 'got' : '' }, S.meta.badges.includes(k) ? artEl('medal', 22) : artEl('lock', 22), ' ' + v)))));
   }
+  // 相簿：拍貼機一本，其他照片按月份分本；點進去一頁 4 張，可以左右翻頁
   async function album() {
-    const grid = h('div', { class: 'album' });
-    const s = sheet(h('div', {}, h('h3', {}, '相簿'), S.meta.album.length ? grid : h('p', { class: 'muted' }, '在農場按右上角的相機就能拍照')));
-    for (const id of S.meta.album) {
-      const p = await db.get('p:' + id); if (!p) continue;
-      grid.append(h('div', { class: 'photo' }, h('i', { class: 'tape t2' }), h('img', { src: p.data, onclick: () => viewPhoto(p) }), h('span', { class: 'muted small' }, fmtDate(p.at))));
-    }
-    function viewPhoto(p) {
-      s.close();
-      const v = sheet(h('div', { class: 'center' }, h('img', { src: p.data, class: 'full' }),
-        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => saveImage(p.data, dlName(`${S.meta.owner || '我'}的小屋-${p.biome || '農場'}`, p.at)) }, '下載'),
-          h('button', { class: 'btn warn', onclick: () => confirmSheet('刪除這張照片？', '刪除', async () => { S.meta.album = S.meta.album.filter(i => i !== p.id); await db.del('p:' + p.id); saveMeta(); v.close(); album(); }) }, '刪除'))));
-    }
+    const all = []; for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) all.push(p); }
+    const books = [], booth = all.filter(p => p.biome === '拍貼機');
+    if (booth.length) books.push({ title: '拍貼機', list: booth });
+    for (const p of all.filter(p => p.biome !== '拍貼機')) { const d = new Date(p.at), t = `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`; let b = books.find(b => b.title === t); if (!b) books.push(b = { title: t, list: [] }); b.list.push(p); }
+    const s = sheet(h('div', {}, h('h3', {}, '相簿'), books.length ? h('div', { class: 'books' }, ...books.map(b => h('button', { class: 'book', onclick: () => { s.close(); openBook(b, 0); } },
+      h('i', { class: 'tape t2' }), h('img', { src: b.list[0].data }), h('b', {}, b.title), h('span', { class: 'muted small' }, `${b.list.length} 張`)))) : h('p', { class: 'muted' }, '在農場按右上角的相機就能拍照')));
+  }
+  function openBook(b, pg) {
+    const N = 4, pages = Math.max(1, Math.ceil(b.list.length / N)), page = h('div', { class: 'album' }), lbl = h('span', { class: 'muted small' });
+    const show = (k, dir = 0) => { pg = Math.max(0, Math.min(pages - 1, k)); lbl.textContent = `${pg + 1} / ${pages}`; prev.disabled = pg === 0; next.disabled = pg === pages - 1;
+      page.replaceChildren(...b.list.slice(pg * N, pg * N + N).map((p, j) => h('div', { class: 'photo' }, h('i', { class: 'tape t2' }), h('img', { src: p.data, onclick: () => { v.close(); viewPhoto(b, pg * N + j); } }), h('span', { class: 'muted small' }, fmtDate(p.at)))));
+      if (dir) { page.classList.remove('flip-l', 'flip-r'); void page.offsetWidth; page.classList.add(dir > 0 ? 'flip-l' : 'flip-r'); } };
+    const prev = h('button', { class: 'btn small', onclick: () => show(pg - 1, -1) }, '‹ 上一頁'), next = h('button', { class: 'btn small', onclick: () => show(pg + 1, 1) }, '下一頁 ›');
+    let sx = null; page.addEventListener('pointerdown', e => { sx = e.clientX; }); page.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 50) show(pg + (e.clientX < sx ? 1 : -1), e.clientX < sx ? 1 : -1); sx = null; });
+    const v = sheet(h('div', {}, h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => { v.close(); album(); } }, '‹ 相簿'), h('h3', { class: 'grow', style: 'margin:0' }, b.title)),
+      page, h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, prev, lbl, next)));
+    show(pg);
+  }
+  function viewPhoto(b, i) {
+    const p = b.list[i];
+    const v = sheet(h('div', { class: 'center' }, h('img', { src: p.data, class: 'full', style: 'max-height:62vh;object-fit:contain' }),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { v.close(); openBook(b, Math.floor(i / 4)); } }, '‹ 回到這頁'),
+        h('button', { class: 'btn', onclick: () => saveImage(p.data, dlName(`${S.meta.owner || '我'}的小屋-${p.biome || '農場'}`, p.at)) }, '下載'),
+        h('button', { class: 'btn warn', onclick: () => confirmSheet('刪除這張照片？', '刪除', async () => { S.meta.album = S.meta.album.filter(x => x !== p.id); await db.del('p:' + p.id); saveMeta(); v.close(); b.list.splice(i, 1); b.list.length ? openBook(b, Math.min(Math.floor(i / 4), Math.ceil(b.list.length / 4) - 1)) : album(); }) }, '刪除'))));
   }
   function settings() {
     const file = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden', onchange: () => {

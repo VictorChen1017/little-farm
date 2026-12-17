@@ -199,3 +199,10 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 .drawer > summary { padding: 9px 2px; font-size: 15px; cursor: pointer; list-style: none; }
 .drawer > summary::before { content: '▸ '; } .drawer[open] > summary::before { content: '▾ '; }
 .drawer[open] { padding-bottom: 8px; }
+.books { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 12px; margin-top: 8px; }
+.book { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 10px 8px; border: 1.5px solid #c9b597; border-radius: 6px 12px 12px 6px; border-left: 6px solid #d9b98f; background: var(--card); font: inherit; color: var(--ink); cursor: pointer; box-shadow: 0 2px 6px rgba(74,59,50,.15); }
+.book img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 4px; }
+.album .photo img { aspect-ratio: 3 / 4; object-fit: cover; width: 100%; }
+.album { touch-action: pan-y; min-height: 300px; align-items: start; align-content: start; }
+.flip-l { animation: flipL .25s ease-out; } .flip-r { animation: flipR .25s ease-out; }
+@keyframes flipL { from { opacity: .2; transform: translateX(30px); } } @keyframes flipR { from { opacity: .2; transform: translateX(-30px); } }
