@@ -73,7 +73,7 @@ export function mount(view, focusId) {
         return h('div', { class: 'bstage' + (done ? ' done' : '') }, h('div', { class: 'row', style: 'align-items:center' }, h('b', { class: 'grow' }, `第 ${i + 1} 階段　${st.name}`), h('span', { class: 'muted small' }, `${n} / ${st.ids.length}`)),
           h('ul', { class: 'badges' }, ...st.ids.map(id => h('li', { class: got(id) ? 'got' : '' }, got(id) ? artEl('medal', 22) : artEl('lock', 22), h('span', {}, ' ' + BADGES[id], got(id) ? null : h('small', { class: 'muted hint' }, BADGE_HINT[id]))))),
           S.meta.stageGot.includes(i) ? h('div', { class: 'muted small center' }, `已領取：${prize}`)
-            : h('button', { class: 'btn wide' + (done ? ' primary' : ''), disabled: !done, onclick: () => { S.meta.stars += st.stars; for (const [k, v] of Object.entries(st.items)) give(k, v); S.meta.stageGot.push(i); saveMeta(); toast(`領到了 ${prize}！`); render(); } }, done ? `領取階段獎勵：${prize}` : `完成後可以領：${prize}`));
+            : h('button', { class: 'btn wide' + (done ? ' primary' : ''), disabled: !done, onclick: () => { S.meta.stars += st.stars; for (const [k, v] of Object.entries(st.items)) give(k, v); S.meta.stageGot.push(i); saveMeta(); toast(`領到了 ${prize}！`); render(); } }, done ? `領取階段獎勵：${prize}` : `階段獎勵：${prize}`));
       })); };
     render(); sheet(body);
   }
