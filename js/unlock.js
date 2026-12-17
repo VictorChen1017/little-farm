@@ -23,10 +23,9 @@ export function isOpen(id) {
 }
 export const openList = () => Object.keys(RULE).filter(isOpen);
 export function lockHint(id) {
-  const r = RULE[id], need = [];
-  if (r.n != null ? (S.meta.unlocks || 0) < r.n : !drawn().has(r.after)) need.push(r.n != null ? `再畫 ${r.n - (S.meta.unlocks || 0)} 隻範例動物` : `先畫一隻${BASES[r.after].name}`);
-  const hb = BASES[id].habitat; if (!bOpen(hb)) need.push(`打開「${BIOMES.find(b => b.id === hb).name}」`);
-  return need.join('，');
+  const r = RULE[id], hb = BASES[id].habitat, bo = bOpen(hb), draw = r.n != null ? (S.meta.unlocks || 0) >= r.n : drawn().has(r.after);
+  const bt = `打開「${BIOMES.find(b => b.id === hb).name}」`, dt = r.n != null ? `再畫 ${r.n - (S.meta.unlocks || 0)} 隻範例動物` : `畫過一隻${BASES[r.after].name}`;
+  return !bo && !draw ? `${bt}，並${dt}` : !bo ? bt : dt;
 }
 
 // 生態區解鎖：照「畫好的動物總數」一區一區打開。先開小屋～林間小徑，往右開到沙石園，最後往左開到冰原。
