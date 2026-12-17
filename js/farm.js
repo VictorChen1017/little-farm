@@ -78,6 +78,8 @@ function buildBiome(i, BW, H, GT, dpr) {
   x.lineTo(BW + 20, H); x.lineTo(-10, H); x.closePath(); x.fillStyle = g; x.fill();
   x.lineWidth = 2.5; x.strokeStyle = INK; x.beginPath(); for (let px = 0; px < BW + 20; px += 20) { const q = Math.min(px, BW); q ? x.lineTo(q, GT + Math.sin((i * BW + q) / 40) * 3) : x.moveTo(0, GT + Math.sin(i * BW / 40) * 3); } x.stroke();
   const gy = f => GT + GH * f;
+  // 裝飾別跨過左右邊界（不然交界處會被切成一半）
+  const inX = (m = 70) => m + rnd() * (BW - 2 * m), clampX = (cx, r) => Math.min(Math.max(cx, r + 8), BW - r - 8);
   const tuft = (tx, ty, col = '#6fae6a') => wline(x, [[tx - 6, ty - 2], [tx - 2, ty + 4], [tx, ty - 8], [tx + 2, ty + 4], [tx + 7, ty - 3]], rnd, 2, col);
   const D = {
     house() {
@@ -90,14 +92,14 @@ function buildBiome(i, BW, H, GT, dpr) {
       blob(x, hx + hw * .7, gy(.12), hw * .35, 12, '#e8956b', rnd, 2);
       blob(x, BW * .72, gy(.55), 16, 15, '#f4a7b9', rnd); wline(x, [[BW * .72 - 10, gy(.55) - 6], [BW * .72 + 8, gy(.55) + 8]], rnd, 1.5);
       for (let k = 0; k < 3; k++) { const px = BW * (.55 + k * .12); wrect(x, px - 10, GT - 4, 20, 18, '#c9a27e', rnd); blob(x, px, GT - 12, 12, 10, ['#f4a7b9', '#f3e27a', '#c99be0'][k], rnd, 1.5); }
-      for (let k = 0; k < 14; k++) blob(x, rnd() * BW, gy(.2 + rnd() * .75), 2.5, 2, 'rgba(176,124,90,.35)', rnd, 0, 6);
+      for (let k = 0; k < 14; k++) blob(x, inX(), gy(.2 + rnd() * .75), 2.5, 2, 'rgba(176,124,90,.35)', rnd, 0, 6);
     },
     meadow() {
       for (let px = 40; px < BW - 40; px += 42) wrect(x, px, GT - 30, 8, 38, '#e6c9a0', rnd);
       wline(x, [[36, GT - 20], [BW - 36, GT - 20]], rnd, 4, '#c9a27e'); wline(x, [[36, GT - 6], [BW - 36, GT - 6]], rnd, 4, '#c9a27e');
       for (let k = 0; k < 40; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9));
       for (let k = 0; k < 14; k++) { const fx = rnd() * BW, fy = gy(.1 + rnd() * .85); wline(x, [[fx, fy], [fx, fy - 16]], rnd, 2, '#6fae6a'); blob(x, fx, fy - 20, 7, 7, '#fffdf8', rnd, 1.2, 10); }
-      for (let k = 0; k < 30; k++) blob(x, rnd() * BW, gy(.1 + rnd() * .88), 3.5, 3.5, pick(['#f4a7b9', '#f3e27a', '#fff', '#c99be0']), rnd, 0, 8);
+      for (let k = 0; k < 30; k++) blob(x, inX(), gy(.1 + rnd() * .88), 3.5, 3.5, pick(['#f4a7b9', '#f3e27a', '#fff', '#c99be0']), rnd, 0, 8);
     },
     forest() {
       for (let k = 0; k < 6; k++) {
@@ -106,7 +108,7 @@ function buildBiome(i, BW, H, GT, dpr) {
         blob(x, tx, GT - th - 10, 42 + rnd() * 12, 38, '#6fae6a', rnd); blob(x, tx - 22, GT - th + 14, 26, 22, '#7fbf78', rnd); blob(x, tx + 24, GT - th + 10, 26, 22, '#5f9e5c', rnd);
       }
       for (let k = 0; k < 7; k++) { const mx = rnd() * BW, my = gy(.15 + rnd() * .8); wrect(x, mx - 4, my - 10, 8, 12, '#fffdf8', rnd); blob(x, mx, my - 12, 13, 8, '#d96c6c', rnd, 2); blob(x, mx - 4, my - 14, 2, 2, '#fff', rnd, 0, 6); blob(x, mx + 5, my - 12, 2, 2, '#fff', rnd, 0, 6); }
-      for (let k = 0; k < 26; k++) blob(x, rnd() * BW, gy(.05 + rnd() * .93), 5, 3, pick(['#e8956b', '#f3d36b', '#c9a27e']), rnd, 0, 8);
+      for (let k = 0; k < 26; k++) blob(x, inX(), gy(.05 + rnd() * .93), 5, 3, pick(['#e8956b', '#f3d36b', '#c9a27e']), rnd, 0, 8);
       for (let k = 0; k < 20; k++) tuft(rnd() * BW, gy(.1 + rnd() * .88), '#4f8a4c');
     },
     river() {
@@ -123,26 +125,26 @@ function buildBiome(i, BW, H, GT, dpr) {
       for (let k = 0; k < 16; k++) { const tx = rnd() * BW, yf = .05 + rnd() * .9, [cx, hw] = riverBand(BW, yf); if (Math.abs(tx - cx) > hw + 40 && !(tx > cx && Math.abs(gy(yf) - gy(.52)) < 45)) tuft(tx, gy(yf)); }
     },
     swamp() {
-      for (let k = 0; k < 4; k++) { const px = BW * (.14 + k * .24 + rnd() * .06), py = gy(.25 + rnd() * .6); blob(x, px, py, 48 + rnd() * 26, 16 + rnd() * 8, '#7fa596', rnd, 2); blob(x, px - 10, py - 3, 24, 6, 'rgba(255,255,255,.18)', rnd, 0); blob(x, px + 14, py + 2, 9, 5, '#7fbf78', rnd, 1.4); }
+      for (let k = 0; k < 4; k++) { const prx = 48 + rnd() * 26, px = clampX(BW * (.14 + k * .24 + rnd() * .06), prx + 16), py = gy(.25 + rnd() * .6); blob(x, px, py, prx, 16 + rnd() * 8, '#7fa596', rnd, 2); blob(x, px - 10, py - 3, 24, 6, 'rgba(255,255,255,.18)', rnd, 0); blob(x, px + 14, py + 2, 9, 5, '#7fbf78', rnd, 1.4); }
       const log = (lx, ly) => { x.save(); x.translate(lx, ly); x.rotate(-.12); x.beginPath(); x.roundRect(-46, -10, 92, 20, 10); x.fillStyle = '#7a5c44'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); x.beginPath(); x.ellipse(46, 0, 6, 10, 0, 0, 7); x.fillStyle = '#b08362'; x.fill(); x.stroke(); blob(x, -10, -10, 14, 5, '#6f9e5a', rnd, 1.2); x.restore(); };
       log(BW * .68, gy(.78));
       for (let k = 0; k < 14; k++) { const rx = rnd() * BW, ry = gy(.1 + rnd() * .85); wline(x, [[rx, ry], [rx + (rnd() - .5) * 8, ry - 40]], rnd, 2, '#5f8a52'); wline(x, [[rx + 4, ry], [rx + 10, ry - 28]], rnd, 1.6, '#6f9e5a'); blob(x, rx, ry - 42, 3, 8, '#8a6a4f', rnd, 1, 8); }
       for (let k = 0; k < 20; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9), '#5f8a52');
-      const mist = x.createLinearGradient(0, GT, 0, GT + 60); mist.addColorStop(0, 'rgba(255,255,255,.45)'); mist.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = mist; x.fillRect(0, GT, BW, 60);
+      for (let k = 0; k < 6; k++) { const a = .4 * (1 - k / 6), mist = x.createLinearGradient(0, 0, BW, 0); mist.addColorStop(0, 'rgba(255,255,255,0)'); mist.addColorStop(.18, `rgba(255,255,255,${a})`); mist.addColorStop(.82, `rgba(255,255,255,${a})`); mist.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = mist; x.fillRect(0, GT + k * 10, BW, 10); } // 霧：上下、左右都漸淡
     },
     snow() {
-      for (let k = 0; k < 5; k++) { const ix = BW * (.12 + k * .19 + rnd() * .05), iy = gy(.2 + rnd() * .7); blob(x, ix, iy, 40 + rnd() * 30, 12 + rnd() * 6, '#cfe6f0', rnd, 1.8); wline(x, [[ix - 18, iy - 3], [ix + 4, iy - 5]], rnd, 2, 'rgba(255,255,255,.9)'); }
-      for (let k = 0; k < 7; k++) blob(x, rnd() * BW, gy(.1 + rnd() * .85), 30 + rnd() * 26, 12 + rnd() * 8, '#fbfdff', rnd, 1.6);
+      for (let k = 0; k < 5; k++) { const irx = 40 + rnd() * 30, ix = clampX(BW * (.12 + k * .19 + rnd() * .05), irx), iy = gy(.2 + rnd() * .7); blob(x, ix, iy, irx, 12 + rnd() * 6, '#cfe6f0', rnd, 1.8); wline(x, [[ix - 18, iy - 3], [ix + 4, iy - 5]], rnd, 2, 'rgba(255,255,255,.9)'); }
+      for (let k = 0; k < 7; k++) blob(x, inX(), gy(.1 + rnd() * .85), 30 + rnd() * 26, 12 + rnd() * 8, '#fbfdff', rnd, 1.6);
       const ix = BW * .78, iy = GT + 26; x.beginPath(); x.arc(ix, iy, 46, Math.PI, 0); x.closePath(); x.fillStyle = '#f7fbfd'; x.fill(); wline(x, [[ix - 46, iy], [ix - 40, iy - 24], [ix - 22, iy - 41], [ix, iy - 46], [ix + 22, iy - 41], [ix + 40, iy - 24], [ix + 46, iy], [ix - 46, iy]], rnd, 2.2);
       for (const r of [16, 30]) wline(x, [[ix - Math.sqrt(46 * 46 - r * r), iy - r], [ix + Math.sqrt(46 * 46 - r * r), iy - r]], rnd, 1.2, 'rgba(120,150,170,.6)');
       x.beginPath(); x.arc(ix + 18, iy, 14, Math.PI, 0); x.fillStyle = '#8aa6b8'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke();
-      for (let k = 0; k < 40; k++) blob(x, rnd() * BW, gy(.03 + rnd() * .95), 1.8, 1.8, 'rgba(160,190,210,.5)', rnd, 0, 6);
-      for (let k = 0; k < 5; k++) blob(x, rnd() * BW, gy(.15 + rnd() * .8), 10 + rnd() * 6, 7, pick(['#c9c3b8', '#b9b2a6']), rnd, 1.6);
+      for (let k = 0; k < 40; k++) blob(x, inX(), gy(.03 + rnd() * .95), 1.8, 1.8, 'rgba(160,190,210,.5)', rnd, 0, 6);
+      for (let k = 0; k < 5; k++) blob(x, inX(), gy(.15 + rnd() * .8), 10 + rnd() * 6, 7, pick(['#c9c3b8', '#b9b2a6']), rnd, 1.6);
     },
     taiga() {
       const pine = (tx, ty, s) => { wrect(x, tx - 5 * s, ty - 16 * s, 10 * s, 18 * s, '#8a6a4f', rnd); for (let k = 0; k < 3; k++) { const w = (44 - k * 10) * s, top = ty - (40 + k * 26) * s - 30 * s, base = ty - (14 + k * 26) * s; x.beginPath(); x.moveTo(tx - w, base); x.lineTo(tx, top); x.lineTo(tx + w, base); x.closePath(); x.fillStyle = ['#4f8463', '#5b9470', '#68a37c'][k]; x.fill(); wline(x, [[tx - w, base], [tx, top], [tx + w, base], [tx - w, base]], rnd, 2); x.beginPath(); x.moveTo(tx - w * .35, top + (base - top) * .35); x.lineTo(tx, top); x.lineTo(tx + w * .35, top + (base - top) * .35); x.quadraticCurveTo(tx, top + (base - top) * .5, tx - w * .35, top + (base - top) * .35); x.fillStyle = '#fbfdff'; x.fill(); } };
       for (let k = 0; k < 6; k++) pine(60 + (BW - 120) * (k + .2 + rnd() * .6) / 6, GT + 14, .8 + rnd() * .35);
-      for (let k = 0; k < 6; k++) blob(x, rnd() * BW, gy(.12 + rnd() * .82), 26 + rnd() * 20, 9 + rnd() * 5, '#f4f9fb', rnd, 1.4);
+      for (let k = 0; k < 6; k++) blob(x, inX(), gy(.12 + rnd() * .82), 26 + rnd() * 20, 9 + rnd() * 5, '#f4f9fb', rnd, 1.4);
       for (let k = 0; k < 3; k++) pine(BW * (.2 + k * .3 + rnd() * .1), gy(.55 + rnd() * .3), .55);
       for (let k = 0; k < 16; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9), '#4f8463');
     },
@@ -161,8 +163,8 @@ function buildBiome(i, BW, H, GT, dpr) {
       const glow = x.createRadialGradient(lx - 40, GT - 90, 5, lx - 40, GT - 60, 110); glow.addColorStop(0, 'rgba(255,210,130,.55)'); glow.addColorStop(1, 'rgba(255,210,130,0)');
       x.fillStyle = glow; x.fillRect(lx - 160, GT - 110, 240, 220);
       blob(x, lx - 40, GT - 100, 16, 12, '#e8956b', rnd);
-      for (let k = 0; k < 7; k++) blob(x, rnd() * BW, gy(.12 + rnd() * .8), 26 + rnd() * 18, 10 + rnd() * 6, pick(['#c9c3b8', '#d8d0c2', '#b9b2a6']), rnd);
-      for (let k = 0; k < 40; k++) blob(x, rnd() * BW, gy(.05 + rnd() * .93), 1.8, 1.4, 'rgba(180,140,80,.4)', rnd, 0, 6);
+      for (let k = 0; k < 7; k++) blob(x, inX(), gy(.12 + rnd() * .8), 26 + rnd() * 18, 10 + rnd() * 6, pick(['#c9c3b8', '#d8d0c2', '#b9b2a6']), rnd);
+      for (let k = 0; k < 40; k++) blob(x, inX(), gy(.05 + rnd() * .93), 1.8, 1.4, 'rgba(180,140,80,.4)', rnd, 0, 6);
     },
   };
   D[b.id]();
