@@ -1,5 +1,5 @@
 import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull } from './store.js';
-import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON } from './items.js';
+import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON, rollSpot } from './items.js';
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
@@ -341,7 +341,7 @@ export function mount(view) {
   }
   function pickSpot(sp) {
     if (!spotReady(sp)) return;
-    const [wx, wy] = spotPos(sp), id = pick(sp.drops), m = pick(sp.mats), mn = 2; S.meta.picks[sp.id] = netNow(); give(id, 1); give(m, mn);
+    const [wx, wy] = spotPos(sp), got = rollSpot(sp.id), [{ id }, mm] = got, m = mm?.id, mn = mm?.n; S.meta.picks[sp.id] = netNow(); for (const g of got) give(g.id, g.n);
     pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
     blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}！`);
   }
@@ -476,6 +476,7 @@ export function mount(view) {
     }
     function feed(k) {
       const f = food(k), fav = k === b.fav, now = curFull(c);
+      if (f.meat && c.diet === 'herb') { r.state = 'act'; r.act = ['wiggle', '我不吃肉啦…', 'veg']; r.timer = r.actDur = 2; note(r, `${c.name} 是草食性的，聞了一下就把頭轉開了`); return; }
       if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !f.keep) take(k);
       if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);

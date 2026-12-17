@@ -1,0 +1,57 @@
+// 掉落機率表（類似 Minecraft 的 loot table）
+// 每個來源一張表；表裡有幾個 pool，每個 pool 各抽 rolls 次。
+// entry：{ id, w: 權重, n: [最少, 最多] }；{ bp: 1, w } 代表合成圖紙（先給前期圖紙，都拿到才給後期）。
+// 機率 = 該項權重 ÷ 同一個 pool 的權重總和。要調平衡只改這個檔案。
+export const LOOT = {
+  hunt: {
+    name: '打獵（射中草叢）',
+    pools: [{ rolls: 1, entries: [
+      { bp: 1, w: 10 },
+      // 少見材料
+      { id: 'feather', w: 12, n: [1, 2] }, { id: 'cloth', w: 12, n: [1, 2] }, { id: 'honey', w: 5, n: [1, 2] }, { id: 'bean', w: 5, n: [1, 2] },
+      // 一般食物
+      { id: 'fish', w: 2, n: [1, 2] }, { id: 'bone', w: 2, n: [1, 2] }, { id: 'carrot', w: 2, n: [1, 2] }, { id: 'veg', w: 2, n: [1, 2] },
+      { id: 'bug', w: 2, n: [1, 2] }, { id: 'shrimp', w: 2, n: [1, 2] }, { id: 'berry', w: 2, n: [1, 2] }, { id: 'lotusroot', w: 2, n: [1, 2] },
+      { id: 'waterlettuce', w: 2, n: [1, 2] }, { id: 'abai', w: 2, n: [1, 1] }, { id: 'snail', w: 2, n: [1, 2] }, { id: 'starcandy', w: 2, n: [1, 2] },
+      // 肉類（稀有）
+      { id: 'boar', w: 2 }, { id: 'goat', w: 2 }, { id: 'muntjac', w: 2 }, { id: 'squirrel', w: 1 }, { id: 'sambar', w: 1 }, { id: 'macaque', w: 1 },
+      // 朋友彩蛋道具
+      { id: 'profrec', w: 2 }, { id: 'ticket', w: 2 }, { id: 'flyer', w: 2 }, { id: 'chip', w: 2 }, { id: 'island', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 },
+    ] }],
+  },
+  'spot:jar': { name: '小屋．點心罐', pools: [
+    { rolls: 1, entries: [{ id: 'eggcake', w: 2 }, { id: 'redturtle', w: 2 }, { id: 'starcandy', w: 3 }, { id: 'fish', w: 2 }, { id: 'bone', w: 2 }] },
+    { rolls: 1, entries: [{ id: 'rice', w: 2, n: [2, 2] }, { id: 'petal', w: 1, n: [2, 2] }] }] },
+  'spot:clover': { name: '花草原．草地', pools: [
+    { rolls: 1, entries: [{ id: 'snail', w: 2 }, { id: 'carrot', w: 1 }, { id: 'berry', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'petal', w: 1, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }, { id: 'twig', w: 1, n: [2, 2] }] }] },
+  'spot:shroom': { name: '林間小徑．蘑菇叢', pools: [
+    { rolls: 1, entries: [{ id: 'mushroom', w: 2 }, { id: 'magicmush', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'twig', w: 2, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }] }] },
+  'spot:creek': { name: '河川．溪邊石縫', pools: [
+    { rolls: 1, entries: [{ id: 'shrimp', w: 2 }, { id: 'waterlettuce', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'pebble', w: 2, n: [2, 2] }, { id: 'clay', w: 1, n: [2, 2] }] }] },
+  'spot:lotus': { name: '荷花池塘．荷花', pools: [
+    { rolls: 1, entries: [{ id: 'lotusroot', w: 1 }, { id: 'waterlettuce', w: 1 }, { id: 'lotus', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'clay', w: 1, n: [2, 2] }, { id: 'leaf', w: 1, n: [2, 2] }, { id: 'petal', w: 1, n: [2, 2] }] }] },
+  'spot:cactus': { name: '暖沙石園．仙人掌', pools: [
+    { rolls: 1, entries: [{ id: 'cactusflower', w: 1 }, { id: 'cactusice', w: 1 }, { id: 'desertrose', w: 1 }] },
+    { rolls: 1, entries: [{ id: 'pebble', w: 1, n: [2, 2] }, { id: 'clay', w: 1, n: [2, 2] }, { id: 'twig', w: 1, n: [2, 2] }] }] },
+};
+
+// bpLeft()：還沒拿到的圖紙清單（由 items.js 傳入，避免循環引用）
+export function rollTable(key, bpLeft = () => []) {
+  const out = [];
+  for (const pool of LOOT[key].pools) for (let k = 0; k < (pool.rolls || 1); k++) {
+    const left = bpLeft(), ents = pool.entries.filter(e => !e.bp || left.length);
+    let r = Math.random() * ents.reduce((s, e) => s + e.w, 0), e = ents[0];
+    for (const x of ents) { if ((r -= x.w) < 0) { e = x; break; } }
+    if (e.bp) { const early = left.filter(x => !x.late); out.push({ bp: (early.length ? early : left)[Math.floor(Math.random() * (early.length ? early : left).length)].out }); continue; }
+    const [a, b] = e.n || [1, 1]; out.push({ id: e.id, n: a + Math.floor(Math.random() * (b - a + 1)) });
+  }
+  return out;
+}
+// 給開發者工具看的機率表（百分比）
+export function lootReport() {
+  return Object.entries(LOOT).map(([k, t]) => ({ key: k, name: t.name, pools: t.pools.map(p => { const tot = p.entries.reduce((s, e) => s + e.w, 0); return p.entries.map(e => ({ id: e.bp ? '合成圖紙' : e.id, pct: e.w / tot * 100, n: e.n || [1, 1] })); }) }));
+}

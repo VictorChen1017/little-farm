@@ -2,7 +2,7 @@ import { INK } from './render.js';
 // 形狀：['e', 圖層, cx, cy, rx, ry, 旋轉] 橢圓；['l', 圖層, [[x,y],...]] 折線
 export const BASES = {
   cat: {
-    name: '小貓', habitat: 'house', move: 'walk', fav: 'fish',
+    name: '小貓', habitat: 'house', move: 'walk', fav: 'fish', diet: 'carn',
     acts: [['stretch', '伸懶腰～'], ['wiggle', '玩毛線'], ['jump', '喵！']],
     shapes: [['e', 'body', 245, 330, 115, 70], ['e', 'body', 370, 240, 72, 62],
       ['l', 'body', [[318, 200], [322, 140], [358, 182]]], ['l', 'body', [[384, 180], [418, 140], [428, 205]]],
@@ -11,7 +11,7 @@ export const BASES = {
       ['e', 'pat', 395, 232, 5, 8], ['e', 'pat', 350, 232, 5, 8], ['l', 'pat', [[366, 258], [374, 264], [382, 258]]]],
   },
   dog: {
-    name: '小狗', habitat: 'meadow', move: 'walk', fav: 'bone',
+    name: '小狗', habitat: 'meadow', move: 'walk', fav: 'bone', diet: 'omni',
     acts: [['wiggle', '搖尾巴'], ['jump', '汪！'], ['spin', '追蝴蝶']],
     shapes: [['e', 'body', 245, 320, 122, 68], ['e', 'body', 372, 235, 70, 62], ['e', 'body', 435, 258, 32, 22],
       ['e', 'body', 335, 225, 22, 46, 0.35],
@@ -20,7 +20,7 @@ export const BASES = {
       ['e', 'pat', 392, 225, 6, 8], ['e', 'pat', 462, 252, 8, 7]],
   },
   rabbit: {
-    name: '兔子', habitat: 'meadow', move: 'hop', fav: 'carrot',
+    name: '兔子', habitat: 'meadow', move: 'hop', fav: 'carrot', diet: 'herb',
     acts: [['stand', '張望'], ['wiggle', '嚼嚼'], ['jump', '蹦！']],
     shapes: [['e', 'body', 240, 345, 105, 82], ['e', 'body', 352, 255, 62, 55],
       ['e', 'body', 322, 150, 20, 66, -0.2], ['e', 'body', 368, 148, 20, 66, 0.15],
@@ -28,7 +28,7 @@ export const BASES = {
       ['e', 'pat', 372, 248, 5, 7], ['e', 'pat', 410, 268, 6, 5]],
   },
   turtle: {
-    name: '烏龜', habitat: 'pond', move: 'crawl', fav: 'veg',
+    name: '烏龜', habitat: 'pond', move: 'crawl', fav: 'veg', diet: 'herb',
     acts: [['shrink', '縮頭…'], ['stand', '曬太陽'], ['wiggle', '慢慢來']],
     shapes: [['l', 'body', [[110, 365], [130, 290], [190, 245], [255, 235], [320, 245], [375, 290], [395, 365], [110, 365]]],
       ['l', 'pat', [[190, 300], [255, 280], [320, 300], [300, 350], [210, 350], [190, 300]]],
@@ -37,7 +37,7 @@ export const BASES = {
       ['e', 'pat', 448, 326, 5, 6]],
   },
   gecko: {
-    name: '守宮', habitat: 'desert', move: 'dash', fav: 'bug',
+    name: '守宮', habitat: 'desert', move: 'dash', fav: 'bug', diet: 'carn',
     acts: [['stand', '舔眼睛'], ['wiggle', '尾巴晃晃'], ['shrink', '趴著']],
     shapes: [['e', 'body', 250, 335, 105, 38], ['e', 'body', 390, 318, 56, 36],
       ['l', 'limb', [[148, 338], [95, 352], [62, 380], [72, 410], [100, 405]]],
@@ -46,13 +46,13 @@ export const BASES = {
       ['e', 'pat', 405, 305, 8, 9], ['e', 'pat', 230, 330, 9, 7], ['e', 'pat', 285, 340, 8, 6]],
   },
   salmon: {
-    name: '鮭魚', habitat: 'river', move: 'swim', fav: 'shrimp',
+    name: '鮭魚', habitat: 'river', move: 'swim', fav: 'shrimp', diet: 'carn',
     acts: [['wiggle', '啵啵'], ['jump', '嘩啦！'], ['spin', '轉圈圈']],
     shapes: [['e', 'body', 260, 300, 150, 62], ['l', 'limb', [[112, 300], [45, 245], [62, 300], [45, 355], [112, 300]]],
       ['l', 'limb', [[215, 242], [250, 195], [295, 240]]], ['l', 'limb', [[235, 358], [258, 392], [282, 358]]],
       ['l', 'pat', [[330, 255], [318, 300], [330, 345]]], ['e', 'pat', 365, 285, 7, 8], ['l', 'pat', [[400, 318], [410, 312]]]],
   },
-  blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
+  blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', diet: 'omni', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
 };
 export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko'];
 
@@ -64,6 +64,7 @@ export const BIOMES = [
   { id: 'pond', name: '荷花池塘', ground: '#b9dfb8', hill: '#9ccfa6' },
   { id: 'desert', name: '暖沙石園', ground: '#f0dca8', hill: '#e8c98c' },
 ];
+export const DIETS = { herb: '草食', omni: '雜食', carn: '肉食' };
 export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄', swim: '游泳' };
 export const TOYS = ['ball', 'yarn', 'leaf'];
 export const TRAITS = ['愛撒嬌', '貪吃', '好奇寶寶', '愛睡覺', '活潑', '害羞', '慢條斯理', '黏人'];

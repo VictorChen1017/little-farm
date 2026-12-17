@@ -6,6 +6,8 @@ import { ACC_ORDER } from './acc.js';
 import { el } from './art.js';
 import * as db from './db.js';
 import { VERSION, WHATS_NEW } from './version.js';
+import { lootReport } from './loot.js';
+import { nameOf, iconEl } from './items.js';
 
 export function devPanel() {
   const act = (label, fn, msg) => h('button', { class: 'btn', onclick: async () => { await fn(); saveMeta(); toast(msg || `完成：${label}`); } }, label);
@@ -27,10 +29,16 @@ export function devPanel() {
       act('動物今天的禮物和好感上限重置', () => Promise.all(S.creatures.map(c => { c.daily = null; return saveC(c); })))),
     h('h4', {}, '其他'),
     h('div', { class: 'row wrap' },
+      h('button', { class: 'btn', onclick: lootSheet }, '掉落機率表'),
       h('button', { class: 'btn', onclick: () => whatsNew(true) }, '預覽更新說明卡'),
       h('button', { class: 'btn warn', onclick: () => confirmSheet('清空測試版的全部存檔？', '清空', async () => { await db.replaceAll([]); location.reload(); }) }, '清空存檔'))));
 }
 
+function lootSheet() {
+  sheet(h('div', {}, h('h3', {}, '掉落機率表'), h('p', { class: 'muted small' }, '數值在 js/loot.js 調整。每個 pool 各抽一次。'),
+    ...lootReport().map(t => h('div', { class: 'card' }, h('b', {}, t.name), ...t.pools.map((p, i) => h('div', {}, t.pools.length > 1 ? h('div', { class: 'muted small' }, `第 ${i + 1} 份`) : null,
+      h('table', { class: 'loot' }, ...p.sort((a, b) => b.pct - a.pct).map(e => h('tr', {}, h('td', {}, e.id === '合成圖紙' ? el('scroll', 18) : iconEl(e.id, 18)), h('td', {}, e.id === '合成圖紙' ? e.id : nameOf(e.id)), h('td', {}, `${e.pct.toFixed(1)}%`), h('td', { class: 'muted' }, e.n[0] === e.n[1] ? `×${e.n[0]}` : `×${e.n[0]}–${e.n[1]}`))))))))));
+}
 const SAMPLE = { title: '示範：這次更新了什麼', items: [{ art: 'sprout', text: '這裡放新功能的說明，一行一項。' }, { art: 'star', text: '大版本合進正式版時，在 js/version.js 的 WHATS_NEW 填內容。' }] };
 export function whatsNew(preview) {
   const major = parseInt(VERSION), note = preview ? SAMPLE : WHATS_NEW[`${major}.0`];

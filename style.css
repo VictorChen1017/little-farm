@@ -151,3 +151,4 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .here::after { content: ' ✎'; opacity: .5; font-size: 12px; }
 
 body.beta::before { content: '測試版'; position: fixed; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; background: #f3d36b; border: 1.5px solid var(--ink); border-radius: 10px; padding: 0 8px; font-size: 12px; pointer-events: none; opacity: .85; }
+table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.loot td { padding: 2px 4px; } table.loot td:nth-child(3) { text-align: right; }

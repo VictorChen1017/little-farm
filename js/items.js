@@ -2,6 +2,7 @@ import { S, saveMeta } from './store.js';
 import { pick } from './bases.js';
 import { ACC } from './acc.js';
 import * as art from './art.js';
+import { rollTable } from './loot.js';
 
 export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
   feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'] };
@@ -26,13 +27,19 @@ export const FOODS = {
   cactusflower: { n: '仙人掌花', i: 'cactusflower', aff: 2, full: 10, fx: 'sparkle', d: '沙漠裡難得的粉紅小花。' },
   cactusice: { n: '仙人掌冰', i: 'cactusice', aff: 3, full: 20, fx: 'cold', d: '紫紅色的冰，消暑又好吃。' },
   desertrose: { n: '沙漠玫瑰', i: 'desertrose', aff: 2, full: 0, fx: 'obsess', d: '長得像玫瑰的石頭，亮亮的讓人看到入迷。' },
-  abai: { n: '阿拜', i: 'millet', aff: 1, full: 100, fx: 'full', d: '用小米做的原住民傳統食物，一口就飽足感全滿！' },
+  abai: { n: '阿拜', i: 'abai', aff: 1, full: 100, fx: 'full', d: '用小米做的原住民傳統食物，一口就飽足感全滿！' },
   snail: { n: '蝸牛肉', i: 'snail', aff: -2, full: 10, fx: 'dizzy', d: '看起來怪怪的…吃了可能會頭暈一下。' },
   profrec: { n: '楊教授的錄音檔', i: 'headphones', aff: 1, full: 0, fx: 'doze', d: '聽著聽著就…' },
   ticket: { n: '演唱會門票', i: 'ticket', aff: 3, full: 0, fx: 'dance', d: '要去聽演唱會了！' },
   flyer: { n: '地理營傳單', i: 'scroll', aff: 2, full: 0, fx: 'think', d: '好像在哪裡看過…' },
   chip: { n: '賭場籌碼', i: 'coin', aff: 0, full: 0, fx: 'obsess', d: '亮晶晶，讓人移不開眼睛。' },
   torch: { n: '手電筒', i: 'torch', aff: 1, full: 0, fx: 'glow', keep: true, d: '晚上特別好用，用了不會消失。' },
+  boar: { n: '山豬肉', i: 'meatSteak', aff: 3, full: 60, fx: 'yum', meat: 1, d: '打獵才遇得到的山豬肉，香噴噴。草食的動物不吃。' },
+  goat: { n: '山羊肉', i: 'meatRibs', aff: 3, full: 55, fx: 'yum', meat: 1, d: '山羊肉排，草食的動物不吃。' },
+  muntjac: { n: '山羌肉', i: 'meatSmall', aff: 3, full: 45, fx: 'yum', meat: 1, d: '烤成一串的山羌肉，草食的動物不吃。' },
+  squirrel: { n: '飛鼠肉', i: 'meatLeg', aff: 3, full: 35, fx: 'yum', meat: 1, d: '小小一隻飛鼠腿，草食的動物不吃。' },
+  sambar: { n: '水鹿肉', i: 'meatSteak', aff: 4, full: 70, fx: 'yum', meat: 1, d: '很大塊的水鹿肉，草食的動物不吃。' },
+  macaque: { n: '獼猴肉', i: 'meatLeg', aff: 3, full: 50, fx: 'yum', meat: 1, d: '台灣獼猴的肉，很少見。草食的動物不吃。' },
   hammer: { n: '地質錘', i: 'hammer', aff: 1, full: 0, fx: 'dig', keep: true, d: '敲敲地面，每天能挖到一點東西。用了不會消失。' },
   mic: { n: '麥克風', i: 'mic', aff: 2, full: 0, fx: 'dance', keep: true, d: '一起唱歌跳舞！用了不會消失。' },
   island: { n: '海島冒險王音檔', i: 'radio', aff: 2, full: 0, fx: 'explore', d: '戴上草帽，出發冒險！' },
@@ -63,8 +70,7 @@ export const RECIPES = [
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
 export const MAT_SRC = { twig: '林間小徑、花草原、沙石園的採集點', pebble: '河川、沙石園的採集點', clay: '河川、池塘、沙石園的採集點', leaf: '林間小徑、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定' };
-const FOOD_DROPS = ['fish', 'bone', 'carrot', 'veg', 'bug', 'shrimp', 'berry', 'lotusroot', 'waterlettuce', 'abai', 'snail', 'starcandy'];
-const ODD_DROPS = ['profrec', 'ticket', 'flyer', 'chip', 'island', 'offer', 'gradvid'];
+export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
 export const nameOf = id => FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || food(id)?.n || id;
@@ -78,13 +84,9 @@ export function take(id, n = 1) { S.meta.inv[id] = Math.max(0, count(id) - n); i
 export const canCraft = r => Object.entries(r.need).every(([k, v]) => count(k) >= v);
 export const known = r => !r.bp || S.meta.bps.includes(r.out);
 
-export function rollLoot() {
-  const r = Math.random(), bpLeft = RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
-  if (r < .1 && bpLeft.length) { const early = bpLeft.filter(x => !x.late); return { bp: pick(early.length ? early : bpLeft).out }; }
-  if (r < .24) return { id: pick(ODD_DROPS), n: 1 };
-  if (r < .48) return { id: pick(FOOD_DROPS), n: 1 + (Math.random() < .3) };
-  return { id: pick(Math.random() < .7 ? HUNT_ONLY : BUYABLE), n: 1 + Math.floor(Math.random() * 2) };
-}
+const bpLeft = () => RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
+export const rollLoot = () => rollTable('hunt', bpLeft)[0];
+export const rollSpot = id => rollTable('spot:' + id, bpLeft);
 export function claim(l) {
   if (l.bp) { if (!S.meta.bps.includes(l.bp)) S.meta.bps.push(l.bp); saveMeta(); return `${nameOf(l.bp)}的合成圖紙`; }
   give(l.id, l.n); return `${nameOf(l.id)} ×${l.n}`;
@@ -114,11 +116,11 @@ export function drawIcon(x, ic, cx, cy, s) {
 
 // 場景裡可以撿東西的地方（每 10 分鐘可以撿一次）
 export const SPOTS = [
-  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', drops: ['eggcake', 'redturtle', 'starcandy', 'fish', 'bone'], mats: ['rice', 'petal', 'rice'], area: [.5, .9, .15, .5] },
-  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', drops: ['snail', 'snail', 'carrot', 'berry'], mats: ['petal', 'leaf', 'twig'], area: [.1, .9, .2, .9] },
-  { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', drops: ['mushroom', 'mushroom', 'magicmush'], mats: ['twig', 'leaf', 'twig'], area: [.1, .9, .3, .9] },
-  { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', drops: ['shrimp', 'shrimp', 'waterlettuce'], mats: ['pebble', 'clay', 'pebble'], area: 'bank' },
-  { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', drops: ['lotusroot', 'waterlettuce', 'lotus'], mats: ['clay', 'leaf', 'petal'], area: [.36, .64, .44, .62] },
-  { id: 'cactus', biome: 5, fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', drops: ['cactusflower', 'cactusice', 'desertrose'], mats: ['pebble', 'clay', 'twig'], area: [.1, .9, .25, .9] },
+  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', area: [.5, .9, .15, .5] },
+  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', area: [.1, .9, .2, .9] },
+  { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', area: [.1, .9, .3, .9] },
+  { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', area: 'bank' },
+  { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', area: [.36, .64, .44, .62] },
+  { id: 'cactus', biome: 5, fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', area: [.1, .9, .25, .9] },
 ];
 export const SPOT_CD = 10 * 60e3;

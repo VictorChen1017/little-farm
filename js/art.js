@@ -41,10 +41,23 @@ const A = {
   hand: x => { x.beginPath(); x.roundRect(-4, -18, 8, 20, 4); paint(x, '#fbe3cc'); x.beginPath(); x.roundRect(-12, -2, 24, 18, 8); paint(x, '#fbe3cc'); },
   bush: x => { for (const [cx, cy, r, c] of [[-9, 4, 11, '#5f9e5c'], [9, 4, 11, '#6fae6a'], [0, -5, 12, '#7fbf78']]) { E(x, cx, cy, r, r * .85); paint(x, c, 1.6); } },
   twig: x => { path(x, [[-16, 10], [14, -8]]); paint(x, null, 5); x.strokeStyle = '#9a7356'; x.lineWidth = 3; x.stroke(); path(x, [[0, 2], [4, -10]]); paint(x, null, 2); },
-  hammer: x => { path(x, [[-12, 14], [6, -4]]); paint(x, null, 5); x.strokeStyle = '#c9a27e'; x.lineWidth = 3; x.stroke(); x.save(); x.translate(8, -8); x.rotate(-.8); x.beginPath(); x.roundRect(-12, -5, 24, 10, 2); paint(x, '#a9a9a9'); x.restore(); },
+  hammer: x => { // 地質錘（尖頭岩石錘、藍色握把）
+    x.save(); x.rotate(.5);
+    x.beginPath(); x.roundRect(-3.5, -8, 7, 28, 3.5); paint(x, '#3f5fae'); for (let k = 0; k < 4; k++) { E(x, -1, 4 + k * 4, .9, .9); x.fillStyle = '#25407e'; x.fill(); E(x, 1.6, 6 + k * 4, .9, .9); x.fill(); }
+    x.beginPath(); x.moveTo(-5, -14); x.lineTo(7, -14); x.lineTo(7, -7); x.lineTo(-5, -7); x.quadraticCurveTo(-14, -6, -21, 4); x.quadraticCurveTo(-15, -11, -5, -14); x.closePath(); paint(x, '#cfd3d8', 1.8);
+    x.beginPath(); x.moveTo(-3, -12.5); x.lineTo(5, -12.5); x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.2; x.stroke(); x.restore(); },
   box: x => { path(x, [[-15, -12], [15, -12], [15, 14], [-15, 14]], 1); paint(x, '#c9a27e'); path(x, [[-15, -4], [15, -4]]); paint(x, null, 1.5); x.save(); x.translate(0, 5); x.scale(.35, .35); heart(x, '#f4a7b9'); x.restore(); },
   sprout: x => { path(x, [[0, 16], [0, -2]]); paint(x, null, 2.5); x.strokeStyle = '#6fae6a'; x.lineWidth = 1.5; x.stroke(); x.beginPath(); x.moveTo(0, -2); x.quadraticCurveTo(-16, -6, -14, -16); x.quadraticCurveTo(-2, -14, 0, -2); paint(x, '#9ed39b', 1.6); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(16, -2, 15, -12); x.quadraticCurveTo(3, -12, 0, 0); paint(x, '#9ed39b', 1.6); },
   millet: x => { path(x, [[-2, 18], [0, -16]]); paint(x, null, 2); for (let i = 0; i < 7; i++) { const y = -14 + i * 4.5; E(x, -4, y, 4.5, 3, -.5); paint(x, '#f0c75e', 1.2); E(x, 4, y + 2, 4.5, 3, .5); paint(x, '#f0c75e', 1.2); } },
+  abai: x => { // 阿拜：月桃葉包小米，棉繩綁著，切面看得到小米和肉
+    x.beginPath(); x.moveTo(-18, -8); x.lineTo(8, -12); x.lineTo(14, 8); x.lineTo(-14, 12); x.closePath(); paint(x, '#8a8f5a', 1.8);
+    for (const t of [-.6, -.2, .2]) { const ax = -18 + (8 + 18) * (t + .7) / 1.4, ay = -8 - 4 * (t + .7) / 1.4; path(x, [[ax, ay], [ax + 4, ay + 21]]); x.strokeStyle = '#fff6e6'; x.lineWidth = 2.4; x.stroke(); }
+    E(x, 11, -2, 8, 11, -.25); paint(x, '#6f7a45', 1.8); E(x, 11, -2, 6, 8.6, -.25); paint(x, '#f2d27a', 1.2);
+    for (let k = 0; k < 9; k++) { E(x, 8 + (k % 3) * 2.6, -8 + Math.floor(k / 3) * 4.5, .9, .9); x.fillStyle = '#fff0b8'; x.fill(); } E(x, 12, 0, 2.4, 3.6, .4); x.fillStyle = '#e9a0a0'; x.fill(); },
+  meatSteak: x => { E(x, 0, 2, 16, 12, -.2); paint(x, '#c45a5a'); x.beginPath(); x.ellipse(0, 2, 11, 7, -.2, .3, 2.6); x.strokeStyle = '#f4e6d4'; x.lineWidth = 3; x.stroke(); E(x, 7, -3, 3, 3); paint(x, '#fff3dc', 1.4); },
+  meatLeg: x => { path(x, [[6, 6], [14, 14]]); paint(x, null, 6); x.strokeStyle = '#fff3dc'; x.lineWidth = 3.5; x.stroke(); E(x, 15, 15, 3, 3); paint(x, '#fff3dc', 1.4); E(x, -3, -3, 12, 10, .7); paint(x, '#b5543f'); E(x, -6, -6, 4, 2.5, .7); x.fillStyle = 'rgba(255,255,255,.35)'; x.fill(); },
+  meatRibs: x => { x.beginPath(); x.roundRect(-15, -9, 30, 18, 6); paint(x, '#c86a55'); for (let k = -1; k <= 1; k++) { path(x, [[k * 9, -13], [k * 9, 13]]); x.strokeStyle = '#fff3dc'; x.lineWidth = 3; x.stroke(); x.strokeStyle = INK; x.lineWidth = 1; x.stroke(); } },
+  meatSmall: x => { path(x, [[-14, 12], [10, -12]]); paint(x, null, 2); x.strokeStyle = '#c9a27e'; x.lineWidth = 2.5; x.stroke(); for (const [a, b] of [[-6, 4], [1, -3], [7, -9]]) { x.beginPath(); x.roundRect(a - 5, b - 4, 10, 8, 3); paint(x, '#b9573f', 1.6); } },
   // 物品
   fish: x => { x.beginPath(); x.moveTo(-14, 0); x.quadraticCurveTo(0, -12, 12, 0); x.quadraticCurveTo(0, 12, -14, 0); paint(x, '#b9c6d6'); path(x, [[-12, 0], [-20, -7], [-19, 7]], 1); paint(x, '#b9c6d6'); E(x, 6, -2, 1.6, 1.6); paint(x, INK, 1); },
   bone: x => { path(x, [[-10, -3], [10, -3], [10, 3], [-10, 3]], 1); paint(x, '#fff3dc'); for (const [a, b] of [[-12, -5], [-12, 5], [12, -5], [12, 5]]) { E(x, a, b, 5, 5); paint(x, '#fff3dc'); } path(x, [[-10, -2], [10, -2], [10, 2], [-10, 2]], 1); x.fillStyle = '#fff3dc'; x.fill(); },
