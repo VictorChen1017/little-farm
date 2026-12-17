@@ -145,3 +145,5 @@ textarea.input.letter { width: 100%; min-height: 140px; resize: vertical; line-h
 
 .btn .bi, .chip .bi { vertical-align: -5px; margin-right: 4px; } .badges li canvas { vertical-align: -5px; } #tabs button b canvas { display: block; }
 .need { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; white-space: nowrap; }
+.cardimg { max-height: 62vh; width: auto; max-width: 100%; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

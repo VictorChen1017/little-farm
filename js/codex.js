@@ -3,6 +3,7 @@ import { h, go, sheet, fmtDate, toast, confirmSheet, ib } from './ui.js';
 import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
 import { thumb } from './acc.js';
+import { makeCard } from './card.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 import { zip, unzip } from './zip.js';
@@ -43,11 +44,18 @@ export function mount(view, focusId) {
         h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
         c.hidden ? h('button', { class: 'btn', onclick: () => { c.hidden = false; saveC(c); s.close(); render(); toast(`${c.name} 回到農場了`); } }, ...ib('house', '放回農場'))
-          : h('button', { class: 'btn', onclick: async () => { s.close(); const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, ...ib('magnifier', '去找牠'))),
+          : h('button', { class: 'btn', onclick: async () => { s.close(); const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, ...ib('magnifier', '去找牠')),
+        h('button', { class: 'btn', onclick: () => saveCard(c) }, ...ib('letter', '存成小卡'))),
       c.letters?.length ? h('h4', {}, '你寫給牠的卡片') : null,
       c.letters?.length ? h('div', { class: 'letters' }, ...c.letters.map(l => h('div', { class: 'card letter-card' }, h('i', { class: 'tape t2' }), h('div', { class: 'muted small' }, fmtDate(l.t)), l.text))) : null,
       h('h4', {}, '小日記'),
       h('ul', { class: 'diary' }, ...c.diary.map(e => h('li', {}, h('span', { class: 'muted small' }, fmtDate(e.t) + ' '), e.text)))));
+  }
+  async function saveCard(c) {
+    const url = await makeCard(c);
+    sheet(h('div', { class: 'center' }, h('h3', {}, `${c.name} 的小卡片`), h('img', { src: url, class: 'full cardimg' }),
+      h('p', { class: 'muted small' }, 'iPhone 也可以長按圖片「加入照片」'),
+      h('a', { class: 'btn primary wide', href: url, download: `${c.name}-小卡片.png` }, '下載圖片')));
   }
   function badges() {
     sheet(h('div', {}, h('h3', {}, '成就章'), h('ul', { class: 'badges' }, ...Object.entries(BADGES).map(([k, v]) =>
