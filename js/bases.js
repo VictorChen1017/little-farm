@@ -99,9 +99,45 @@ export const BASES = {
       ['l', 'limb', [[200, 395], [180, 430], [160, 438]]], ['l', 'limb', [[260, 402], [262, 438], [245, 448]]], ['l', 'limb', [[340, 360], [360, 400], [380, 410]]],
       ['e', 'pat', 395, 312, 6, 7]],
   },
+  deer: {
+    name: '鹿', habitat: 'taiga', move: 'walk', fav: 'frostberry', diet: 'herb',
+    acts: [['stand', '豎耳朵'], ['wiggle', '甩甩尾'], ['jump', '輕輕一跳']],
+    shapes: [['e', 'body', 240, 320, 112, 58], ['l', 'body', [[322, 292], [350, 222]]], ['l', 'body', [[340, 300], [372, 232]]], ['e', 'body', 378, 208, 36, 26],
+      ['l', 'pat', [[362, 186], [350, 146], [332, 124]]], ['l', 'pat', [[352, 160], [370, 138]]], ['l', 'pat', [[392, 186], [404, 146], [420, 128]]], ['l', 'pat', [[402, 156], [388, 134]]],
+      ['l', 'limb', [[175, 365], [172, 450]]], ['l', 'limb', [[215, 372], [215, 452]]], ['l', 'limb', [[280, 372], [282, 452]]], ['l', 'limb', [[315, 362], [320, 450]]], ['l', 'limb', [[130, 300], [112, 285]]],
+      ['e', 'pat', 392, 202, 5, 6], ['e', 'pat', 210, 305, 7, 5], ['e', 'pat', 250, 296, 7, 5], ['e', 'pat', 285, 312, 7, 5]],
+  },
+  bear: {
+    name: '熊', habitat: 'taiga', move: 'walk', fav: 'fish', diet: 'omni',
+    acts: [['stand', '站起來！'], ['wiggle', '蹭蹭樹'], ['shrink', '打哈欠']],
+    shapes: [['e', 'body', 245, 325, 125, 80], ['e', 'body', 380, 255, 60, 52], ['e', 'body', 348, 208, 16, 15], ['e', 'body', 412, 208, 16, 15], ['e', 'body', 428, 272, 24, 17],
+      ['e', 'limb', 170, 400, 26, 36], ['e', 'limb', 230, 410, 26, 34], ['e', 'limb', 285, 410, 26, 34], ['e', 'limb', 335, 398, 26, 36],
+      ['e', 'pat', 392, 245, 5, 6], ['e', 'pat', 444, 266, 7, 5], ['l', 'pat', [[340, 330], [365, 345]]]],
+  },
+  polarbear: {
+    name: '北極熊', habitat: 'snow', move: 'walk', fav: 'icefish', diet: 'carn',
+    acts: [['stand', '嗅嗅雪'], ['wiggle', '在雪裡打滾'], ['shrink', '縮成雪球']],
+    shapes: [['e', 'body', 240, 322, 132, 72], ['e', 'body', 390, 292, 54, 40], ['e', 'body', 370, 256, 12, 11], ['e', 'body', 436, 300, 22, 15],
+      ['e', 'limb', 165, 395, 24, 34], ['e', 'limb', 225, 402, 24, 32], ['e', 'limb', 285, 402, 24, 32], ['e', 'limb', 335, 392, 24, 34],
+      ['e', 'pat', 402, 282, 5, 6], ['e', 'pat', 452, 294, 7, 5]],
+  },
+  penguin: {
+    name: '企鵝', habitat: 'snow', move: 'walk', fav: 'icefish', diet: 'aqua',
+    acts: [['wiggle', '搖搖擺擺'], ['jump', '肚子滑行！'], ['stand', '拍拍翅膀']],
+    shapes: [['e', 'body', 256, 300, 82, 122], ['e', 'pat', 268, 318, 54, 92], ['l', 'body', [[300, 212], [336, 224], [300, 236]]],
+      ['l', 'limb', [[180, 270], [140, 340], [172, 336]]], ['l', 'limb', [[332, 270], [366, 330], [338, 332]]],
+      ['e', 'limb', 225, 425, 24, 10], ['e', 'limb', 290, 425, 24, 10], ['e', 'pat', 284, 212, 6, 7]],
+  },
+  seal: {
+    name: '海豹', habitat: 'snow', move: 'crawl', fav: 'icefish', diet: 'aqua',
+    acts: [['wiggle', '拍拍肚子'], ['stand', '抬頭看'], ['spin', '翻滾']],
+    shapes: [['e', 'body', 255, 335, 150, 56], ['e', 'body', 398, 302, 48, 42], ['l', 'limb', [[108, 335], [58, 302], [68, 340], [58, 375], [108, 345]]],
+      ['l', 'limb', [[320, 376], [342, 410], [300, 400]]],
+      ['e', 'pat', 410, 290, 6, 7], ['e', 'pat', 440, 306, 5, 4], ['l', 'pat', [[440, 312], [470, 306]]], ['l', 'pat', [[440, 316], [470, 320]]], ['e', 'pat', 230, 320, 6, 4], ['e', 'pat', 280, 340, 6, 4]],
+  },
   blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', diet: 'omni', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
 };
-export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle'];
+export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle', 'deer', 'bear', 'polarbear', 'penguin', 'seal'];
 
 export const BIOMES = [
   { id: 'snow', name: '雪白冰原', ground: '#eef3f6', hill: '#dce7ee' },
