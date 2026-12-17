@@ -32,6 +32,7 @@ function cityImage() {
   for (const tx of [80, 300, 520]) { x.fillStyle = '#9ed39b'; x.beginPath(); x.arc(tx, H - 160, 26, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = ink; x.stroke(); x.fillStyle = '#9a7356'; x.fillRect(tx - 4, H - 136, 8, 18); }
   return c;
 }
+const TEXT_COLORS = ['#4a3b32', '#ffffff', '#d96c6c', '#e8956b', '#f3e27a', '#6fae6a', '#9bb7e8', '#f4a7b9', '#c99be0'];
 const STICKERS = ['heartRed', 'star', 'sparkle', 'note', 'flower', 'firework', 'rainbow', 'gift', 'butterfly'];
 const PHRASES = ['當心教授', '當心咪挺', '陪我寫論文', '研究生禮貌運動', '畢業了沒', '岩壁戰士', '死線戰士', '風好大我好害怕', '開心', '緊張刺激'];
 
@@ -90,6 +91,8 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     const W = base.width, H = base.height, cv = h('canvas', { class: 'booth-cv' }); cv.width = W; cv.height = H;
     const x = cv.getContext('2d'); let texts = layers, sel = -1, font = 'hand', drag = null;
     const FONT = { hand: 'Iansui, sans-serif', brush: '"LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", serif' };
+    let tcol = '#4a3b32'; const light = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) > 170; };
+    const colRow = h('div', { class: 'row wrap' }, h('span', { class: 'small' }, '顏色'), ...TEXT_COLORS.map(c => h('button', { class: 'chip swatch' + (c === tcol ? ' on' : ''), style: `background:${c}`, onclick: ev => { tcol = c; colRow.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); if (sel >= 0 && texts[sel].s) { texts[sel].c = c; draw(); } } }, ' ')));
     const col = '#4a3b32', [ix, iy, iw, ih] = IN;
     let raf = 0; const draw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintNow(); }); };
     function paintNow() {
@@ -97,7 +100,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
       x.drawImage(base, 0, 0); x.save(); x.beginPath(); x.roundRect(ix, iy, iw, ih, 18); x.clip();
       texts.forEach((t, i) => { x.save(); x.translate(t.x, t.y); x.rotate(t.r);
         if (t.img || t.st) { const im = t.img || stampImg(t.st); if (t.glow) { const g = x.createRadialGradient(0, 0, t.size * .1, 0, 0, t.size * .5); g.addColorStop(0, 'rgba(255,248,225,.95)'); g.addColorStop(.75, 'rgba(255,248,225,.8)'); g.addColorStop(1, 'rgba(255,248,225,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, t.size * .5, 0, 7); x.fill(); } x.drawImage(im, -t.size / 2, -t.size / 2, t.size, t.size); if (i === sel) { x.setLineDash([8, 6]); x.strokeStyle = '#e5738f'; x.lineWidth = 3; x.strokeRect(-t.size / 2 - 6, -t.size / 2 - 6, t.size + 12, t.size + 12); x.setLineDash([]); } x.restore(); return; } x.font = `${t.font === 'brush' ? 'bold ' : ''}${t.size}px ${FONT[t.font]}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.lineWidth = t.size / 6; x.strokeStyle = col === '#4a3b32' ? 'rgba(255,250,240,.95)' : 'rgba(35,43,82,.9)'; x.lineJoin = 'round'; x.strokeText(t.s, 0, 0); x.fillStyle = col; x.fillText(t.s, 0, 0);
+        x.lineWidth = t.size / 6; const tc = t.c || col; x.strokeStyle = light(tc) ? 'rgba(74,59,50,.85)' : 'rgba(255,250,240,.95)'; x.lineJoin = 'round'; x.strokeText(t.s, 0, 0); x.fillStyle = tc; x.fillText(t.s, 0, 0);
         if (i === sel) { const w = x.measureText(t.s).width; x.setLineDash([8, 6]); x.strokeStyle = '#e5738f'; x.lineWidth = 3; x.strokeRect(-w / 2 - 10, -t.size / 2 - 8, w + 20, t.size + 16); x.setLineDash([]); }
         x.restore(); });
       x.restore(); x.drawImage(frm, 0, 0);
@@ -114,7 +117,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
       document.head.append(h('link', { id, rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=${encodeURIComponent(all)}&display=swap` }));
       setTimeout(() => document.fonts.load(`bold 40px "LXGW WenKai TC"`, all).then(draw, draw), 50);
     }
-    function add(str) { if (!str) return; texts.push({ s: str, x: W / 2, y: 120 + (texts.length % 4) * 90, size: 56, font, r: (Math.random() - .5) * .25 }); sel = texts.length - 1; if (font === 'brush') loadBrush(str); draw(); fontReady(str).then(draw); sizer.value = 56; }
+    function add(str) { if (!str) return; texts.push({ s: str, c: tcol, x: W / 2, y: 120 + (texts.length % 4) * 90, size: 56, font, r: (Math.random() - .5) * .25 }); sel = texts.length - 1; if (font === 'brush') loadBrush(str); draw(); fontReady(str).then(draw); sizer.value = 56; }
     let rect = null; const pos = e => { const b = rect || cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
     // 選到東西時，在它上方浮出小選單：縮小、放大、往前、往後、刪掉
     const scale = k => { if (sel < 0) return; const t = texts[sel]; t.size = Math.max(24, Math.min(420, Math.round(t.size * k))); draw(); };
@@ -154,7 +157,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     body.replaceChildren(h('h3', {}, '排一排、加點字吧'), stage,
       h('p', { class: 'muted small' }, '動物、文字、貼紙都可以用手指拖曳；點一下選到，上面會出現小選單可以調大小、前後順序或刪掉。'),
       drawer('文字', h('div', { class: 'row wrap' }, ...PHRASES.map(p => h('button', { class: 'chip', onclick: () => add(p) }, p))),
-        h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上'))),
+        h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')), colRow),
       drawer('拼貼', h('div', { class: 'row wrap' }, ...STICKERS.map(k => h('button', { class: 'chip', onclick: () => addStamp(k) }, el(k, 24))))),
       myAcc.length ? drawer('飾品', h('div', { class: 'row wrap' }, ...myAcc.map(id => h('button', { class: 'chip', title: ACC[id].name, onclick: () => addAcc(id) }, accImg(id))))) : null,
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => confirmSheet('不拍了嗎？這張不會存起來，也不會用掉相紙。', '不拍了', () => s.close()) }, '取消'), h('button', { class: 'btn primary grow', onclick: () => { sel = -1; paintNow(); finish(cv); } }, '完成')));
