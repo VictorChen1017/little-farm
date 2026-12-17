@@ -1,6 +1,6 @@
-import { S, saveMeta, uid, award } from './store.js';
+import { S, saveMeta, uid, award, todayStr } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
-import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food } from './items.js';
+import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY } from './items.js';
 import { readyCount, fmtLeft } from './hunt.js';
 import { el } from './art.js';
 
@@ -13,9 +13,9 @@ export function mount(view) {
     const hunt = h('div', { class: 'card row hunt-card' }, el('arrow', 36),
       h('div', { class: 'grow' }, rc ? `林間小徑有 ${rc} 個草叢在沙沙作響` : '草叢都靜悄悄的', h('div', { class: 'muted small' }, `下次刷新 ${fmtLeft()}`)),
       h('button', { class: 'btn', onclick: async () => { const f = await import('./farm.js'); f.focusBiome(2); go('farm'); } }, '去看看'));
-    const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['custom', '自創']].map(([k, n]) =>
+    const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['shop', '雜貨攤'], ['custom', '自創']].map(([k, n]) =>
       h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
-    page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, custom })[tab]());
+    page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, shop, custom })[tab]());
   }
   const cell = (id, n, on) => h('button', { class: 'acc', onclick: on }, iconEl(id, 40), h('span', {}, nameOf(id)), n != null ? h('span', { class: 'muted small' }, `×${n}`) : null);
   function items() {
@@ -29,12 +29,12 @@ export function mount(view) {
     sheet(h('div', { class: 'center' }, iconEl(id, 64), h('h3', {}, f.n), h('p', {}, f.d || '自己發明的東西。'), h('p', { class: 'muted small' }, `反應：${FX_LABEL[f.fx]}`)));
   }
   function mats() {
-    return h('div', {}, h('p', { class: 'muted small' }, '常見材料（樹枝、石頭、黏土、葉子、花瓣、糯米）在各區採集點撿；少見材料（羽毛、蜂蜜、布料、紅豆）要去打獵。'),
+    return h('div', {}, h('p', { class: 'muted small' }, '樹枝、石頭、黏土、葉子、花瓣、糯米在各區採集點撿；蜂蜜、紅豆可以在雜貨攤買，打獵也有機會拿到；羽毛、布料只有打獵才找得到。'),
       h('div', { class: 'tray' }, ...Object.keys(MATS).map(k => cell(k, count(k)))));
   }
   function craft() {
     return h('div', { class: 'list' }, ...RECIPES.map(r => {
-      if (!known(r)) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, '需要圖紙，打獵時有機會找到')));
+      if (!known(r)) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, r.late ? '需要進階圖紙，打獵時有機會找到' : '需要圖紙，打獵時有機會找到')));
       const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
       return h('div', { class: 'card row' }, iconEl(r.out, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : '')),
@@ -45,6 +45,17 @@ export function mount(view) {
           toast(WEARS.includes(r.out) ? `做好了${nameOf(r.out)}！到衣櫃幫動物戴上吧` : `做好了${nameOf(r.out)}！`); render();
         } }, own ? '已擁有' : '合成'));
     }));
+  }
+  function shop() {
+    const d = todayStr(); if (S.meta.shop?.d !== d) S.meta.shop = { d, n: 0 };
+    const left = SHOP_DAILY - S.meta.shop.n;
+    return h('div', {}, h('p', { class: 'muted small' }, `小雜貨攤每天只進一點貨，今天還能買 ${left} 次。　★ ${S.meta.stars}`),
+      h('div', { class: 'list' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+        h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
+        h('button', { class: 'btn small primary', disabled: left <= 0 || S.meta.stars < it.p, onclick: () => {
+          S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(it.id)}！`); render();
+        } }, `${it.p}★ 買`)))),
+      left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null);
   }
   function custom() {
     let icon = CUSTOM_ICONS[0], fx = 'yum';

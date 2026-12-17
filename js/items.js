@@ -44,19 +44,23 @@ export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '�
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
 export const WEARS = ['vine', 'gradcap', 'pottery'];
 
-// 材料分兩級：常見材料靠各區採集點撿，少見材料只能打獵取得。配方＝幾個常見材料＋一個少見材料
+// 材料分級：常見材料靠各區採集點撿；蜂蜜、紅豆可在雜貨攤用小星星買；羽毛、布料只有打獵拿得到
+// 前期配方只用常見＋可購買材料，後期（late）圖紙才需要打獵限定材料
 export const COMMON = ['twig', 'pebble', 'clay', 'leaf', 'petal', 'rice'];
-export const RARE = ['feather', 'honey', 'cloth', 'bean'];
+export const BUYABLE = ['honey', 'bean'];
+export const HUNT_ONLY = ['feather', 'cloth'];
+export const SHOP = [{ id: 'honey', p: 6 }, { id: 'bean', p: 6 }, { id: 'rice', p: 2 }, { id: 'clay', p: 2 }];
+export const SHOP_DAILY = 3;
 export const RECIPES = [
   { out: 'starcandy', n: 2, need: { petal: 2, honey: 1 } },
   { out: 'redturtle', need: { rice: 2, bean: 1 } },
   { out: 'eggcake', need: { rice: 2, honey: 1 } },
-  { out: 'hammer', bp: 1, need: { twig: 2, pebble: 2, cloth: 1 } },
-  { out: 'torch', bp: 1, need: { twig: 2, leaf: 1, honey: 1 } },
-  { out: 'mic', bp: 1, need: { pebble: 2, twig: 1, cloth: 1 } },
-  { out: 'vine', bp: 1, need: { leaf: 3, twig: 1, feather: 1 } },
-  { out: 'gradcap', bp: 1, need: { petal: 2, twig: 1, cloth: 1 } },
+  { out: 'hammer', bp: 1, need: { twig: 2, pebble: 2 } },
+  { out: 'vine', bp: 1, need: { leaf: 3, twig: 1 } },
   { out: 'pottery', bp: 1, need: { clay: 3, pebble: 1, honey: 1 } },
+  { out: 'torch', bp: 1, late: 1, need: { twig: 2, leaf: 1, feather: 1 } },
+  { out: 'mic', bp: 1, late: 1, need: { pebble: 2, twig: 1, cloth: 1 } },
+  { out: 'gradcap', bp: 1, late: 1, need: { petal: 2, cloth: 1, feather: 1 } },
 ];
 const FOOD_DROPS = ['fish', 'bone', 'carrot', 'veg', 'bug', 'shrimp', 'berry', 'lotusroot', 'waterlettuce', 'abai', 'snail', 'starcandy'];
 const ODD_DROPS = ['profrec', 'ticket', 'flyer', 'chip', 'island', 'offer', 'gradvid'];
@@ -75,10 +79,10 @@ export const known = r => !r.bp || S.meta.bps.includes(r.out);
 
 export function rollLoot() {
   const r = Math.random(), bpLeft = RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
-  if (r < .1 && bpLeft.length) return { bp: pick(bpLeft).out };
+  if (r < .1 && bpLeft.length) { const early = bpLeft.filter(x => !x.late); return { bp: pick(early.length ? early : bpLeft).out }; }
   if (r < .24) return { id: pick(ODD_DROPS), n: 1 };
   if (r < .48) return { id: pick(FOOD_DROPS), n: 1 + (Math.random() < .3) };
-  return { id: pick(RARE), n: 1 + Math.floor(Math.random() * 2) };
+  return { id: pick(Math.random() < .7 ? HUNT_ONLY : BUYABLE), n: 1 + Math.floor(Math.random() * 2) };
 }
 export function claim(l) {
   if (l.bp) { if (!S.meta.bps.includes(l.bp)) S.meta.bps.push(l.bp); saveMeta(); return `${nameOf(l.bp)}的合成圖紙`; }
