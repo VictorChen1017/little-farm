@@ -44,16 +44,19 @@ export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '�
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
 export const WEARS = ['vine', 'gradcap', 'pottery'];
 
+// 材料分兩級：常見材料靠各區採集點撿，少見材料只能打獵取得。配方＝幾個常見材料＋一個少見材料
+export const COMMON = ['twig', 'pebble', 'clay', 'leaf', 'petal', 'rice'];
+export const RARE = ['feather', 'honey', 'cloth', 'bean'];
 export const RECIPES = [
-  { out: 'starcandy', n: 2, need: { honey: 1, petal: 1 } },
+  { out: 'starcandy', n: 2, need: { petal: 2, honey: 1 } },
   { out: 'redturtle', need: { rice: 2, bean: 1 } },
-  { out: 'eggcake', need: { rice: 1, honey: 1 } },
-  { out: 'hammer', bp: 1, need: { twig: 1, pebble: 2 } },
-  { out: 'torch', bp: 1, need: { twig: 1, honey: 1, cloth: 1 } },
-  { out: 'mic', bp: 1, need: { pebble: 1, twig: 1, cloth: 1 } },
-  { out: 'vine', bp: 1, need: { leaf: 2, twig: 1 } },
-  { out: 'gradcap', bp: 1, need: { cloth: 2, feather: 1 } },
-  { out: 'pottery', bp: 1, need: { clay: 3 } },
+  { out: 'eggcake', need: { rice: 2, honey: 1 } },
+  { out: 'hammer', bp: 1, need: { twig: 2, pebble: 2, cloth: 1 } },
+  { out: 'torch', bp: 1, need: { twig: 2, leaf: 1, honey: 1 } },
+  { out: 'mic', bp: 1, need: { pebble: 2, twig: 1, cloth: 1 } },
+  { out: 'vine', bp: 1, need: { leaf: 3, twig: 1, feather: 1 } },
+  { out: 'gradcap', bp: 1, need: { petal: 2, twig: 1, cloth: 1 } },
+  { out: 'pottery', bp: 1, need: { clay: 3, pebble: 1, honey: 1 } },
 ];
 const FOOD_DROPS = ['fish', 'bone', 'carrot', 'veg', 'bug', 'shrimp', 'berry', 'lotusroot', 'waterlettuce', 'abai', 'snail', 'starcandy'];
 const ODD_DROPS = ['profrec', 'ticket', 'flyer', 'chip', 'island', 'offer', 'gradvid'];
@@ -75,7 +78,7 @@ export function rollLoot() {
   if (r < .1 && bpLeft.length) return { bp: pick(bpLeft).out };
   if (r < .24) return { id: pick(ODD_DROPS), n: 1 };
   if (r < .48) return { id: pick(FOOD_DROPS), n: 1 + (Math.random() < .3) };
-  return { id: pick(Object.keys(MATS)), n: 1 + Math.floor(Math.random() * 2) };
+  return { id: pick(RARE), n: 1 + Math.floor(Math.random() * 2) };
 }
 export function claim(l) {
   if (l.bp) { if (!S.meta.bps.includes(l.bp)) S.meta.bps.push(l.bp); saveMeta(); return `${nameOf(l.bp)}的合成圖紙`; }
@@ -106,11 +109,11 @@ export function drawIcon(x, ic, cx, cy, s) {
 
 // 場景裡可以撿東西的地方（每 10 分鐘可以撿一次）
 export const SPOTS = [
-  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', drops: ['eggcake', 'redturtle', 'starcandy', 'fish', 'bone'] },
-  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', drops: ['snail', 'snail', 'carrot', 'berry'] },
-  { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', drops: ['mushroom', 'mushroom', 'magicmush'] },
-  { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', drops: ['shrimp', 'shrimp', 'pebble', 'waterlettuce'] },
-  { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', drops: ['lotusroot', 'waterlettuce', 'lotus'] },
-  { id: 'cactus', biome: 5, fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', drops: ['cactusflower', 'cactusice', 'desertrose'] },
+  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', drops: ['eggcake', 'redturtle', 'starcandy', 'fish', 'bone'], mats: ['rice', 'rice', 'petal'] },
+  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', drops: ['snail', 'snail', 'carrot', 'berry'], mats: ['petal', 'leaf', 'rice'] },
+  { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', drops: ['mushroom', 'mushroom', 'magicmush'], mats: ['twig', 'leaf', 'twig'] },
+  { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', drops: ['shrimp', 'shrimp', 'waterlettuce'], mats: ['pebble', 'clay', 'pebble'] },
+  { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', drops: ['lotusroot', 'waterlettuce', 'lotus'], mats: ['clay', 'leaf', 'petal'] },
+  { id: 'cactus', biome: 5, fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', drops: ['cactusflower', 'cactusice', 'desertrose'], mats: ['pebble', 'clay', 'twig'] },
 ];
 export const SPOT_CD = 10 * 60e3;

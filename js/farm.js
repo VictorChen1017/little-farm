@@ -1,5 +1,5 @@
 import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull } from './store.js';
-import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf } from './items.js';
+import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON } from './items.js';
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
@@ -327,9 +327,9 @@ export function mount(view) {
   }
   function pickSpot(sp) {
     if (!spotReady(sp)) return;
-    const id = pick(sp.drops); S.meta.picks[sp.id] = netNow(); give(id, 1);
-    const [wx, wy] = spotPos(sp); pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 });
-    blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}！`);
+    const id = pick(sp.drops), m = pick(sp.mats), mn = 1 + (Math.random() < .5); S.meta.picks[sp.id] = netNow(); give(id, 1); give(m, mn);
+    const [wx, wy] = spotPos(sp); pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
+    blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}！`);
   }
   function bubble(bx, by, text, icon) {
     x.font = '15px Iansui, sans-serif'; const tw = x.measureText(text).width, iw = icon ? 22 : 0, w = tw + 16 + iw;
@@ -405,7 +405,7 @@ export function mount(view) {
   function note(r, text) { r.note = text; r.noteT = 3.2; }
   function claimGift(r) {
     const n = 1 + levelOf(r.c.affection); daily(r.c).gift = false;
-    S.meta.stars += n; const g = pick(GIFTS), m = pick(Object.keys(MATS)); give(m, 1);
+    S.meta.stars += n; const g = pick(GIFTS), m = pick(COMMON); give(m, 1);
     diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, 'star', 3); blip(990, .18, 'triangle');
     note(r, `${r.c.name} 送你${g}（+${n}★，${MATS[m][1]} ×1）`);
   }

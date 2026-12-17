@@ -29,7 +29,7 @@ export function mount(view) {
     sheet(h('div', { class: 'center' }, iconEl(id, 64), h('h3', {}, f.n), h('p', {}, f.d || '自己發明的東西。'), h('p', { class: 'muted small' }, `反應：${FX_LABEL[f.fx]}`)));
   }
   function mats() {
-    return h('div', {}, h('p', { class: 'muted small' }, '打獵和動物送的小禮物都會得到材料。'),
+    return h('div', {}, h('p', { class: 'muted small' }, '常見材料（樹枝、石頭、黏土、葉子、花瓣、糯米）在各區採集點撿；少見材料（羽毛、蜂蜜、布料、紅豆）要去打獵。'),
       h('div', { class: 'tray' }, ...Object.keys(MATS).map(k => cell(k, count(k)))));
   }
   function craft() {
