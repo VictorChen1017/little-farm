@@ -1,7 +1,8 @@
 import { S, saveMeta, uid, award, todayStr } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
-import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, MAT_SRC } from './items.js';
-import { readyCount, fmtLeft } from './hunt.js';
+import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep } from './items.js';
+import { fmtLeft } from './hunt.js';
+import { GAMES } from './games.js';
 import { el } from './art.js';
 
 let tab = 'items';
@@ -9,10 +10,10 @@ export function mount(view) {
   const page = h('div', { class: 'page' }); view.append(page);
   let tm;
   function render() {
-    const rc = readyCount();
-    const hunt = h('div', { class: 'card row hunt-card' }, el('arrow', 36),
-      h('div', { class: 'grow' }, rc ? `林間小徑有 ${rc} 個草叢在沙沙作響` : '草叢都靜悄悄的', h('div', { class: 'muted small' }, `下次刷新 ${fmtLeft()}`)),
-      h('button', { class: 'btn', onclick: async () => { const f = await import('./farm.js'); f.focusBiome(2); go('farm'); } }, '去看看'));
+    const hunt = h('div', { class: 'card hunt-card' }, ...GAMES.map(g => { const on = g.ready();
+      return h('div', { class: 'row game-row' + (on ? '' : ' off') }, el(g.icon, 32), h('div', { class: 'grow' }, on ? g.on() : g.off),
+        h('button', { class: 'btn small' + (on ? ' primary' : ''), onclick: async () => { const f = await import('./farm.js'); f.focusBiome(g.biome); go('farm'); } }, '去看看')); }),
+      h('div', { class: 'muted small' }, `下次刷新 ${fmtLeft()}`));
     const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['shop', '雜貨攤'], ['custom', '自創']].map(([k, n]) =>
       h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
     page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, shop, custom })[tab]());
@@ -22,7 +23,7 @@ export function mount(view) {
     const ids = Object.keys(FOODS).filter(k => count(k));
     if (!ids.length && !S.meta.custom.length) return h('p', { class: 'muted center' }, '背包空空的，去草叢打獵吧！');
     return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物 →「給牠」就能使用。帶 ∞ 的用了不會消失。'),
-      h('div', { class: 'tray' }, ...ids.map(k => cell(k, FOODS[k].keep ? '∞' : count(k), () => info(k))), ...S.meta.custom.map(c => cell(c.id, '∞', () => info(c.id)))));
+      h('div', { class: 'tray' }, ...ids.map(k => cell(k, isKeep(k) ? '∞' : count(k), () => info(k))), ...S.meta.custom.map(c => cell(c.id, '∞', () => info(c.id)))));
   }
   function info(id) {
     const f = food(id);
@@ -38,8 +39,8 @@ export function mount(view) {
       const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
       return h('div', { class: 'card row' }, iconEl(r.out, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : '')),
-          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${MATS[k][1]} ${count(k)}/${v}`))),
-          ...Object.entries(r.need).filter(([k, v]) => count(k) < v).map(([k]) => h('div', { class: 'muted small' }, `${MATS[k][1]}：${MAT_SRC[k]}`))),
+          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${nameOf(k)} ${count(k)}/${v}`))),
+          ...Object.entries(r.need).filter(([k, v]) => count(k) < v).map(([k]) => h('div', { class: 'muted small' }, `${nameOf(k)}：${MAT_SRC[k] || '背包裡的食物'}`))),
         h('button', { class: 'btn small primary', disabled: !canCraft(r) || own, onclick: () => {
           for (const [k, v] of Object.entries(r.need)) take(k, v);
           give(r.out, r.n || 1); award('craft'); blip(990, .15, 'triangle');
@@ -49,14 +50,20 @@ export function mount(view) {
   }
   function shop() {
     const d = todayStr(); if (S.meta.shop?.d !== d) S.meta.shop = { d, n: 0 };
-    const left = SHOP_DAILY - S.meta.shop.n;
+    const left = SHOP_DAILY - S.meta.shop.n, sleft = SELL_DAILY - (S.meta.shop.sold || 0);
     return h('div', {}, h('p', { class: 'muted small' }, `小雜貨攤每天只進一點貨，今天還能買 ${left} 次。　★ ${S.meta.stars}`),
       h('div', { class: 'list' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small primary', disabled: left <= 0 || S.meta.stars < it.p, onclick: () => {
           S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); toast(`買了${nameOf(it.id)}！`); render();
         } }, `${it.p}★ 買`)))),
-      left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null);
+      left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null,
+      h('h3', {}, '收購'), h('p', { class: 'muted small' }, `老闆今天還收 ${sleft} 個。`),
+      h('div', { class: 'list' }, ...SELL.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+        h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
+        h('button', { class: 'btn small', disabled: sleft <= 0 || count(it.id) <= 0, onclick: () => {
+          if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
+        } }, `賣 ${it.p}★`)))));
   }
   function custom() {
     let icon = CUSTOM_ICONS[0], fx = 'yum';

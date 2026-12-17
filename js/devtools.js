@@ -1,0 +1,57 @@
+// 開發者工具（只在測試版 /beta/ 出現）＋ 大版本更新說明卡
+import { S, saveMeta, saveC } from './store.js';
+import { h, sheet, toast, confirmSheet, go } from './ui.js';
+import { FOODS, MATS, RECIPES, give } from './items.js';
+import { ACC_ORDER } from './acc.js';
+import { el } from './art.js';
+import * as db from './db.js';
+import { VERSION, WHATS_NEW } from './version.js';
+import { lootReport } from './loot.js';
+import { nameOf, iconEl } from './items.js';
+
+export function devPanel() {
+  const act = (label, fn, msg) => h('button', { class: 'btn', onclick: async () => { await fn(); saveMeta(); toast(msg || `完成：${label}`); } }, label);
+  sheet(h('div', {}, h('h3', {}, '開發者工具'),
+    h('p', { class: 'muted small' }, '只會出現在測試版，存檔和正式版分開，可以放心亂按。'),
+    h('h4', {}, '解鎖'),
+    h('div', { class: 'row wrap' },
+      act('全部動物底稿', () => { S.meta.unlocks = 99; S.meta.devAll = 1; }),
+      act('全部合成圖紙', () => { S.meta.bps = RECIPES.filter(r => r.bp).map(r => r.out); }),
+      act('全部飾品', () => { S.meta.owned = [...ACC_ORDER]; }),
+      act('每種道具＋5', () => { for (const k of Object.keys(FOODS)) give(k, 5); }),
+      act('每種材料＋10', () => { for (const k of Object.keys(MATS)) give(k, 10); }),
+      act('小星星＋100', () => { S.meta.stars += 100; })),
+    h('h4', {}, '時間相關'),
+    h('div', { class: 'row wrap' },
+      act('採集點全部長好', () => { S.meta.picks = {}; }),
+      act('草叢立刻有動靜', () => { S.meta.hunt = { slot: -1, done: [] }; }),
+      act('湖邊立刻有魚', () => { S.meta.fish = null; }),
+      act('河邊立刻可淘金', () => { S.meta.gold = null; }),
+      act('雜貨攤重新進貨', () => { delete S.meta.shop; }),
+      act('動物今天的禮物和好感上限重置', () => Promise.all(S.creatures.map(c => { c.daily = null; return saveC(c); })))),
+    h('h4', {}, '其他'),
+    h('div', { class: 'row wrap' },
+      h('button', { class: 'btn', onclick: lootSheet }, '掉落機率表'),
+      h('button', { class: 'btn', onclick: () => whatsNew(true) }, '預覽更新說明卡'),
+      h('button', { class: 'btn warn', onclick: () => confirmSheet('清空測試版的全部存檔？', '清空', async () => { await db.replaceAll([]); location.reload(); }) }, '清空存檔'))));
+}
+
+function lootSheet() {
+  sheet(h('div', {}, h('h3', {}, '掉落機率表'), h('p', { class: 'muted small' }, '數值在 js/loot.js 調整。每個 pool 各抽一次。'),
+    ...lootReport().map(t => h('div', { class: 'card' }, h('b', {}, t.name), ...t.pools.map((p, i) => h('div', {}, t.pools.length > 1 ? h('div', { class: 'muted small' }, `第 ${i + 1} 份`) : null,
+      h('table', { class: 'loot' }, ...p.sort((a, b) => b.pct - a.pct).map(e => h('tr', {}, h('td', {}, e.id === '合成圖紙' ? el('scroll', 18) : iconEl(e.id, 18)), h('td', {}, e.id === '合成圖紙' ? e.id : nameOf(e.id)), h('td', {}, `${e.pct.toFixed(1)}%`), h('td', { class: 'muted' }, e.n[0] === e.n[1] ? `×${e.n[0]}` : `×${e.n[0]}–${e.n[1]}`))))))))));
+}
+const SAMPLE = { title: '示範：這次更新了什麼', items: [{ art: 'sprout', text: '這裡放新功能的說明，一行一項。' }, { art: 'star', text: '大版本合進正式版時，在 js/version.js 的 WHATS_NEW 填內容。' }] };
+export function whatsNew(preview) {
+  const major = parseInt(VERSION), note = preview ? SAMPLE : WHATS_NEW[`${major}.0`];
+  if (!preview) {
+    // 新玩家在新手教學結束時就會記下 seenMajor；這裡是 null 代表 1.0 時代的舊存檔，要看更新說明
+    if (S.meta.seenMajor >= major) return;
+    S.meta.seenMajor = major; saveMeta();
+    if (!note) return;
+  }
+  const s = sheet(h('div', {}, h('h3', { class: 'center' }, note.title || `版本 ${major}.0 更新了什麼`),
+    note.img ? h('img', { src: note.img, class: 'full' }) : null,
+    h('div', { class: 'list' }, ...(note.items || []).map(it => h('div', { class: 'card row' }, it.art ? el(it.art, 32) : null, h('div', { class: 'grow' }, it.text)))),
+    h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('farm'); } }, '開始玩')));
+}

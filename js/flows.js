@@ -2,13 +2,14 @@ import { S, uid, saveC, saveD, saveMeta, diary, checkBadges, deleteCreature, del
 import { h, go, sheet, toast } from './ui.js';
 import { BASES, BIOMES, MOVES, TRAITS, NAMES, pick, BASE_ORDER } from './bases.js';
 import { thumb } from './acc.js';
+import { openList } from './unlock.js';
 import { el as artEl } from './art.js';
 
 export async function newCreature(base) {
   const b = BASES[base];
   const d = { id: uid(), kind: 'creature', base, ops: [], history: [], rev: 1 };
   const t1 = pick(TRAITS); let t2 = pick(TRAITS); while (t2 === t1) t2 = pick(TRAITS);
-  const c = { id: uid(), drawingId: d.id, base, isDraft: true, name: '', habitat: b.habitat, move: b.move, traits: [t1, t2],
+  const c = { id: uid(), drawingId: d.id, base, isDraft: true, name: '', habitat: b.habitat, move: b.move, diet: b.diet || 'omni', traits: [t1, t2],
     affection: 0, full: 70, fullAt: Date.now(), letters: [], createdAt: Date.now(), arrivedAt: 0, outfits: [[], [], []], outfit: 0, diary: [], daily: null, hidden: false };
   S.drawings.set(d.id, d); S.creatures.push(c);
   await saveD(d); await saveC(c);
@@ -21,7 +22,11 @@ export function editCreature(c, backTo) {
     drawingId: c.drawingId,
     title: c.isDraft ? `畫一隻${BASES[c.base].name}` : `修改 ${c.name}`,
     back,
-    done: () => c.isDraft ? nameSheet(c) : back(),
+    // 全新（還沒放進農場）而且一筆都沒畫 → 當作取消，不留下空白動物；已經存在的動物絕不在這裡刪除
+    done: async () => {
+      if (c.isDraft && !(S.drawings.get(c.drawingId)?.ops.length)) { await deleteCreature(c); toast('沒有畫任何東西，已取消'); return go('draw'); }
+      c.isDraft ? nameSheet(c) : back();
+    },
     del: async () => { await deleteCreature(c); toast('已刪除'); go(c.isDraft ? 'draw' : 'codex'); },
   });
 }
@@ -46,10 +51,10 @@ export function nameSheet(c) {
       diary(c, `來到了${BIOMES.find(b => b.id === c.habitat).name}`);
       await saveC(c); s.close(); checkBadges();
       if (c.base !== 'blank') {
-        S.meta.unlocks = (S.meta.unlocks || 0) + 1; saveMeta();
-        const nb = BASE_ORDER[1 + S.meta.unlocks];
-        if (nb) setTimeout(() => toast(`解鎖新底稿：${BASES[nb].name}！`), 900);
-        if (nb === 'salmon') award('salmon');
+        const before = new Set(openList()); S.meta.unlocks = (S.meta.unlocks || 0) + 1; saveMeta();
+        const nb = openList().filter(id => !before.has(id) && id !== c.base);
+        if (nb.length) setTimeout(() => toast(`解鎖新底稿：${nb.map(id => BASES[id].name).join('、')}！`), 900);
+        if (nb.includes('salmon')) award('salmon');
       }
       const farm = await import('./farm.js'); farm.focus(c.id); go('farm');
     } }, '放進農場')));

@@ -8,6 +8,8 @@ import { editCreature } from './flows.js';
 import * as db from './db.js';
 import { zip, unzip } from './zip.js';
 import { tutorial, askOwner } from './intro.js';
+import { VERSION, IS_BETA } from './version.js';
+import { devPanel } from './devtools.js';
 
 let filter = 'all';
 export function mount(view, focusId) {
@@ -102,7 +104,9 @@ export function mount(view, focusId) {
       h('p', { class: 'muted small' }, '存檔放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip（含所有畫作、物品和照片），之後再匯入就能接著玩。'),
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn primary', onclick: exportZip }, '匯出 zip'),
-        h('button', { class: 'btn', onclick: () => file.click() }, '匯入存檔'), file)));
+        h('button', { class: 'btn', onclick: () => file.click() }, '匯入存檔'), file),
+      IS_BETA ? h('button', { class: 'btn wide', onclick: () => { s.close(); devPanel(); } }, '開發者工具（測試版限定）') : null,
+      h('p', { class: 'muted small center' }, `版本 ${VERSION}${IS_BETA ? '（測試版）' : ''}`)));
   }
   render();
   if (focusId) { const c = S.creatures.find(c => c.id === focusId); if (c) detail(c); }

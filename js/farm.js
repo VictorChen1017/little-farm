@@ -1,6 +1,9 @@
 import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull } from './store.js';
-import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON } from './items.js';
+import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON, rollSpot, isKeep } from './items.js';
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
+import { fishReady, openFish } from './fish.js';
+import { goldReady, openGold } from './gold.js';
+import { biomeReady } from './games.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
@@ -10,12 +13,12 @@ import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
 
-let focusId = null, lastCam = 0;
+let focusId = null, lastCam = null;
 export function focus(id) { focusId = id; }
 let focusB = -1;
-export function focusBiome(i) { focusB = i; }
+export function focusBiome(i) { focusB = typeof i === 'string' ? BIOMES.findIndex(b => b.id === i) : i; }
 const PER_BIOME = 12;
-const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰' };
+const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰', eyeroll: '翻了一個大白眼', faint: '等下課等到昏睡過去', drunk: '醉倒睡了一下，醒來沒事了', overwork: '爆肝工作了好一陣子', scared: '被嚇了一大跳', chew: '把它嚼嚼嚼吃掉了', drink: '咕嚕咕嚕喝掉，說很好喝' };
 const GIFTS = ['一朵小花', '一片漂亮的葉子', '一顆圓圓的小石頭', '一根羽毛', '一個小貝殼', '一顆亮晶晶的種子'];
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -52,14 +55,14 @@ function paper() {
   return noise = c;
 }
 export const WATER = ['pond', 'river'];
-const trib = (x, pts, w, sand, water) => { const go = () => { x.beginPath(); x.moveTo(...pts[0]); if (pts.length === 3) x.quadraticCurveTo(...pts[1], ...pts[2]); else x.lineTo(...pts[1]); }; x.lineCap = 'butt'; if (sand) { go(); x.lineWidth = w + 40; x.strokeStyle = '#efdcae'; x.stroke(); go(); x.lineWidth = w + 22; x.strokeStyle = '#e2cf9e'; x.stroke(); } if (water) { go(); x.lineWidth = w; x.strokeStyle = '#9fd3e0'; x.stroke(); } x.lineCap = 'round'; };
+const trib = (x, pts, w, sand, water) => { const go = () => { x.beginPath(); x.moveTo(...pts[0]); if (pts.length >= 3) { x.quadraticCurveTo(...pts[1], ...pts[2]); for (const q of pts.slice(3)) x.lineTo(...q); } else x.lineTo(...pts[1]); }; x.lineCap = 'butt'; if (sand) { go(); x.lineWidth = w + 40; x.strokeStyle = '#efdcae'; x.stroke(); go(); x.lineWidth = w + 22; x.strokeStyle = '#e2cf9e'; x.stroke(); } if (water) { go(); x.lineWidth = w; x.strokeStyle = '#9fd3e0'; x.stroke(); } x.lineCap = 'round'; };
 const riverBand = (BW, yf) => [BW * (.32 + .3 * yf), 22 + 78 * yf];
 const mix = (a, b) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => (v + B[i]) >> 1)})`; };
 
 function buildBiome(i, BW, H, GT, dpr) {
   const c = document.createElement('canvas'); c.width = Math.ceil(BW * dpr); c.height = Math.ceil(H * dpr);
   const x = c.getContext('2d'); x.scale(dpr, dpr);
-  const b = BIOMES[i], rnd = rng(i * 977 + 13), GH = H - GT;
+  const b = BIOMES[i], rnd = rng(({ house: 0, meadow: 1, forest: 2, river: 3, pond: 4, desert: 5 }[BIOMES[i].id] ?? 10 + i) * 977 + 13), GH = H - GT;
   const sky = x.createLinearGradient(0, 0, 0, GT); sky.addColorStop(0, '#cfe6ee'); sky.addColorStop(1, '#f7efe0');
   x.fillStyle = sky; x.fillRect(0, 0, BW + 2, GT + 30);
   for (let k = 0; k < 3; k++) { const cx = 70 + rnd() * (BW - 170), cy = GT * (.15 + rnd() * .35); for (let j = 0; j < 3; j++) blob(x, cx + j * 28 - 28, cy + (j === 1 ? -10 : 0), 30, 20, '#fffdf8', rnd, 1.5); }
@@ -76,8 +79,10 @@ function buildBiome(i, BW, H, GT, dpr) {
   x.beginPath(); x.moveTo(-10, GT);
   for (let px = 0; px <= BW + 20; px += 20) x.lineTo(px, GT + Math.sin((i * BW + px) / 40) * 3);
   x.lineTo(BW + 20, H); x.lineTo(-10, H); x.closePath(); x.fillStyle = g; x.fill();
-  x.lineWidth = 2.5; x.strokeStyle = INK; x.beginPath(); for (let px = 0; px <= BW; px += 20) px ? x.lineTo(px, GT + Math.sin((i * BW + px) / 40) * 3) : x.moveTo(0, GT + Math.sin(i * BW / 40) * 3); x.stroke();
+  x.lineWidth = 2.5; x.strokeStyle = INK; x.beginPath(); for (let px = 0; px < BW + 20; px += 20) { const q = Math.min(px, BW); q ? x.lineTo(q, GT + Math.sin((i * BW + q) / 40) * 3) : x.moveTo(0, GT + Math.sin(i * BW / 40) * 3); } x.stroke();
   const gy = f => GT + GH * f;
+  // 裝飾別跨過左右邊界（不然交界處會被切成一半）
+  const inX = (m = 70) => m + rnd() * (BW - 2 * m), clampX = (cx, r) => Math.min(Math.max(cx, r + 8), BW - r - 8);
   const tuft = (tx, ty, col = '#6fae6a') => wline(x, [[tx - 6, ty - 2], [tx - 2, ty + 4], [tx, ty - 8], [tx + 2, ty + 4], [tx + 7, ty - 3]], rnd, 2, col);
   const D = {
     house() {
@@ -90,14 +95,14 @@ function buildBiome(i, BW, H, GT, dpr) {
       blob(x, hx + hw * .7, gy(.12), hw * .35, 12, '#e8956b', rnd, 2);
       blob(x, BW * .72, gy(.55), 16, 15, '#f4a7b9', rnd); wline(x, [[BW * .72 - 10, gy(.55) - 6], [BW * .72 + 8, gy(.55) + 8]], rnd, 1.5);
       for (let k = 0; k < 3; k++) { const px = BW * (.55 + k * .12); wrect(x, px - 10, GT - 4, 20, 18, '#c9a27e', rnd); blob(x, px, GT - 12, 12, 10, ['#f4a7b9', '#f3e27a', '#c99be0'][k], rnd, 1.5); }
-      for (let k = 0; k < 14; k++) blob(x, rnd() * BW, gy(.2 + rnd() * .75), 2.5, 2, 'rgba(176,124,90,.35)', rnd, 0, 6);
+      for (let k = 0; k < 14; k++) blob(x, inX(), gy(.2 + rnd() * .75), 2.5, 2, 'rgba(176,124,90,.35)', rnd, 0, 6);
     },
     meadow() {
       for (let px = 40; px < BW - 40; px += 42) wrect(x, px, GT - 30, 8, 38, '#e6c9a0', rnd);
       wline(x, [[36, GT - 20], [BW - 36, GT - 20]], rnd, 4, '#c9a27e'); wline(x, [[36, GT - 6], [BW - 36, GT - 6]], rnd, 4, '#c9a27e');
       for (let k = 0; k < 40; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9));
       for (let k = 0; k < 14; k++) { const fx = rnd() * BW, fy = gy(.1 + rnd() * .85); wline(x, [[fx, fy], [fx, fy - 16]], rnd, 2, '#6fae6a'); blob(x, fx, fy - 20, 7, 7, '#fffdf8', rnd, 1.2, 10); }
-      for (let k = 0; k < 30; k++) blob(x, rnd() * BW, gy(.1 + rnd() * .88), 3.5, 3.5, pick(['#f4a7b9', '#f3e27a', '#fff', '#c99be0']), rnd, 0, 8);
+      for (let k = 0; k < 30; k++) blob(x, inX(), gy(.1 + rnd() * .88), 3.5, 3.5, pick(['#f4a7b9', '#f3e27a', '#fff', '#c99be0']), rnd, 0, 8);
     },
     forest() {
       for (let k = 0; k < 6; k++) {
@@ -106,13 +111,13 @@ function buildBiome(i, BW, H, GT, dpr) {
         blob(x, tx, GT - th - 10, 42 + rnd() * 12, 38, '#6fae6a', rnd); blob(x, tx - 22, GT - th + 14, 26, 22, '#7fbf78', rnd); blob(x, tx + 24, GT - th + 10, 26, 22, '#5f9e5c', rnd);
       }
       for (let k = 0; k < 7; k++) { const mx = rnd() * BW, my = gy(.15 + rnd() * .8); wrect(x, mx - 4, my - 10, 8, 12, '#fffdf8', rnd); blob(x, mx, my - 12, 13, 8, '#d96c6c', rnd, 2); blob(x, mx - 4, my - 14, 2, 2, '#fff', rnd, 0, 6); blob(x, mx + 5, my - 12, 2, 2, '#fff', rnd, 0, 6); }
-      for (let k = 0; k < 26; k++) blob(x, rnd() * BW, gy(.05 + rnd() * .93), 5, 3, pick(['#e8956b', '#f3d36b', '#c9a27e']), rnd, 0, 8);
+      for (let k = 0; k < 26; k++) blob(x, inX(), gy(.05 + rnd() * .93), 5, 3, pick(['#e8956b', '#f3d36b', '#c9a27e']), rnd, 0, 8);
       for (let k = 0; k < 20; k++) tuft(rnd() * BW, gy(.1 + rnd() * .88), '#4f8a4c');
     },
     river() {
       const pts = []; for (let k = 0; k <= 20; k++) { const yf = k / 20, [cx, hw] = riverBand(BW, yf); pts.push([cx, gy(yf), hw]); }
       const band = (pad, fill) => { x.beginPath(); x.moveTo(pts[0][0] - pts[0][2] - pad, GT - 2); for (const [cx, y, hw] of pts) x.lineTo(cx - hw - pad, y); x.lineTo(pts[20][0] - pts[20][2] - pad, H + 10); x.lineTo(pts[20][0] + pts[20][2] + pad, H + 10); for (let k = 20; k >= 0; k--) x.lineTo(pts[k][0] + pts[k][2] + pad, pts[k][1]); x.lineTo(pts[0][0] + pts[0][2] + pad, GT - 2); x.closePath(); x.fillStyle = fill; x.fill(); };
-      const tp = [[riverBand(BW, .42)[0], gy(.42)], [BW * .8, gy(.6)], [BW + 30, gy(.52)]]; trib(x, tp, 30, 1, 0);
+      const tp = [[riverBand(BW, .42)[0], gy(.42)], [BW * .72, gy(.56)], [BW * .88, gy(.52)], [BW + 30, gy(.52)]]; trib(x, tp, 30, 1, 0);
       band(30, '#efdcae'); band(14, '#e2cf9e');
       for (let k = 0; k < 70; k++) { const yf = rnd() * 1.02, [cx, hw] = riverBand(BW, yf), sd = rnd() < .5 ? -1 : 1; blob(x, cx + sd * (hw + 4 + rnd() * 24), gy(yf), 2 + rnd() * 3.5, 1.6 + rnd() * 2.2, pick(['#c9c3b8', '#b9b2a6', '#d8d0c2', '#a89f92']), rnd, rnd() < .35 ? 1 : 0, 7); }
       trib(x, tp, 30, 0, 1); band(0, '#9fd3e0'); band(-Math.min(10, 4), 'rgba(127,190,214,.35)');
@@ -122,13 +127,45 @@ function buildBiome(i, BW, H, GT, dpr) {
       for (let k = 0; k < 8; k++) { const yf = .2 + rnd() * .75, [cx, hw] = riverBand(BW, yf), s = k % 2 ? 1 : -1, rx = cx + s * (hw + 36 + rnd() * 20), ry = gy(yf); wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 30]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 32, 3, 7, '#9a7356', rnd, 1, 8); }
       for (let k = 0; k < 16; k++) { const tx = rnd() * BW, yf = .05 + rnd() * .9, [cx, hw] = riverBand(BW, yf); if (Math.abs(tx - cx) > hw + 40 && !(tx > cx && Math.abs(gy(yf) - gy(.52)) < 45)) tuft(tx, gy(yf)); }
     },
+    savanna() {
+      const acacia = (tx, ty, s) => { wline(x, [[tx, ty], [tx - 4 * s, ty - 40 * s], [tx - 14 * s, ty - 62 * s]], rnd, 5 * s, '#8a6a4f'); wline(x, [[tx - 4 * s, ty - 40 * s], [tx + 16 * s, ty - 60 * s]], rnd, 4 * s, '#8a6a4f'); blob(x, tx, ty - 66 * s, 62 * s, 14 * s, '#8fae5e', rnd, 2); blob(x, tx - 10 * s, ty - 72 * s, 34 * s, 8 * s, '#a3bf6c', rnd, 0); };
+      for (let k = 0; k < 3; k++) acacia(clampX(BW * (.18 + k * .32 + rnd() * .06), 70), GT + 10, .9 + rnd() * .3);
+      const wr = 56, wx = clampX(BW * .62, wr + 10), wyy = gy(.62); blob(x, wx, wyy, wr + 8, 18, '#d9c98a', rnd, 0); blob(x, wx, wyy, wr, 14, '#9fc9cf', rnd, 2); wline(x, [[wx - 24, wyy - 3], [wx - 4, wyy - 5]], rnd, 2, 'rgba(255,255,255,.8)');
+      const mx = clampX(BW * .2, 30), my = gy(.7); x.beginPath(); x.moveTo(mx - 24, my); x.quadraticCurveTo(mx - 14, my - 50, mx - 4, my - 62); x.quadraticCurveTo(mx + 6, my - 40, mx + 22, my); x.closePath(); x.fillStyle = '#c69a68'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke();
+      for (let k = 0; k < 45; k++) { const gx = inX(14), gyy = gy(.05 + rnd() * .93); for (let j = -1; j <= 1; j++) wline(x, [[gx + j * 3, gyy], [gx + j * 6 + (rnd() - .5) * 4, gyy - 14 - rnd() * 8]], rnd, 1.6, pick(['#b9a55a', '#a8b35e', '#c9b46a'])); }
+      for (let k = 0; k < 6; k++) blob(x, inX(), gy(.15 + rnd() * .8), 10 + rnd() * 6, 7, pick(['#c9c3b8', '#b9b2a6']), rnd, 1.6);
+    },
+    swamp() {
+      for (let k = 0; k < 4; k++) { const prx = 48 + rnd() * 26, px = clampX(BW * (.14 + k * .24 + rnd() * .06), prx + 16), py = gy(.25 + rnd() * .6); blob(x, px, py, prx, 16 + rnd() * 8, '#7fa596', rnd, 2); blob(x, px - 10, py - 3, 24, 6, 'rgba(255,255,255,.18)', rnd, 0); blob(x, px + 14, py + 2, 9, 5, '#7fbf78', rnd, 1.4); }
+      const log = (lx, ly) => { x.save(); x.translate(lx, ly); x.rotate(-.12); x.beginPath(); x.roundRect(-46, -10, 92, 20, 10); x.fillStyle = '#7a5c44'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); x.beginPath(); x.ellipse(46, 0, 6, 10, 0, 0, 7); x.fillStyle = '#b08362'; x.fill(); x.stroke(); blob(x, -10, -10, 14, 5, '#6f9e5a', rnd, 1.2); x.restore(); };
+      log(BW * .68, gy(.78));
+      for (let k = 0; k < 14; k++) { const rx = rnd() * BW, ry = gy(.1 + rnd() * .85); wline(x, [[rx, ry], [rx + (rnd() - .5) * 8, ry - 40]], rnd, 2, '#5f8a52'); wline(x, [[rx + 4, ry], [rx + 10, ry - 28]], rnd, 1.6, '#6f9e5a'); blob(x, rx, ry - 42, 3, 8, '#8a6a4f', rnd, 1, 8); }
+      for (let k = 0; k < 20; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9), '#5f8a52');
+      for (let k = 0; k < 6; k++) { const a = .4 * (1 - k / 6), mist = x.createLinearGradient(0, 0, BW, 0); mist.addColorStop(0, 'rgba(255,255,255,0)'); mist.addColorStop(.18, `rgba(255,255,255,${a})`); mist.addColorStop(.82, `rgba(255,255,255,${a})`); mist.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = mist; x.fillRect(0, GT + k * 10, BW, 10); } // 霧：上下、左右都漸淡
+    },
+    snow() {
+      for (let k = 0; k < 5; k++) { const irx = 40 + rnd() * 30, ix = clampX(BW * (.12 + k * .19 + rnd() * .05), irx), iy = gy(.2 + rnd() * .7); blob(x, ix, iy, irx, 12 + rnd() * 6, '#cfe6f0', rnd, 1.8); wline(x, [[ix - 18, iy - 3], [ix + 4, iy - 5]], rnd, 2, 'rgba(255,255,255,.9)'); }
+      for (let k = 0; k < 7; k++) blob(x, inX(), gy(.1 + rnd() * .85), 30 + rnd() * 26, 12 + rnd() * 8, '#fbfdff', rnd, 1.6);
+      const ix = BW * .78, iy = GT + 26; x.beginPath(); x.arc(ix, iy, 46, Math.PI, 0); x.closePath(); x.fillStyle = '#f7fbfd'; x.fill(); wline(x, [[ix - 46, iy], [ix - 40, iy - 24], [ix - 22, iy - 41], [ix, iy - 46], [ix + 22, iy - 41], [ix + 40, iy - 24], [ix + 46, iy], [ix - 46, iy]], rnd, 2.2);
+      for (const r of [16, 30]) wline(x, [[ix - Math.sqrt(46 * 46 - r * r), iy - r], [ix + Math.sqrt(46 * 46 - r * r), iy - r]], rnd, 1.2, 'rgba(120,150,170,.6)');
+      x.beginPath(); x.arc(ix + 18, iy, 14, Math.PI, 0); x.fillStyle = '#8aa6b8'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke();
+      for (let k = 0; k < 40; k++) blob(x, inX(), gy(.03 + rnd() * .95), 1.8, 1.8, 'rgba(160,190,210,.5)', rnd, 0, 6);
+      for (let k = 0; k < 5; k++) blob(x, inX(), gy(.15 + rnd() * .8), 10 + rnd() * 6, 7, pick(['#c9c3b8', '#b9b2a6']), rnd, 1.6);
+    },
+    taiga() {
+      const pine = (tx, ty, s) => { wrect(x, tx - 5 * s, ty - 16 * s, 10 * s, 18 * s, '#8a6a4f', rnd); for (let k = 0; k < 3; k++) { const w = (44 - k * 10) * s, top = ty - (40 + k * 26) * s - 30 * s, base = ty - (14 + k * 26) * s; x.beginPath(); x.moveTo(tx - w, base); x.lineTo(tx, top); x.lineTo(tx + w, base); x.closePath(); x.fillStyle = ['#4f8463', '#5b9470', '#68a37c'][k]; x.fill(); wline(x, [[tx - w, base], [tx, top], [tx + w, base], [tx - w, base]], rnd, 2); x.beginPath(); x.moveTo(tx - w * .35, top + (base - top) * .35); x.lineTo(tx, top); x.lineTo(tx + w * .35, top + (base - top) * .35); x.quadraticCurveTo(tx, top + (base - top) * .5, tx - w * .35, top + (base - top) * .35); x.fillStyle = '#fbfdff'; x.fill(); } };
+      for (let k = 0; k < 6; k++) pine(60 + (BW - 120) * (k + .2 + rnd() * .6) / 6, GT + 14, .8 + rnd() * .35);
+      for (let k = 0; k < 6; k++) blob(x, inX(), gy(.12 + rnd() * .82), 26 + rnd() * 20, 9 + rnd() * 5, '#f4f9fb', rnd, 1.4);
+      for (let k = 0; k < 3; k++) pine(BW * (.2 + k * .3 + rnd() * .1), gy(.55 + rnd() * .3), .55);
+      for (let k = 0; k < 16; k++) tuft(rnd() * BW, gy(.08 + rnd() * .9), '#4f8463');
+    },
     pond() {
       const pcx = BW * .5, pcy = gy(.52), prx = BW * .32, pry = GH * .27;
-      blob(x, pcx, pcy, prx + 10, pry + 8, '#d9eccf', rnd, 0); const tq = [[-30, gy(.52)], [pcx - prx + 20, pcy]]; trib(x, tq, 30, 1, 0); trib(x, tq, 30, 0, 1); blob(x, pcx, pcy, prx, pry, '#9fd3e0', rnd, 2.5, 24);
+      blob(x, pcx, pcy, prx + 10, pry + 8, '#d9eccf', rnd, 0); const tq = [[-30, gy(.52)], [pcx - prx + 20, pcy]]; trib(x, tq, 30, 1, 0); trib(x, tq, 30, 0, 1); blob(x, pcx, pcy, prx, pry, '#9fd3e0', rnd, 2.5, 24); trib(x, [[pcx - prx - 14, pcy], [pcx - prx + 18, pcy]], 30, 0, 1); // 河口：蓋掉池塘外框，讓支流直接流進來
       for (let k = 0; k < 4; k++) wline(x, [[pcx - prx * .5 + k * 30, pcy - 10 + k * 12], [pcx - prx * .5 + k * 30 + 26, pcy - 10 + k * 12]], rnd, 2, 'rgba(255,255,255,.8)');
       for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, lx = pcx + Math.cos(a) * prx * .6, ly = pcy + Math.sin(a) * pry * .6; blob(x, lx, ly, 15, 9, '#7fbf78', rnd, 1.8); if (k % 2) blob(x, lx + 4, ly - 4, 5, 5, '#f4a7b9', rnd, 1.2, 8); }
       wrect(x, pcx + prx * .1, pcy - 6, 70, 14, '#b08362', rnd);
-      for (let k = 0; k < 10; k++) { const rx = pcx + (k < 5 ? -1 : 1) * (prx + 4 - (k % 5) * 6), ry = pcy - pry * .3 + (k % 5) * 10; wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 36]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 38, 3, 8, '#9a7356', rnd, 1, 8); }
+      for (let k = 0; k < 10; k++) { const rx = pcx + (k < 5 ? -1 : 1) * (prx + 4 - (k % 5) * 6), ry = k < 5 ? pcy - pry * .62 + (k % 5) * 6 : pcy - pry * .3 + (k % 5) * 10; wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 36]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 38, 3, 8, '#9a7356', rnd, 1, 8); }
       for (let k = 0; k < 18; k++) { const tx = rnd() * BW, ty = gy(.05 + rnd() * .9); if (Math.hypot((tx - pcx) / prx, (ty - pcy) / pry) > 1.15 && !(tx < pcx && Math.abs(ty - pcy) < 40)) tuft(tx, ty); }
     },
     desert() {
@@ -137,8 +174,8 @@ function buildBiome(i, BW, H, GT, dpr) {
       const glow = x.createRadialGradient(lx - 40, GT - 90, 5, lx - 40, GT - 60, 110); glow.addColorStop(0, 'rgba(255,210,130,.55)'); glow.addColorStop(1, 'rgba(255,210,130,0)');
       x.fillStyle = glow; x.fillRect(lx - 160, GT - 110, 240, 220);
       blob(x, lx - 40, GT - 100, 16, 12, '#e8956b', rnd);
-      for (let k = 0; k < 7; k++) blob(x, rnd() * BW, gy(.12 + rnd() * .8), 26 + rnd() * 18, 10 + rnd() * 6, pick(['#c9c3b8', '#d8d0c2', '#b9b2a6']), rnd);
-      for (let k = 0; k < 40; k++) blob(x, rnd() * BW, gy(.05 + rnd() * .93), 1.8, 1.4, 'rgba(180,140,80,.4)', rnd, 0, 6);
+      for (let k = 0; k < 7; k++) blob(x, inX(), gy(.12 + rnd() * .8), 26 + rnd() * 18, 10 + rnd() * 6, pick(['#c9c3b8', '#d8d0c2', '#b9b2a6']), rnd);
+      for (let k = 0; k < 40; k++) blob(x, inX(), gy(.05 + rnd() * .93), 1.8, 1.4, 'rgba(180,140,80,.4)', rnd, 0, 6);
     },
   };
   D[b.id]();
@@ -162,11 +199,22 @@ export function renameBiome(i, after) {
 }
 export function mount(view) {
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
-  const ICONS = ['house', 'flower', 'tree', 'river', 'lotus', 'cactus'], NB = BIOMES.length;
-  const chips = BIOMES.map((b, i) => h('button', { class: 'chip ico', title: b.name, onclick: () => flyTo(i * BW + BW / 2 - W / 2) }, art.el(ICONS[i], 24)));
-  const here = h('button', { class: 'here', title: '幫這區改名', onclick: () => renameBiome(Math.min(NB - 1, Math.floor((cam + W / 2) / BW)), () => { bgs = []; }) });
+  const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', savanna: 'acacia', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
+  const curB = () => Math.max(0, Math.min(NB - 1, Math.floor((cam + W / 2) / BW)));
+  const goB = i => flyTo(Math.max(0, Math.min(NB - 1, i)) * BW + BW / 2 - W / 2);
+  // 上方導覽：◀ 目前區域 ▶，點中間打開地圖選單（區域再多也不會擠在一起）
+  const hereIco = h('span', { class: 'nav-ico' }), hereName = h('span', {});
+  const here = h('button', { class: 'nav-here', title: '打開地圖', onclick: openMap }, hereIco, hereName, h('span', { class: 'nav-map' }, '▾'));
+  const prev = h('button', { class: 'nav-arrow', title: '往左', onclick: () => goB(curB() - 1) }, '‹'), next = h('button', { class: 'nav-arrow', title: '往右', onclick: () => goB(curB() + 1) }, '›');
+  function openMap() {
+    const ci = curB();
+    const s = sheet(h('div', {}, h('h3', {}, '農場地圖'), h('p', { class: 'muted small' }, '由左到右，從寒冷走到溫暖。點一下就能過去。'),
+      h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (biomeReady(b.id) ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
+        art.el(ICONS[i], 30), h('span', {}, b.name)))),
+      h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
+  }
   const stars = h('span', { class: 'stars' });
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'row' }, ...chips, here), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });
   wrap.append(cv, top, resting); view.append(wrap);
   const x = cv.getContext('2d');
@@ -180,6 +228,7 @@ export function mount(view) {
     cam = Math.max(0, Math.min(cam, BW * NB - W));
   }
   resize();
+  if (lastCam == null) cam = BIOMES.findIndex(b => b.id === 'house') * BW + BW / 2 - W / 2;
   const ro = new ResizeObserver(() => { const ow = W, oh = H; resize(); if (ow !== W || oh !== H) placeAll(); }); ro.observe(wrap);
 
   const now0 = Date.now();
@@ -294,12 +343,30 @@ export function mount(view) {
     if (r.state === 'sleep') { const f = (T * .7) % 1; x.globalAlpha = 1 - f; art.draw(x, 'zz', sx + 22 + Math.sin(T * 2) * 4, topY - f * 26, 26); x.globalAlpha = 1; }
     else if (r.state === 'act' && r.act) { bubble(sx, topY - 8, r.act[1], r.act[2]); }
     if (r.dizzyT > 0) art.draw(x, 'dizzy', sx + Math.cos(T * 4) * 18, topY + 2 + Math.sin(T * 4) * 4, 24);
-    if (r.boostT > 0) art.draw(x, 'strawhat', sx, topY + 4, 40);
+    if (r.boostT > 0 && r.runHat) art.draw(x, r.runHat, sx, topY + 4, r.runHat === 'strawhat' ? 40 : 26);
     if (r.fx === 'dance' && r.state === 'act' && Math.random() < dtNow * 2) burst(r, 'note', 1);
     if (r.noteT > 0) { r.noteT -= dtNow; x.globalAlpha = Math.min(1, r.noteT * 2); bubble(sx, topY - 44 - (3.2 - r.noteT) * 6, r.note); x.globalAlpha = 1; }
     if (daily(r.c).gift && r.state !== 'sleep') { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
   }
-  const BUSH_X = [.22, .52, .8], bushPos = j => [2 * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
+  const BUSH_X = [.22, .52, .8], bushPos = j => [FI * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
+  // 池塘碼頭：釣魚點
+  const PI_ = BIOMES.findIndex(b => b.id === 'pond'); let fishHit = null;
+  function drawFishing(T) {
+    const wx = PI_ * BW + BW * .5 + BW * .032 + 62, wy = GT + (H - GT) * .52 - 4, sx = wx - cam; fishHit = null;
+    if (sx < -60 || sx > W + 60) return;
+    const on = fishReady(); art.draw(x, 'rod', sx, wy - 22, 34);
+    if (on) { art.draw(x, 'alert', sx + 14, wy - 52 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 16, wy - 40 + Math.sin(T * 5) * 2, 12); }
+    fishHit = [sx - 30, wy - 64, sx + 30, wy + 6];
+  }
+  // 河邊淘金點（河道左岸）
+  const RI_ = BIOMES.findIndex(b => b.id === 'river'); let goldHit = null;
+  function drawGold(T) {
+    const yf = .78, [cx, hw] = riverBand(BW, yf), wx = RI_ * BW + cx - hw - 26, wy = GT + (H - GT) * yf, sx = wx - cam; goldHit = null;
+    if (sx < -60 || sx > W + 60) return;
+    art.draw(x, 'goldpan', sx, wy - 8, 48);
+    if (goldReady()) { art.draw(x, 'alert', sx + 16, wy - 44 + Math.sin(T * 4) * 3, 20); art.draw(x, 'sparkle', sx - 20, wy - 30 + Math.sin(T * 5) * 2, 12); }
+    goldHit = [sx - 30, wy - 50, sx + 30, wy + 12];
+  }
   let bushHit = [];
   function drawBushes(T) {
     bushHit = [];
@@ -341,7 +408,7 @@ export function mount(view) {
   }
   function pickSpot(sp) {
     if (!spotReady(sp)) return;
-    const [wx, wy] = spotPos(sp), id = pick(sp.drops), m = pick(sp.mats), mn = 2; S.meta.picks[sp.id] = netNow(); give(id, 1); give(m, mn);
+    const [wx, wy] = spotPos(sp), got = rollSpot(sp.id), [{ id }, mm] = got, m = mm?.id, mn = mm?.n; S.meta.picks[sp.id] = netNow(); for (const g of got) give(g.id, g.n);
     pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
     blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}！`);
   }
@@ -356,6 +423,7 @@ export function mount(view) {
   function burst(r, e, n = 4) { for (let i = 0; i < n; i++) parts.push({ x: r.x + (Math.random() - .5) * 40, y: (r.box?.[1] ?? r.y - 60) + 10, vy: -30 - Math.random() * 30, vx: (Math.random() - .5) * 30, life: 1.4, e }); }
 
   let last = performance.now(), dtNow = 0;
+  let lastCi = -1;
   function frame(t) {
     if (!alive) return;
     const dt = dtNow = Math.min(.05, (t - last) / 1000); last = t;
@@ -366,7 +434,7 @@ export function mount(view) {
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
-    drawBushes(t / 1000); drawSpots(t / 1000);
+    drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawSpots(t / 1000);
     for (const r of runtime) update(r, dt);
     for (const ty of toys) art.draw(x, ty.e, ty.x - cam, ty.y - 12, 28);
     for (const r of [...runtime].sort((a, b) => a.y - b.y)) drawR(r);
@@ -376,7 +444,7 @@ export function mount(view) {
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
-    const ci = Math.min(NB - 1, Math.floor((cam + W / 2) / BW)); chips.forEach((c, i) => c.classList.toggle('on', i === ci)); here.textContent = BIOMES[ci].name; chips[2].classList.toggle('alert', readyCount() > 0);
+    const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
     stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }
@@ -396,6 +464,8 @@ export function mount(view) {
     if (g) { claimGift(g); return; }
     const bh = bushHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (bh && !hitR(px, py)) { openHunt(bh[0]); return; }
+    if (goldHit && px >= goldHit[0] && px <= goldHit[2] && py >= goldHit[1] && py <= goldHit[3] && !hitR(px, py)) { openGold(); return; }
+    if (fishHit && px >= fishHit[0] && px <= fishHit[2] && py >= fishHit[1] && py <= fishHit[3] && !hitR(px, py)) { openFish(); return; }
     const r = hitR(px, py);
     drag = { r, x0: e.clientX, lx: e.clientX, ly: e.clientY, t0: e.timeStamp, dist: 0, petAcc: 0, lt: e.timeStamp };
   });
@@ -435,12 +505,18 @@ export function mount(view) {
     pond: ['jump', '好吃！', 2.2, 'heartGreen', 'lotus'], dance: ['dance', '啦啦啦～', 5, 'note', 'note'], think: ['stand', '想起很久以前的故事…', 5, 'thought', 'thought'],
     obsess: ['wiggle', '亮晶晶…', 5, 'coin', 'coin'], glow: ['stand', '照亮你！', 2.5, 'sparkle', 'torch'], dig: ['jump', '叩叩叩！', 2.2, 'pebble', 'hammer'],
     proud: ['spin', '考上了！', 3, 'firework', 'cap'], cry: ['shrink', '嗚嗚好感動', 4, 'drop', 'drop'], dizzy: ['wiggle', '頭暈暈…', 4, 'dizzy', 'dizzy'],
+    eyeroll: ['stand', '…（翻白眼）', 3.5, 'eyeroll', 'eyeroll'], happy: ['jump', '好可愛！抱抱！', 3, 'heartRed', 'cookerdoll'], chew: ['wiggle', '嚼嚼嚼…', 4, 'resmap', 'resmap'],
+    drink: ['stretch', '咕嚕咕嚕，好喝！', 2.5, 'drop', 'creekwater'],
+    scared: ['shrink', '有蛇！好可怕！', 3, 'drop', 'georyu'],
     cold: ['shrink', '好冰！好好吃！', 2.5, 'sparkle', 'cactusice'], psy: ['dance', '世界在轉圈圈～', 5, 'rainbow', 'rainbow'],
   };
   function react(r, fx, fav) {
     r.fx = fx; r.happy = 4;
     if (fx === 'doze') { r.state = 'sleep'; r.timer = 9; r.doze = 1; note(r, `${r.c.name} 聽著聽著就打起瞌睡了`); blip(300, .3); return; }
-    if (fx === 'explore') { r.boostT = 10; r.state = 'walk'; [r.tx, r.ty] = spot(r); note(r, `${r.c.name} 戴上草帽，出發冒險！`); blip(1100); return; }
+    if (fx === 'faint') { r.state = 'sleep'; r.timer = 12; r.doze = 1; note(r, `${r.c.name} 等下課等到昏睡過去了…`); blip(260, .4); return; }
+    if (fx === 'drunk') { r.dizzyT = 4; r.state = 'sleep'; r.timer = 10; r.doze = 1; note(r, `${r.c.name} 醉倒了…嗝～`); blip(240, .4); return; }
+    if (fx === 'overwork') { r.boostT = 8; r.runHat = null; r.state = 'walk'; [r.tx, r.ty] = spot(r); burst(r, 'drop', 5); note(r, `${r.c.name} 開始爆肝工作！`); blip(900); return; }
+    if (fx === 'explore') { r.runHat = 'strawhat'; r.boostT = 10; r.state = 'walk'; [r.tx, r.ty] = spot(r); note(r, `${r.c.name} 戴上草帽，出發冒險！`); blip(1100); return; }
     const [kind, msg, dur, em, ic] = FX[fx] || FX.yum;
     r.state = 'act'; r.act = [kind, fav ? '最愛這個！' : fx === 'pond' && !WATER.includes(r.c.habitat) ? '嗯…還可以' : msg, fav ? 'heartRed' : ic]; r.timer = r.actDur = dur;
     burst(r, fav ? 'heartRed' : em, fx === 'proud' ? 8 : 4); blip(fav ? 1040 : 820);
@@ -471,19 +547,22 @@ export function mount(view) {
       ids.sort((p, q) => (q === b.fav) - (p === b.fav));
       s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`),
         ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); feed(k); } },
-          iconEl(k, 40), h('span', {}, food(k).n), h('span', { class: 'muted small' }, FOODS[k] && !FOODS[k].keep ? `×${count(k)}` : '∞'))))
+          iconEl(k, 40), h('span', {}, food(k).n), h('span', { class: 'muted small' }, FOODS[k] && !isKeep(k) ? `×${count(k)}` : '∞'))))
           : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
     }
     function feed(k) {
       const f = food(k), fav = k === b.fav, now = curFull(c);
+      const nope = f.meat && c.diet === 'herb' ? '我不吃肉啦…' : c.diet === 'aqua' && (f.meat || (f.plant && !f.aqua)) ? '這不是水裡的東西…' : '';
+      if (nope) { r.state = 'act'; r.act = ['wiggle', nope]; r.timer = r.actDur = 2; note(r, `${c.name} 聞了一下就把頭轉開了`); return; }
       if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
-      if (FOODS[k] && !f.keep) take(k);
+      if (FOODS[k] && !isKeep(k)) take(k);
       if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       react(r, f.fx, fav);
-      let aff = f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
+      const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
+      let aff = meh ? 0 : f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
       const g = addAff(c, aff);
       if (fav && !c.diary.some(e => e.text.includes('最愛'))) diary(c, `吃到最愛的${f.n}，開心得轉圈圈`);
-      else if (!FOODS[k] || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
+      else if (!FOODS[k] || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore', 'eyeroll', 'faint', 'drunk', 'overwork', 'scared', 'chew'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
       saveC(c);
       if (g === 0 && aff > 0) toast(`${c.name} 今天已經很滿足了，親密度明天再加`);
     }

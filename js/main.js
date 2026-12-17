@@ -9,9 +9,21 @@ import * as editor from './editor.js';
 import * as bag from './bag.js';
 import { intro } from './intro.js';
 import { syncTime } from './hunt.js';
+import { whatsNew } from './devtools.js';
+import { IS_BETA } from './version.js';
 
 registerPages({ farm, draw, codex, wardrobe, editor, bag });
 document.addEventListener('gesturestart', e => e.preventDefault());
+// 暫時只認一根手指：畫布上第二根以後的觸點全部忽略（避免多指時畫面跳動）
+let activePtr = null;
+const onlyOne = e => {
+  if (e.target?.tagName !== 'CANVAS') return;
+  if (e.type === 'pointerdown') { if (activePtr === null) activePtr = e.pointerId; else if (e.pointerId !== activePtr) { e.stopImmediatePropagation(); e.preventDefault(); } }
+  else if (activePtr !== null && e.pointerId !== activePtr) { e.stopImmediatePropagation(); e.preventDefault(); }
+};
+for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(t, onlyOne, { capture: true, passive: false });
+for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => { if (e.pointerId === activePtr) activePtr = null; });
+window.addEventListener('touchstart', e => { if (e.touches.length > 1 && e.target?.tagName === 'CANVAS') e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 const TAB_ART = { farm: 'sprout', draw: 'pencil', bag: 'backpack', codex: 'book', wardrobe: 'dress' };
 document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').replaceChildren(artEl(TAB_ART[b.dataset.tab], 26)); b.addEventListener('click', () => go(b.dataset.tab)); });
@@ -21,7 +33,8 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  if (!S.meta.owner || !S.meta.tut) intro(() => go('farm'));
+  if (!S.meta.owner || !S.meta.tut) intro(() => go('farm')); else whatsNew();
+  if (IS_BETA) document.body.classList.add('beta');
   syncTime();
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

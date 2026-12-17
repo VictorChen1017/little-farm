@@ -1,6 +1,6 @@
 import * as db from './db.js';
 import { toast } from './ui.js';
-import { BIOMES } from './bases.js';
+import { BIOMES, BASES } from './bases.js';
 
 export const S = { meta: null, creatures: [], drawings: new Map() };
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -19,9 +19,12 @@ export async function load() {
   S.meta = { ...structuredClone(DEF_META), ...S.meta };
   applyBiomeNames();
   S.meta.unlocks ??= S.creatures.filter(c => !c.isDraft && c.base !== 'blank').length;
+  // 改成解鎖樹之前已經打開的底稿，繼續保留
+  S.meta.legacyOpen ??= ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle', 'deer', 'bear', 'polarbear', 'penguin', 'seal'].slice(0, 2 + S.meta.unlocks);
   const OLD = ['🍙', '🍩', '🧋', '🍫', '🍕', '🌶️', '🍄', '💎', '📚', '🧸', '🎁', '🌈'], NEW = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
   for (const c of S.meta.custom) if (OLD.includes(c.i)) c.i = NEW[OLD.indexOf(c.i)];
-  for (const c of S.creatures) { c.letters ||= []; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); } }
+  for (const c of S.creatures) { c.letters ||= []; c.diet = BASES[c.base]?.diet || 'omni'; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); }
+    if (c.base === 'newt' && c.habitat === 'pond') { c.habitat = 'swamp'; c.move = 'crawl'; saveC(c); } }
   if (!S.meta.riverMoved) { S.meta.riverMoved = 1; saveMeta(); }
   S.creatures.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
@@ -71,7 +74,7 @@ export function addAff(c, n) {
 export const BADGES = {
   first: '畫出第一位朋友', five: '每個生態區都有住民', ten: '農場有 10 位朋友', dress: '第一次換裝',
   lv5: '和一位朋友親密度滿格', photo: '拍下第一張照片', acc: '畫了自己的飾品', fix: '修改過一次畫像',
-  hunt: '第一次射中草叢', craft: '第一次合成', letter: '寫了第一張卡片', salmon: '解鎖鮭魚',
+  hunt: '第一次射中草叢', fish: '第一次釣到魚', craft: '第一次合成', letter: '寫了第一張卡片', salmon: '解鎖鮭魚', gold: '第一次淘到金',
 };
 export function award(id) {
   if (S.meta.badges.includes(id)) return;

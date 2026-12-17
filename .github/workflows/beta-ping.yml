@@ -1,0 +1,10 @@
+# dev 有新推送時跑一下，讓 main 上的 Deploy Pages 把測試版重新部署到 /beta/
+name: Beta ping
+on:
+  push:
+    branches: [dev]
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "dev updated"

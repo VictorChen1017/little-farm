@@ -1,70 +1,125 @@
 import { S, saveMeta } from './store.js';
-import { pick } from './bases.js';
+import { pick, BIOMES } from './bases.js';
 import { ACC } from './acc.js';
 import * as art from './art.js';
+import { rollTable } from './loot.js';
 
 export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
-  feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'] };
+  feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'],
+  goldflake: ['goldflake', '砂金'], nugget: ['nugget', '金塊'] };
 
 // fx：農場裡的反應（全部是整隻動物的動作或疊加效果，任何畫出來的動物都適用）
 export const FOODS = {
   starcandy: { n: '星星糖', i: 'star', aff: 2, full: 10, fx: 'sparkle', d: '亮晶晶的糖果，誰都喜歡。' },
   redturtle: { n: '紅龜粿', i: 'rt', aff: 3, full: 35, fx: 'yum', d: '紅通通的古早味，Q彈有嚼勁。' },
   eggcake: { n: '雞蛋糕', i: 'eggcake', aff: 3, full: 25, fx: 'yum', d: '夜市飄香的古早味點心。' },
-  fish: { n: '小魚乾', i: 'fish', aff: 2, full: 20, fx: 'yum', d: '小貓的最愛。' },
-  bone: { n: '骨頭餅乾', i: 'bone', aff: 2, full: 20, fx: 'yum', d: '小狗的最愛。' },
-  carrot: { n: '胡蘿蔔', i: 'carrot', aff: 2, full: 20, fx: 'yum', d: '兔子的最愛。' },
-  veg: { n: '青菜', i: 'veg', aff: 2, full: 20, fx: 'yum', d: '烏龜的最愛。' },
+  fish: { n: '小魚乾', i: 'fish', aff: 2, full: 20, fx: 'yum', aqua: 1, d: '小貓的最愛。' },
+  bone: { n: '骨頭餅乾', i: 'bone', aff: 2, full: 20, fx: 'yum', meat: 1, d: '小狗的最愛。' },
+  carrot: { n: '胡蘿蔔', i: 'carrot', aff: 2, full: 20, fx: 'yum', plant: 1, d: '兔子的最愛。' },
+  veg: { n: '青菜', i: 'veg', aff: 2, full: 20, fx: 'yum', plant: 1, d: '烏龜的最愛。' },
   bug: { n: '小蟋蟀', i: 'bug', aff: 2, full: 20, fx: 'yum', d: '守宮的最愛。' },
-  shrimp: { n: '小蝦米', i: 'shrimp', aff: 2, full: 20, fx: 'yum', d: '鮭魚的最愛。' },
-  berry: { n: '莓果', i: 'berry', aff: 2, full: 15, fx: 'yum', d: '酸酸甜甜。' },
-  lotusroot: { n: '蓮藕', i: 'lotusroot', aff: 1, full: 25, fx: 'pond', d: '池塘的朋友特別愛吃。' },
-  waterlettuce: { n: '水芙蓉', i: 'waterlettuce', aff: 1, full: 15, fx: 'pond', d: '浮在水面的小植物，池塘的朋友很喜歡。' },
-  lotus: { n: '蓮花', i: 'lotus', aff: 2, full: 5, fx: 'pond', d: '池塘裡剛開的蓮花，香香的。' },
+  shrimp: { n: '小蝦米', i: 'shrimp', aff: 2, full: 20, fx: 'yum', aqua: 1, d: '鮭魚的最愛。' },
+  berry: { n: '莓果', i: 'berry', aff: 2, full: 15, fx: 'yum', plant: 1, d: '酸酸甜甜。' },
+  lotusroot: { n: '蓮藕', i: 'lotusroot', aff: 1, full: 25, fx: 'pond', aqua: 1, plant: 1, d: '池塘的朋友特別愛吃。' },
+  waterlettuce: { n: '水芙蓉', i: 'waterlettuce', aff: 1, full: 15, fx: 'pond', aqua: 1, plant: 1, d: '浮在水面的小植物，池塘的朋友很喜歡。' },
+  lotus: { n: '蓮花', i: 'lotus', aff: 2, full: 5, fx: 'pond', aqua: 1, plant: 1, d: '池塘裡剛開的蓮花，香香的。' },
+  pinecone: { n: '松果', i: 'pinecone', aff: 1, full: 15, fx: 'yum', plant: 1, d: '針葉林撿到的松果，可以啃好久。' },
+  frostberry: { n: '凍莓', i: 'frostberry', aff: 2, full: 15, fx: 'cold', plant: 1, d: '結了一層霜的小莓果，冰冰涼涼。' },
+  snowcone: { n: '雪花冰', i: 'snowcone', aff: 2, full: 10, fx: 'cold', d: '冰原上現挖的雪淋上果醬。' },
+  icefish: { n: '冰魚', i: 'icefish', aff: 2, full: 30, fx: 'yum', aqua: 1, d: '從冰洞釣上來的小魚，水生的朋友最愛。' },
+  mochi: { n: '麻糬', i: 'mochi', aff: 2, full: 30, fx: 'yum', d: '糯米搗成的 Q 彈麻糬。' },
+  salad: { n: '田園沙拉', i: 'salad', aff: 2, full: 30, fx: 'yum', plant: 1, d: '紅蘿蔔加青菜，清爽的一盤。' },
+  fishsoup: { n: '鮮魚湯', i: 'fishsoup', aff: 3, full: 45, fx: 'yum', aqua: 1, d: '小魚和水芙蓉煮的湯，水生的朋友也能喝。' },
+  jam: { n: '莓果醬', i: 'jam', aff: 3, full: 20, fx: 'sparkle', d: '莓果加蜂蜜熬成的果醬。' },
+  skewer: { n: '烤蘑菇串', i: 'skewer', aff: 2, full: 35, fx: 'yum', d: '用小樹枝串起來烤，香香的。' },
   mushroom: { n: '蘑菇', i: 'mushroom', aff: 2, full: 15, fx: 'yum', d: '森林裡撿的普通蘑菇。' },
   magicmush: { n: '迷幻蘑菇', i: 'magicmush', aff: 1, full: 10, fx: 'psy', d: '顏色怪怪的…吃了會看到彩虹一下下。' },
   cactusflower: { n: '仙人掌花', i: 'cactusflower', aff: 2, full: 10, fx: 'sparkle', d: '沙漠裡難得的粉紅小花。' },
   cactusice: { n: '仙人掌冰', i: 'cactusice', aff: 3, full: 20, fx: 'cold', d: '紫紅色的冰，消暑又好吃。' },
   desertrose: { n: '沙漠玫瑰', i: 'desertrose', aff: 2, full: 0, fx: 'obsess', d: '長得像玫瑰的石頭，亮亮的讓人看到入迷。' },
-  abai: { n: '阿拜', i: 'millet', aff: 1, full: 100, fx: 'full', d: '用小米做的原住民傳統食物，一口就飽足感全滿！' },
+  abai: { n: '阿拜', i: 'abai', aff: 1, full: 100, fx: 'full', d: '用小米做的原住民傳統食物，一口就飽足感全滿！' },
   snail: { n: '蝸牛肉', i: 'snail', aff: -2, full: 10, fx: 'dizzy', d: '看起來怪怪的…吃了可能會頭暈一下。' },
   profrec: { n: '楊教授的錄音檔', i: 'headphones', aff: 1, full: 0, fx: 'doze', d: '聽著聽著就…' },
   ticket: { n: '演唱會門票', i: 'ticket', aff: 3, full: 0, fx: 'dance', d: '要去聽演唱會了！' },
   flyer: { n: '地理營傳單', i: 'scroll', aff: 2, full: 0, fx: 'think', d: '好像在哪裡看過…' },
   chip: { n: '賭場籌碼', i: 'coin', aff: 0, full: 0, fx: 'obsess', d: '亮晶晶，讓人移不開眼睛。' },
   torch: { n: '手電筒', i: 'torch', aff: 1, full: 0, fx: 'glow', keep: true, d: '晚上特別好用，用了不會消失。' },
+  boar: { n: '山豬肉', i: 'meatSteak', aff: 3, full: 60, fx: 'yum', meat: 1, d: '打獵才遇得到的山豬肉，香噴噴。草食的動物不吃。' },
+  goat: { n: '山羊肉', i: 'meatRibs', aff: 3, full: 55, fx: 'yum', meat: 1, d: '山羊肉排，草食的動物不吃。' },
+  muntjac: { n: '山羌肉', i: 'meatSmall', aff: 3, full: 45, fx: 'yum', meat: 1, d: '烤成一串的山羌肉，草食的動物不吃。' },
+  squirrel: { n: '飛鼠肉', i: 'meatLeg', aff: 3, full: 35, fx: 'yum', meat: 1, d: '小小一隻飛鼠腿，草食的動物不吃。' },
+  sambar: { n: '水鹿肉', i: 'meatSteak', aff: 4, full: 70, fx: 'yum', meat: 1, d: '很大塊的水鹿肉，草食的動物不吃。' },
+  macaque: { n: '獼猴肉', i: 'meatLeg', aff: 3, full: 50, fx: 'yum', meat: 1, d: '台灣獼猴的肉，很少見。草食的動物不吃。' },
   hammer: { n: '地質錘', i: 'hammer', aff: 1, full: 0, fx: 'dig', keep: true, d: '敲敲地面，每天能挖到一點東西。用了不會消失。' },
   mic: { n: '麥克風', i: 'mic', aff: 2, full: 0, fx: 'dance', keep: true, d: '一起唱歌跳舞！用了不會消失。' },
   island: { n: '海島冒險王音檔', i: 'radio', aff: 2, full: 0, fx: 'explore', d: '戴上草帽，出發冒險！' },
   offer: { n: '碩士推甄錄取書', i: 'paper', aff: 4, full: 0, fx: 'proud', d: '值得放煙火慶祝。' },
+  chatlog: { n: '簡教授與陳市長的對話紀錄', i: 'chatlog', aff: 1, full: 0, fx: 'eyeroll', d: '讀著讀著，白眼就翻上去了。' },
+  latebell: { n: '郭老師的晚下課通知', i: 'latebell', aff: 0, full: 0, fx: 'faint', d: '「再講五分鐘就好」…' },
+  cookerdoll: { n: '閱覽室的電鍋娃娃', i: 'cookerdoll', aff: 3, full: 0, fx: 'happy', keep: true, d: '閱覽室那隻圓滾滾的電鍋娃娃，抱了會很開心。用了不會消失。' },
+  resmap: { n: '研究用的地圖', i: 'resmap', aff: 1, full: 5, fx: 'chew', d: '一張很重要的研究用地圖…被當成點心了。' },
+  alcohol: { n: '可食用消毒酒精', i: 'alcohol', aff: 0, full: 0, fx: 'drunk', d: '說是可食用…喝了會醉倒一下下，睡醒就沒事。' },
+  azalea: { n: '杜鵑花', i: 'azalea', aff: 1, full: 5, fx: 'overwork', d: '杜鵑花開了，代表又要開始爆肝了。' },
+  georyu: { n: '地理龍', i: 'georyu', aff: -1, full: 0, fx: 'scared', keep: true, d: '一條叫地理龍的蛇…動物看到會嚇一跳。用了不會消失。' },
+  creekwater: { n: '實驗室溪水樣本', i: 'creekwater', aff: 2, full: 5, fx: 'drink', d: '實驗室採回來的溪水，聽說很好喝。' },
+  labpc: { n: '實驗室電腦', i: 'labpc', aff: 0, full: 0, fx: 'overwork', keep: true, d: '一打開就停不下來…用了不會消失。' },
+  curry: { n: '小小福的咖喱豬排', i: 'curry', aff: 3, full: 50, fx: 'yum', meat: 1, d: '小小福的咖喱豬排飯，香噴噴。草食的動物不吃。' },
+  mos: { n: '小福的摩斯', i: 'mos', aff: 3, full: 40, fx: 'yum', d: '小福買的摩斯漢堡，吃了飽飽。' },
   gradvid: { n: '畢業典禮影片', i: 'film', aff: 3, full: 0, fx: 'cry', d: '看了會掉眼淚的那種。' },
 };
+// 無限使用（keep）機制：先關掉，全部當消耗品；之後想開回來把 KEEP_ON 改成 true 即可
+export const KEEP_ON = false;
+export const isKeep = id => KEEP_ON && !!FOODS[id]?.keep;
+if (!KEEP_ON) for (const f of Object.values(FOODS)) if (f.keep) f.d = f.d.replace(/用了不會消失。?/, '').trim();
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
-  proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹' };
+  proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',
+  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', scared: '嚇一跳' };
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
-export const WEARS = ['vine', 'gradcap', 'pottery'];
+export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap'];
 
 // 材料分級：常見材料靠各區採集點撿；蜂蜜、紅豆可在雜貨攤用小星星買；羽毛、布料只有打獵拿得到
 // 前期配方只用常見＋可購買材料，後期（late）圖紙才需要打獵限定材料
 export const COMMON = ['twig', 'pebble', 'clay', 'leaf', 'petal', 'rice'];
 export const BUYABLE = ['honey', 'bean'];
 export const HUNT_ONLY = ['feather', 'cloth'];
-export const SHOP = [{ id: 'honey', p: 6 }, { id: 'bean', p: 6 }, { id: 'rice', p: 2 }, { id: 'clay', p: 2 }];
-export const SHOP_DAILY = 3;
+export const SHOP = [{ id: 'honey', p: 6 }, { id: 'bean', p: 6 }, { id: 'rice', p: 2 }, { id: 'clay', p: 2 }, { id: 'twig', p: 1 }, { id: 'pebble', p: 1 }, { id: 'petal', p: 1 }, { id: 'leaf', p: 1 }, { id: 'carrot', p: 2 }, { id: 'veg', p: 2 }, { id: 'fish', p: 3 }, { id: 'starcandy', p: 2 }];
+export const SHOP_DAILY = 5;
+// 雜貨攤收購：每天最多賣 SELL_DAILY 個，避免小星星太好賺
+export const SELL = [{ id: 'goldflake', p: 1 }, { id: 'nugget', p: 5 }];
+export const SELL_DAILY = 8;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
+  { out: 'mochi', n: 2, need: { rice: 2 } },
+  { out: 'salad', need: { carrot: 1, veg: 1 } },
+  { out: 'skewer', need: { mushroom: 2, twig: 1 } },
+  { out: 'jam', n: 2, need: { berry: 2, honey: 1 } },
+  { out: 'fishsoup', need: { fish: 1, waterlettuce: 1 } },
+  { out: 'flowercrown', need: { petal: 3, leaf: 1 } },
+  { out: 'necklace', need: { pebble: 3, twig: 1 } },
   { out: 'eggcake', need: { rice: 1, honey: 1 } },
+  { out: 'curry', need: { rice: 1, boar: 1 } },
+  { out: 'mos', need: { rice: 1, veg: 1, bean: 1 } },
+  { out: 'resmap', bp: 1, src: 'fish', need: { leaf: 2, petal: 1 } },
+  { out: 'latebell', bp: 1, need: { pebble: 1, leaf: 1 } },
+  { out: 'azalea', bp: 1, need: { petal: 2, leaf: 1 } },
+  { out: 'alcohol', bp: 1, need: { rice: 2, berry: 1 } },
+  { out: 'chatlog', bp: 1, need: { leaf: 2, honey: 1 } },
+  { out: 'creekwater', bp: 1, src: 'fish', need: { clay: 1, leaf: 1 } },
+  { out: 'labpc', bp: 1, src: 'fish', late: 1, need: { pebble: 2, feather: 1 } },
+  { out: 'cookerdoll', bp: 1, late: 1, need: { clay: 1, cloth: 1 } },
+  { out: 'georyu', bp: 1, late: 1, need: { clay: 2, feather: 1 } },
   { out: 'hammer', bp: 1, need: { twig: 1, pebble: 1 } },
   { out: 'vine', bp: 1, need: { leaf: 2, twig: 1 } },
-  { out: 'pottery', bp: 1, need: { clay: 2 } },
+  { out: 'pottery', bp: 1, src: 'fish', need: { clay: 2 } },
   { out: 'torch', bp: 1, late: 1, need: { twig: 1, feather: 1 } },
   { out: 'mic', bp: 1, late: 1, need: { pebble: 1, cloth: 1 } },
   { out: 'gradcap', bp: 1, late: 1, need: { petal: 1, cloth: 1 } },
+  { out: 'featherpin', bp: 1, late: 1, need: { feather: 2, petal: 1 } },
+  { out: 'knitcap', bp: 1, late: 1, need: { cloth: 2, pebble: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
-export const MAT_SRC = { twig: '林間小徑、花草原、沙石園的採集點', pebble: '河川、沙石園的採集點', clay: '河川、池塘、沙石園的採集點', leaf: '林間小徑、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定' };
-const FOOD_DROPS = ['fish', 'bone', 'carrot', 'veg', 'bug', 'shrimp', 'berry', 'lotusroot', 'waterlettuce', 'abai', 'snail', 'starcandy'];
-const ODD_DROPS = ['profrec', 'ticket', 'flyer', 'chip', 'island', 'offer', 'gradvid'];
+export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定', goldflake: '清清河川淘金（可賣給雜貨攤）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
+export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
 export const nameOf = id => FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || food(id)?.n || id;
@@ -78,13 +133,9 @@ export function take(id, n = 1) { S.meta.inv[id] = Math.max(0, count(id) - n); i
 export const canCraft = r => Object.entries(r.need).every(([k, v]) => count(k) >= v);
 export const known = r => !r.bp || S.meta.bps.includes(r.out);
 
-export function rollLoot() {
-  const r = Math.random(), bpLeft = RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
-  if (r < .1 && bpLeft.length) { const early = bpLeft.filter(x => !x.late); return { bp: pick(early.length ? early : bpLeft).out }; }
-  if (r < .24) return { id: pick(ODD_DROPS), n: 1 };
-  if (r < .48) return { id: pick(FOOD_DROPS), n: 1 + (Math.random() < .3) };
-  return { id: pick(Math.random() < .7 ? HUNT_ONLY : BUYABLE), n: 1 + Math.floor(Math.random() * 2) };
-}
+export const bpLeft = () => RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
+export const rollLoot = () => rollTable('hunt', bpLeft)[0];
+export const rollSpot = id => rollTable('spot:' + id, bpLeft);
 export function claim(l) {
   if (l.bp) { if (!S.meta.bps.includes(l.bp)) S.meta.bps.push(l.bp); saveMeta(); return `${nameOf(l.bp)}的合成圖紙`; }
   give(l.id, l.n); return `${nameOf(l.id)} ×${l.n}`;
@@ -114,11 +165,16 @@ export function drawIcon(x, ic, cx, cy, s) {
 
 // 場景裡可以撿東西的地方（每 10 分鐘可以撿一次）
 export const SPOTS = [
-  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', drops: ['eggcake', 'redturtle', 'starcandy', 'fish', 'bone'], mats: ['rice', 'petal', 'rice'], area: [.5, .9, .15, .5] },
-  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', drops: ['snail', 'snail', 'carrot', 'berry'], mats: ['petal', 'leaf', 'twig'], area: [.1, .9, .2, .9] },
-  { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', drops: ['mushroom', 'mushroom', 'magicmush'], mats: ['twig', 'leaf', 'twig'], area: [.1, .9, .3, .9] },
-  { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', drops: ['shrimp', 'shrimp', 'waterlettuce'], mats: ['pebble', 'clay', 'pebble'], area: 'bank' },
-  { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', drops: ['lotusroot', 'waterlettuce', 'lotus'], mats: ['clay', 'leaf', 'petal'], area: [.36, .64, .44, .62] },
-  { id: 'cactus', biome: 5, fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', drops: ['cactusflower', 'cactusice', 'desertrose'], mats: ['pebble', 'clay', 'twig'], area: [.1, .9, .25, .9] },
+  { id: 'snowdrift', b: 'snow', fx: .6, fy: .5, art: 'snowcone', name: '雪堆', area: [.15, .85, .25, .9] },
+  { id: 'pine', b: 'taiga', fx: .5, fy: .6, art: 'pinecone', name: '松樹下', area: [.1, .9, .3, .9] },
+  { id: 'jar', b: 'house', fx: .78, fy: .22, art: 'jar', name: '點心罐', area: [.5, .9, .15, .5] },
+  { id: 'clover', b: 'meadow', fx: .4, fy: .75, art: 'snail', name: '草地', area: [.1, .9, .2, .9] },
+  { id: 'shroom', b: 'forest', fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', area: [.1, .9, .3, .9] },
+  { id: 'reed', b: 'swamp', fx: .5, fy: .6, art: 'bug', name: '蘆葦叢', area: [.1, .9, .3, .9] },
+  { id: 'creek', b: 'river', fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', area: 'bank' },
+  { id: 'lotus', b: 'pond', fx: .38, fy: .5, art: 'lotus', name: '荷花', area: [.36, .64, .44, .62] },
+  { id: 'acacia', b: 'savanna', fx: .5, fy: .6, art: 'veg', name: '金合歡樹下', area: [.1, .9, .3, .9] },
+  { id: 'cactus', b: 'desert', fx: .5, fy: .4, art: 'cactusflower', name: '仙人掌', area: [.1, .9, .25, .9] },
 ];
+for (const sp of SPOTS) sp.biome = BIOMES.findIndex(x => x.id === sp.b);
 export const SPOT_CD = 10 * 60e3;

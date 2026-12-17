@@ -1,11 +1,12 @@
 import { S, saveMeta } from './store.js';
 import { h, sheet } from './ui.js';
 import { el } from './art.js';
+import { VERSION } from './version.js';
 import { makeLayers, replay, LAYERS } from './render.js';
 import { guideOps } from './bases.js';
 
 const STEPS = [
-  ['farm', o => `歡迎回家，${o}！`, '這是你的小農場。動物們住在六個生態區，左右滑動就能到處逛逛，上面的小圖示可以直接跳過去。各區閃閃發亮的東西點一下就能撿到食物，過一陣子又會長出來。'],
+  ['farm', o => `歡迎回家，${o}！`, '這是你的小農場。動物們住在十個生態區，左右滑動就能到處逛逛，上面的小圖示可以直接跳過去。各區閃閃發亮的東西點一下就能撿到食物，過一陣子又會長出來。'],
   ['draw', () => '畫一位新朋友', '選一個底稿開始畫。畫到一半可以先存起來，之後隨時回來修改。每畫完一隻範例動物，就會解鎖新的底稿。'],
   ['pet', () => '摸摸與照顧', '點動物打開牠的小卡片。在牠身上來回滑動就是摸摸；也可以給牠東西、陪牠玩、寫卡片給牠。動物不會生病，也不會離開。'],
   ['hunt', () => '去草叢打獵', '林間小徑的草叢會沙沙作響，按下去就能拉弓射箭，往後拉越多射越遠。每 15 分鐘刷新一次，射中可以拿到食物、材料和合成圖紙。'],
@@ -28,7 +29,7 @@ function preview() {
 }
 export function tutorial(done) {
   let i = 0;
-  const body = h('div', { class: 'tut' }), s = sheet(body, { onClose: () => { S.meta.tut = 1; saveMeta(); done?.(); } });
+  const body = h('div', { class: 'tut' }), s = sheet(body, { onClose: () => { S.meta.tut = 1; if (S.meta.seenMajor == null) S.meta.seenMajor = parseInt(VERSION); saveMeta(); done?.(); } });
   function show() {
     const [k, title, text] = STEPS[i], a = art[k]();
     if (k === 'draw') a.firstChild.innerHTML = '<svg viewBox="0 0 120 80"><path d="M20 55 Q25 25 55 30 Q60 12 70 28 Q80 14 82 34 Q100 40 92 58 Q60 70 20 55 M30 58 L30 72 M50 62 L50 74 M70 62 L70 74 M86 58 L86 72" fill="none" stroke="#4a3b32" stroke-width="3" stroke-linecap="round"/></svg>';
