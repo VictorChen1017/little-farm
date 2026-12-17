@@ -11,6 +11,7 @@ import { intro } from './intro.js';
 import { syncTime } from './hunt.js';
 import { whatsNew } from './devtools.js';
 import { IS_BETA } from './version.js';
+import { claimKey, checkSpecial } from './special.js';
 
 registerPages({ farm, draw, codex, wardrobe, editor, bag });
 document.addEventListener('gesturestart', e => e.preventDefault());
@@ -30,10 +31,11 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();
+  await claimKey();
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  if (!S.meta.owner || !S.meta.tut) intro(() => go('farm')); else whatsNew();
+  if (!S.meta.owner || !S.meta.tut) intro(() => { go('farm'); checkSpecial(); }); else { whatsNew(); setTimeout(checkSpecial, 400); }
   if (IS_BETA) document.body.classList.add('beta');
   syncTime();
 })();

@@ -33,6 +33,8 @@ export function devPanel() {
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn', onclick: lootSheet }, '掉落機率表'),
       h('button', { class: 'btn', onclick: () => whatsNew(true) }, '預覽更新說明卡'),
+      h('button', { class: 'btn', onclick: async () => (await import('./special.js')).showSpecial(true) }, '預覽生日彩蛋'),
+      h('button', { class: 'btn', onclick: () => { S.meta.vip = S.meta.vip ? 0 : 1; delete S.meta.spSeen; saveMeta(); toast(S.meta.vip ? '這台裝置設為壽星（日期到了才會出現）' : '已取消壽星設定'); } }, '切換壽星裝置'),
       h('button', { class: 'btn warn', onclick: () => confirmSheet('清空測試版的全部存檔？', '清空', async () => { await db.replaceAll([]); location.reload(); }) }, '清空存檔'))));
 }
 
