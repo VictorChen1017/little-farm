@@ -1,6 +1,6 @@
 // 離線快取：先用手機裡存好的版本（秒開），版本號變了才整包換新
 // 每次改版把 V 加 1；新增 js 檔時加進 FILES（漏了也能玩，只是那個檔要上網拿）
-const V = 92;
+const V = 93;
 const PRE = 'little-farm:' + self.registration.scope + ':';
 const C = PRE + V;
 const FILES = [
@@ -32,6 +32,7 @@ const FILES = [
   'js/rock.js',
   'js/firefly.js',
   'js/minerals.js',
+  'js/decor.js',
   'js/guide.js',
   'js/hunt.js',
   'js/intro.js',

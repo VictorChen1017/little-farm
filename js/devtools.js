@@ -51,14 +51,15 @@ function lootSheet() {
 }
 const SAMPLE = { title: '示範：這次更新了什麼', items: [{ art: 'sprout', text: '這裡放新功能的說明，一行一項。' }, { art: 'star', text: '大版本合進正式版時，在 js/version.js 的 WHATS_NEW 填內容。' }] };
 export function whatsNew(preview) {
-  const major = parseInt(VERSION), note = preview ? SAMPLE : WHATS_NEW[`${major}.0`];
+  // 4.3 起：WHATS_NEW 有這個版本自己的卡（例如 '4.3'）就用它，沒有就用大版本的 'N.0'
+  const major = parseInt(VERSION), key = WHATS_NEW[VERSION] ? VERSION : `${major}.0`, kv = parseFloat(key), note = preview ? SAMPLE : WHATS_NEW[key];
   if (!preview) {
     // 新玩家在新手教學結束時就會記下 seenMajor；這裡是 null 代表 1.0 時代的舊存檔，要看更新說明
-    if (S.meta.seenMajor >= major) return;
-    S.meta.seenMajor = major; saveMeta();
+    if (S.meta.seenMajor >= kv) return;
+    S.meta.seenMajor = kv; saveMeta();
     if (!note) return;
   }
-  const s = sheet(h('div', {}, h('h3', { class: 'center' }, note.title || `版本 ${major}.0 更新了什麼`),
+  const s = sheet(h('div', {}, h('h3', { class: 'center' }, note.title || `版本 ${key} 更新了什麼`),
     note.img ? h('img', { src: note.img, class: 'full' }) : null,
     h('div', { class: 'list' }, ...(note.items || []).map(it => h('div', { class: 'card row' }, it.art ? el(it.art, 32) : null, h('div', { class: 'grow' }, it.text)))),
     h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('farm'); } }, '開始玩')));

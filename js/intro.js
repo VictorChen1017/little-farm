@@ -29,7 +29,7 @@ function preview() {
 }
 export function tutorial(done) {
   let i = 0;
-  const body = h('div', { class: 'tut' }), s = sheet(body, { onClose: () => { S.meta.firstAt ??= Date.now(); S.meta.tut = 1; if (S.meta.seenMajor == null) S.meta.seenMajor = parseInt(VERSION); saveMeta(); done?.(); } });
+  const body = h('div', { class: 'tut' }), s = sheet(body, { onClose: () => { S.meta.firstAt ??= Date.now(); S.meta.tut = 1; if (S.meta.seenMajor == null) S.meta.seenMajor = parseFloat(VERSION); saveMeta(); done?.(); } });
   function show() {
     const [k, title, text] = STEPS[i], a = art[k]();
     if (k === 'draw') a.firstChild.innerHTML = '<svg viewBox="0 0 120 80"><path d="M20 55 Q25 25 55 30 Q60 12 70 28 Q80 14 82 34 Q100 40 92 58 Q60 70 20 55 M30 58 L30 72 M50 62 L50 74 M70 62 L70 74 M86 58 L86 72" fill="none" stroke="#4a3b32" stroke-width="3" stroke-linecap="round"/></svg>';
