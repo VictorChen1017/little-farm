@@ -1,6 +1,6 @@
 import { S, saveMeta, uid, award, todayStr } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
-import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC } from './items.js';
+import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep } from './items.js';
 import { readyCount, fmtLeft } from './hunt.js';
 import { el } from './art.js';
 
@@ -22,7 +22,7 @@ export function mount(view) {
     const ids = Object.keys(FOODS).filter(k => count(k));
     if (!ids.length && !S.meta.custom.length) return h('p', { class: 'muted center' }, '背包空空的，去草叢打獵吧！');
     return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物 →「給牠」就能使用。帶 ∞ 的用了不會消失。'),
-      h('div', { class: 'tray' }, ...ids.map(k => cell(k, FOODS[k].keep ? '∞' : count(k), () => info(k))), ...S.meta.custom.map(c => cell(c.id, '∞', () => info(c.id)))));
+      h('div', { class: 'tray' }, ...ids.map(k => cell(k, isKeep(k) ? '∞' : count(k), () => info(k))), ...S.meta.custom.map(c => cell(c.id, '∞', () => info(c.id)))));
   }
   function info(id) {
     const f = food(id);

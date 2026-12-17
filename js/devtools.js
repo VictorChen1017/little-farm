@@ -18,7 +18,7 @@ export function devPanel() {
       act('全部動物底稿', () => { S.meta.unlocks = 99; S.meta.devAll = 1; }),
       act('全部合成圖紙', () => { S.meta.bps = RECIPES.filter(r => r.bp).map(r => r.out); }),
       act('全部飾品', () => { S.meta.owned = [...ACC_ORDER]; }),
-      act('每種道具＋5', () => { for (const k of Object.keys(FOODS)) if (!FOODS[k].keep) give(k, 5); }),
+      act('每種道具＋5', () => { for (const k of Object.keys(FOODS)) give(k, 5); }),
       act('每種材料＋10', () => { for (const k of Object.keys(MATS)) give(k, 10); }),
       act('小星星＋100', () => { S.meta.stars += 100; })),
     h('h4', {}, '時間相關'),

@@ -67,6 +67,10 @@ export const FOODS = {
   mos: { n: '小福的摩斯', i: 'mos', aff: 3, full: 40, fx: 'yum', d: '小福買的摩斯漢堡，吃了飽飽。' },
   gradvid: { n: '畢業典禮影片', i: 'film', aff: 3, full: 0, fx: 'cry', d: '看了會掉眼淚的那種。' },
 };
+// 無限使用（keep）機制：先關掉，全部當消耗品；之後想開回來把 KEEP_ON 改成 true 即可
+export const KEEP_ON = false;
+export const isKeep = id => KEEP_ON && !!FOODS[id]?.keep;
+if (!KEEP_ON) for (const f of Object.values(FOODS)) if (f.keep) f.d = f.d.replace(/用了不會消失。?/, '').trim();
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',
   eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', scared: '嚇一跳' };
