@@ -3,6 +3,7 @@ import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
 import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, FILM_PRICE } from './items.js';
 import { fmtLeft } from './hunt.js';
 import { GAMES } from './games.js';
+import { bOpen } from './unlock.js';
 import { el } from './art.js';
 import { ACC, ACC_ORDER, SEASONS, drawItem } from './acc.js';
 
@@ -11,7 +12,7 @@ export function mount(view) {
   const page = h('div', { class: 'page' }); view.append(page);
   let tm;
   function render() {
-    const hunt = h('div', { class: 'card hunt-card' }, ...GAMES.map(g => { const on = g.ready();
+    const hunt = h('div', { class: 'card hunt-card' }, ...GAMES.filter(g => bOpen(g.biome)).map(g => { const on = g.ready();
       return h('div', { class: 'row game-row' + (on ? '' : ' off') }, el(g.icon, 32), h('div', { class: 'grow' }, on ? g.on() : g.off),
         h('button', { class: 'btn small' + (on ? ' primary' : ''), onclick: async () => { const f = await import('./farm.js'); f.focusBiome(g.biome); go('farm'); } }, '去看看')); }),
       h('div', { class: 'muted small' }, `下次刷新 ${fmtLeft()}`));
