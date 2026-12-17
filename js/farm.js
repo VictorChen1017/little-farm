@@ -344,12 +344,23 @@ export function mount(view) {
     const age = (Date.now() - (r.c.arrivedAt || Date.now())) / 864e5;
     return Math.min(H * .3, W * .42) / 512 * (.78 + .32 * (r.y - GT) / (GB - GT)) * (age > 30 ? 1.12 : age > 7 ? 1.06 : 1);
   }
+  // 彩虹色：先把整隻動物畫到暫存畫布，再蓋一層會流動的彩虹漸層（只蓋在動物身上）
+  let rbc = null;
+  function rainbowOf(c, s, ldx, ldy, T) {
+    if (!rbc) { rbc = document.createElement('canvas'); rbc.width = rbc.height = 512; }
+    const t = rbc.getContext('2d'); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, 512, 512);
+    drawCreature(t, c, s, ldx, ldy);
+    const g = t.createLinearGradient(s.ox, 0, s.ox + s.w, 0), o = (T * .5) % 1;
+    for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsla(${((i / 6 + o) * 360) % 360},90%,62%,.55)`);
+    t.globalCompositeOperation = 'source-atop'; t.fillStyle = g; t.fillRect(0, 0, 512, 512); t.globalCompositeOperation = 'source-over';
+    return rbc;
+  }
   function drawR(r) {
     const d = S.drawings.get(r.c.drawingId); if (!d) return;
     const s = spriteOf(d), k = scaleAt(r), sx = r.x - cam, sy = r.y;
     if (sx < -200 || sx > W + 200) return;
     const moving = (r.state === 'walk' || r.state === 'chase') && !(r.c.move === 'dash' && (r.t % 1.2) >= .45);
-    let yo = 0, rot = 0, scx = 1, scy = 1, ldx = 0, ldy = 0;
+    let yo = 0, rot = 0, scx = 1, scy = 1, ldx = 0, ldy = 0, alpha = 1, spinC = 0, rainbow = false;
     const T = r.t;
     if (moving) {
       if (r.c.move === 'hop') yo = -Math.abs(Math.sin(T * 6)) * 45;
@@ -366,13 +377,28 @@ export function mount(view) {
       if (kind === 'shrink') { scy = 1 - Math.sin(p * Math.PI) * .1; }
       if (kind === 'stand') { scy = 1 + Math.sin(p * Math.PI) * .08; }
       if (kind === 'spin') { scx = Math.cos(p * Math.PI * 4); }
+      const bell = Math.sin(Math.min(1, p * 1.25) * Math.PI); // 前段慢慢變化、最後回復
+      if (kind === 'sneeze') { if (p < .55) { scy = 1 + p * .14; rot = -p * .12; } else { const q = (p - .55) / .45; rot = .12 * Math.sin(q * Math.PI) * (1 - q); scx = 1 + .12 * (1 - q); scy = 1 - .1 * (1 - q); } }
+      if (kind === 'grow') { scx = scy = 1 + bell * .4; }
+      if (kind === 'tiny') { scx = scy = 1 - bell * .45; }
+      if (kind === 'blush') { scy = 1 - Math.sin(p * Math.PI) * .06; rot = Math.sin(T * 5) * .04; }
+      if (kind === 'twirl') { spinC = p * Math.PI * 2 * r.face; yo = -Math.sin(p * Math.PI) * 20; }
+      if (kind === 'hop') yo = -Math.abs(Math.sin(p * Math.PI * 3)) * 140;
+      if (kind === 'vanish') alpha = 1 - bell * .92;
+      if (kind === 'rainbow') { rainbow = true; rot = Math.sin(T * 6) * .05; }
+      if (kind === 'sing') { rot = Math.sin(T * 3) * .08; scy = 1 + Math.sin(T * 6) * .04; }
+      if (kind === 'burp') { const q = Math.min(1, p * 4); scx = 1 + Math.sin(q * Math.PI) * .14; scy = 1 - Math.sin(q * Math.PI) * .1; }
+      if (kind === 'fire') { rot = -.06 + Math.sin(T * 30) * .015; scx = 1 + Math.sin(p * Math.PI) * .05; }
+      if (kind === 'float') { yo = -bell * 110 - Math.sin(T * 2.5) * 10 * bell; rot = Math.sin(T * 1.6) * .08 * bell; }
     } else if (r.state === 'sleep') { scy = .94 + Math.sin(T * 1.5) * .015; scx = 1.03; }
     else { scy = 1 + Math.sin(T * 2.2) * .012; if (r.c.move === 'float') yo = -20 - Math.sin(T * 2) * 14; }
     if (r.dizzyT > 0) rot += Math.sin(T * 6) * .2;
     // 影子
     x.fillStyle = isSwim(r) ? 'rgba(255,255,255,.35)' : 'rgba(74,59,50,.13)'; x.beginPath(); x.ellipse(sx, sy, s.w * k * .38, 6 + s.w * k * .04, 0, 0, 7); x.fill();
-    x.save(); x.translate(sx, sy + yo * k); x.rotate(rot); x.scale(r.face * k * scx, k * scy); x.translate(-s.ax, -s.ay);
-    drawCreature(x, r.c, s, ldx, ldy);
+    x.save(); x.globalAlpha = alpha; x.translate(sx, sy + yo * k);
+    if (spinC) { const cy = s.h * k * scy / 2; x.translate(0, -cy); x.rotate(spinC); x.translate(0, cy); }
+    x.rotate(rot); x.scale(r.face * k * scx, k * scy); x.translate(-s.ax, -s.ay);
+    if (rainbow) x.drawImage(rainbowOf(r.c, s, ldx, ldy, T), 0, 0); else drawCreature(x, r.c, s, ldx, ldy);
     x.restore();
     const topY = sy + yo * k - s.h * k * scy;
     r.box = [sx - s.w * k / 2, topY, sx + s.w * k / 2, sy];
@@ -382,6 +408,14 @@ export function mount(view) {
     if (r.dizzyT > 0) art.draw(x, 'dizzy', sx + Math.cos(T * 4) * 18, topY + 2 + Math.sin(T * 4) * 4, 24);
     if (r.boostT > 0 && r.runHat) art.draw(x, r.runHat, sx, topY + 4, r.runHat === 'strawhat' ? 40 : 26);
     if (r.fx === 'dance' && r.state === 'act' && Math.random() < dtNow * 2) burst(r, 'note', 1);
+    if (r.state === 'act' && r.act) {
+      const kd = r.act[0], fr = Math.random() < dtNow * 3;
+      if (kd === 'sing' && fr) burst(r, 'note', 1);
+      if (kd === 'burp' && Math.random() < dtNow * 5) parts.push({ x: r.x + r.face * s.w * k * .3, y: topY + s.h * k * scy * .3, vy: -40 - Math.random() * 30, vx: (Math.random() - .5) * 20, life: 1.6, e: 'bubble' });
+      if (kd === 'fire' && Math.random() < dtNow * 9) parts.push({ x: r.x + r.face * s.w * k * .5, y: topY + s.h * k * scy * .35, vy: -10 - Math.random() * 15, vx: r.face * (70 + Math.random() * 50), life: .7, e: 'flame' });
+      if (kd === 'blush') art.draw(x, 'blush', sx + r.face * s.w * k * .12, topY + s.h * k * scy * .3, 40);
+      if (kd === 'sneeze' && r.timer < r.actDur * .45 && !r.sneezed) { r.sneezed = 1; burst(r, 'drop', 5); blip(700, .15); }
+    }
     if (r.noteT > 0) { r.noteT -= dtNow; x.globalAlpha = Math.min(1, r.noteT * 2); bubble(sx, topY - 44 - (3.2 - r.noteT) * 6, r.note); x.globalAlpha = 1; }
     // 還沒收過第一份禮物（新手）時，睡著也會冒出禮物，晚上開始玩不會卡住
     if (daily(r.c).gift && (r.state !== 'sleep' || !S.meta.badges.includes('gift'))) { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
@@ -593,9 +627,14 @@ export function mount(view) {
     drink: ['stretch', '咕嚕咕嚕，好喝！', 2.5, 'drop', 'creekwater'],
     scared: ['shrink', '有蛇！好可怕！', 3, 'drop', 'georyu'],
     cold: ['shrink', '好冰！好好吃！', 2.5, 'sparkle', 'cactusice'], psy: ['dance', '世界在轉圈圈～', 5, 'rainbow', 'rainbow'],
+    // 自創道具可選的反應（整隻動物一起動，任何畫法都適用）
+    sneeze: ['sneeze', '哈…哈啾！', 2.6, 'drop', 'drop'], grow: ['grow', '變大了！', 3.5, 'sparkle', 'star'], tiny: ['tiny', '咦？變小了', 3.5, 'sparkle', 'sparkle'],
+    blush: ['blush', '好害羞…', 3.5, 'heart', 'heart'], twirl: ['twirl', '轉圈圈～', 2.4, 'sparkle', 'star'], hop: ['hop', '跳高高！', 3, 'star', 'star'],
+    vanish: ['vanish', '看不到我～', 4, 'sparkle', 'sparkle'], rainbow: ['rainbow', '變成彩虹色了！', 5, 'rainbow', 'rainbow'], sing: ['sing', '啦～啦啦～♪', 5, 'note', 'note'],
+    burp: ['burp', '嗝！', 3, 'bubble', 'bubble'], fire: ['fire', '呼～噴小火！', 3, 'flame', 'flame'], float: ['float', '飄起來了～', 5, 'sparkle', 'sparkle'],
   };
   function react(r, fx, fav) {
-    r.fx = fx; r.happy = 4;
+    r.fx = fx; r.happy = 4; r.sneezed = 0;
     if (fx === 'forget') { // 遺忘汁：回憶先藏進 c.amn，之後的新回憶照常累積
       const c = r.c; if (!c.amn) { c.amn = { aff: c.affection, diary: c.diary, letters: c.letters }; c.affection = 0; c.diary = []; c.letters = []; }
       diary(c, '喝了遺忘汁。咦…你是誰？'); saveC(c); r.dizzyT = 4; r.state = 'act'; r.act = ['wiggle', '咦…你是誰？', 'thought']; r.timer = r.actDur = 3; burst(r, 'thought', 3); blip(300, .4); note(r, `${c.name} 好像忘記你了…`); return;

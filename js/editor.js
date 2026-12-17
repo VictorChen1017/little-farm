@@ -25,7 +25,7 @@ let lastColor = '#4a3b32', lastSize = 10;
 // opts: { drawingId, title, done(), back(), del?() }
 export function mount(view, opts) {
   const d = S.drawings.get(opts.drawingId);
-  const isAcc = d.kind === 'acc';
+  const isAcc = d.kind === 'acc' || d.kind === 'item'; // 飾品、自創道具：單一圖層、沒有底稿
   const rev0 = d.rev || 0, snap0 = JSON.stringify(d.ops);
   let tool = 'pen', brush = lastBrush, color = lastColor, size = lastSize, layer = 'body', guideOn = !isAcc && !!BASES[d.base]?.shapes.length;
   let redo = [], stroke = null, saveT = 0, raf = 0, dead = false;

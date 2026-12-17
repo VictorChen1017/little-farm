@@ -12,6 +12,13 @@ let tab = 'items';
 // 買下拍貼機而且手上有相紙 → 成就「買下拍貼機與相紙」
 const buyBooth = () => { if (S.meta.booth && FILMS.some(f => count(f) > 0)) award('buybooth'); };
 export const setTab = t => { tab = t; };
+// 自創道具的草稿（去畫圖再回來時保留）
+let cuIcon = null, cuDraw = null, cuName = ''; // 目前選的圖示、自己畫的圖、還沒按發明的名字
+// 自創道具自己畫的圖（kind 'item'）：沒用到就刪掉，不留在存檔裡
+async function dropDraw(ic) {
+  if (!ic?.startsWith('d:') || S.meta.custom.some(c => c.i === ic)) return;
+  const { deleteDrawing } = await import('./store.js'); await deleteDrawing(ic.slice(2));
+}
 export function mount(view) {
   const page = h('div', { class: 'page' }); view.append(page);
   let tm;
@@ -119,19 +126,32 @@ export function mount(view) {
             S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : '買')); }))];
   }
   function custom() {
-    let icon = CUSTOM_ICONS[0], fx = 'yum';
-    const name = h('input', { class: 'input', maxlength: 10, placeholder: '取個名字，例如：珍珠奶茶' });
-    const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => { icon = e; icons.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === ev.currentTarget)); } }, el(e, 28))));
-    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'full'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
+    let icon = cuIcon || CUSTOM_ICONS[0], fx = 'yum';
+    const name = h('input', { class: 'input', maxlength: 10, placeholder: '取個名字，例如：珍珠奶茶', value: cuName, oninput: e => { cuName = e.target.value; } });
+    const pickI = (e, btn) => { icon = cuIcon = e; icons.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === btn)); };
+    // 自己畫：用畫畫編輯器畫一張圖當道具圖示，畫完回到這裡
+    const drawBtn = async () => {
+      const { saveD, deleteDrawing } = await import('./store.js'), d = { id: uid(), kind: 'item', base: 'blank', ops: [], history: [], rev: 1, createdAt: Date.now() };
+      S.drawings.set(d.id, d); await saveD(d);
+      const back = async () => { // 有畫東西就當成這次的道具圖，空白就丟掉
+        if (S.drawings.get(d.id)?.ops.length) { const old = cuDraw; cuIcon = cuDraw = 'd:' + d.id; await dropDraw(old); } else await deleteDrawing(d.id);
+        tab = 'custom'; go('bag'); };
+      go('editor', { drawingId: d.id, title: '畫一個道具', back, done: back });
+    };
+    const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => pickI(e, ev.currentTarget) }, el(e, 28))),
+      cuDraw ? h('button', { class: 'chip' + (icon === cuDraw ? ' on' : ''), onclick: ev => pickI(cuDraw, ev.currentTarget) }, iconEl(cuDraw, 28)) : null,
+      h('button', { class: 'chip', onclick: drawBtn }, el('pencil', 22), ' 自己畫'));
+    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'full', 'forget', 'recall'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
     return h('div', {},
       h('p', { class: 'muted small' }, '發明你自己的「飼料」，想得到的都可以，用了不會消失。'),
       h('div', { class: 'card' }, h('div', { class: 'row' }, name), icons, h('label', { class: 'row' }, '動物的反應', fxs),
         h('button', { class: 'btn primary wide', onclick: () => {
           const n = name.value.trim(); if (!n) return name.focus();
+          if (icon === cuDraw) cuDraw = null; cuIcon = null; cuName = '';
           S.meta.custom.push({ id: 'cu_' + uid(), n, i: icon, fx, aff: 2, full: ['yum', 'sparkle'].includes(fx) ? 20 : 0 }); saveMeta(); award('custom'); toast(`發明了「${n}」`); render();
         } }, '發明！')),
       h('div', { class: 'list' }, ...S.meta.custom.map(c => h('div', { class: 'card row' }, iconEl(c.id, 36), h('div', { class: 'grow' }, c.n, h('div', { class: 'muted small' }, FX_LABEL[c.fx])),
-        h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); render(); }) }, el('trash', 24))))));
+        h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); dropDraw(c.i); render(); }) }, el('trash', 24))))));
   }
   render();
   tm = setInterval(() => { const m = page.querySelector('.hunt-card .muted'); if (m) m.textContent = `下次刷新 ${fmtLeft()}`; }, 1000);

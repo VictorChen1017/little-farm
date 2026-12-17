@@ -1,6 +1,6 @@
 import { S, saveMeta } from './store.js';
 import { pick, BIOMES } from './bases.js';
-import { ACC } from './acc.js';
+import { ACC, drawItem } from './acc.js';
 import * as art from './art.js';
 import { rollTable } from './loot.js';
 
@@ -79,7 +79,8 @@ export const isKeep = id => KEEP_ON && !!FOODS[id]?.keep;
 if (!KEEP_ON) for (const f of Object.values(FOODS)) if (f.keep) f.d = f.d.replace(/用了不會消失。?/, '').trim();
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',
-  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', scared: '嚇一跳', forget: '忘記你是誰', recall: '想起一切' };
+  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', scared: '嚇一跳', forget: '忘記你是誰', recall: '想起一切',
+  sneeze: '打噴嚏', grow: '變大', tiny: '變小', blush: '害羞臉紅', twirl: '原地轉圈圈', hop: '跳高高', vanish: '隱形', rainbow: '變彩虹色', sing: '唱歌', burp: '打嗝冒泡泡', fire: '噴小火', float: '飄起來' };
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
 export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap'];
 
@@ -174,6 +175,7 @@ export function iconEl(id, size = 40) {
 export function drawIcon(x, ic, cx, cy, s) {
   x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
   if (art.has(ic)) { art.draw(x, ic, cx, cy, s * 1.1); }
+  else if (ic?.startsWith?.('d:')) { x.translate(cx, cy); x.scale(s / 110, s / 110); drawItem(x, { a: ic, x: 0, y: 0, s: 1 }); } // 玩家自己畫的道具圖
   else if (ic === 'rt') {
     x.translate(cx, cy); x.fillStyle = '#d9534f'; x.strokeStyle = '#4a3b32'; x.lineWidth = s * .05;
     x.beginPath(); x.ellipse(0, 0, s * .42, s * .34, 0, 0, 7); x.fill(); x.stroke();
