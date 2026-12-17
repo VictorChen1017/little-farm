@@ -9,6 +9,7 @@ import * as wardrobe from './wardrobe.js';
 import * as editor from './editor.js';
 import * as bag from './bag.js';
 import { intro } from './intro.js';
+import { startGuide } from './guide.js';
 import { syncTime } from './hunt.js';
 import { whatsNew } from './devtools.js';
 import { IS_BETA } from './version.js';
@@ -36,8 +37,8 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  if (!S.meta.owner || !S.meta.tut) intro(() => { go('farm'); checkSpecial(); }); else { whatsNew(); setTimeout(checkSpecial, 400); }
+  if (!S.meta.owner || !S.meta.tut) intro(() => { go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw'); checkSpecial(); }); else { whatsNew(); setTimeout(checkSpecial, 400); }
   if (IS_BETA) document.body.classList.add('beta');
-  syncTime();
+  syncTime(); startGuide();
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

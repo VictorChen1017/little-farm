@@ -28,7 +28,7 @@ export function editCreature(c, backTo) {
       if (c.isDraft && !(S.drawings.get(c.drawingId)?.ops.length)) { await deleteCreature(c); toast('沒有畫任何東西，已取消'); return go('draw'); }
       c.isDraft ? nameSheet(c) : back();
     },
-    del: async () => { await deleteCreature(c); toast('已刪除'); go(c.isDraft ? 'draw' : 'codex'); },
+    del: async () => { const was = !c.isDraft; await deleteCreature(c); toast('已刪除'); if (was) award('adopt'); go(c.isDraft ? 'draw' : 'codex'); },
   });
 }
 
@@ -50,14 +50,14 @@ export function nameSheet(c) {
       c.habitat = hab.value; if (isBlank) c.move = mv.value;
       c.isDraft = false; c.arrivedAt = Date.now();
       diary(c, `來到了${BIOMES.find(b => b.id === c.habitat).name}`);
-      await saveC(c); s.close(); checkBadges(); flutePhrase('new');
+      await saveC(c); s.close(); checkBadges(); flutePhrase('new'); if (c.base === 'blank') award('free');
       if (c.base !== 'blank') {
         const before = new Set(openList()); S.meta.unlocks = (S.meta.unlocks || 0) + 1; saveMeta();
         const nb = openList().filter(id => !before.has(id) && id !== c.base);
         if (nb.length) setTimeout(() => toast(`解鎖新底稿：${nb.map(id => BASES[id].name).join('、')}！`), 900);
         if (nb.includes('salmon')) award('salmon');
       }
-      const nbm = syncBiomes(); if (nbm.length) { setTimeout(() => { toast(`新地圖打開了：${nbm.map(b => b.name).join('、')}！`); fanfare('map'); }, 1600); }
+      const nbm = syncBiomes(); checkBadges(); if (nbm.length) { setTimeout(() => { toast(`新地圖打開了：${nbm.map(b => b.name).join('、')}！`); fanfare('map'); }, 1600); }
       const farm = await import('./farm.js'); farm.focus(c.id); go('farm');
     } }, '放進農場')));
   name.focus();

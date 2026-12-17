@@ -15,8 +15,8 @@ const R = k => () => farmAPI.reveal?.(k);
 
 export const TOURS = {
   spot: [{ t: F('spot'), before: R('spot'), g: 'tap', title: '發亮的採集點', text: '冒星星的地方點一下就能撿材料。撿完過一陣子會在別處重新長出來，晚上去說不定有驚喜。' }],
-  hunt: [{ t: F('bush'), before: R('bush'), g: 'pull', title: '沙沙作響的草叢', text: '按住草叢往後拉弓，拉越多射越遠，放開就射出去。射中可以拿到食物、稀有材料和圖紙。' },
-    { t: null, title: '15 分鐘換一批', text: '打獵、釣魚、淘金每 15 分鐘刷新一次。背包最上面會提醒現在哪些可以玩。' }],
+  hunt: [{ t: F('bush'), before: R('bush'), g: 'tap', title: '射箭看看', text: '點一下沙沙作響的草叢，射箭試試看！' }],
+  huntSheet: [{ t: () => { const c = document.querySelector('.hunt-cv'); if (!c) return null; const r = c.getBoundingClientRect(); return { left: r.left + r.width * .3, right: r.right - r.width * .3, top: r.top + r.height * .62, bottom: r.bottom, width: r.width * .4, height: r.height * .38 }; }, g: 'pull', title: '拉弓射箭', text: '按住畫面往後拉，放開就射出去。' }],
   fish: [{ t: F('fish'), before: R('fish'), g: 'tap', title: '碼頭釣魚', text: '看到驚嘆號時點釣竿就能釣魚，有機會釣到魚和專屬圖紙。' }],
   gold: [{ t: F('gold'), before: R('gold'), g: 'tap', title: '河邊淘金', text: '點淘金盤就能淘金。淘到的砂金和金塊可以賣給雜貨攤換小星星。' }],
   shop: [
@@ -47,7 +47,7 @@ export const TOURS = {
 };
 // 重看清單（設定、成就章）：一組可以串好幾段
 export const GROUPS = [['採集與小遊戲', ['spot', 'hunt', 'fish', 'gold']], ['雜貨攤', ['shop']], ['摸摸與照顧', ['pet']], ['拍貼機', ['booth']], ['衣櫃換裝', ['dress']]];
-export const BADGE_TOUR = { spot: 0, hunt: 0, fish: 0, gold: 0, night: 0, shop: 1, barter: 1, sell: 1, feed: 2, gift: 2, play: 2, lv3: 2, photo: 3, booth: 3, dress: 4, acc: 4 };
+export const BADGE_TOUR = { spot: 0, hunt: 0, fish: 0, gold: 0, night: 0, shop: 1, barter: 1, sell: 1, sellgold: 1, buybooth: 1, quirk: 2, feed: 2, gift: 2, play: 2, lv3: 2, photo: 3, booth: 3, dress: 4, acc: 4 };
 
 // 第一次看完（或跳過）某段教學的小獎勵：基礎物資，讓前期材料寬裕一點；重看不會再給
 export const REWARD = {
@@ -63,13 +63,23 @@ export function coachOnce(k, delay = 400) {
   run = { pending: k }; const pg = ui.current;
   setTimeout(() => { if (run?.pending !== k) return; run = null; if (ui.current !== pg) return; if (!seen(k)) start(k, { first: 1 }); }, delay);
 }
+// 新手主線用：直接給一串步驟
+export function coachSteps(steps, done) { if (steps?.length) start(steps, ...(done ? [done] : [])); }
+// 輕量提示：第二張地圖以後的小遊戲只跳一行字，不蓋遮罩、不播動畫（Victor：引導一次就好）
+export function hintOnce(k, text) {
+  if (!S.meta?.tut || seen(k)) return;
+  S.meta.coach[k] = 1; const paid = S.meta.coachPaid ||= {}, prize = paid[k] ? [] : Object.entries(REWARD[k] || {}); paid[k] = 1;
+  for (const [id, n] of prize) if (id === '★') S.meta.stars += n; else give(id, n);
+  saveMeta(); toast(text);
+  if (prize.length) toast(`小禮物：${prize.map(([id, n]) => id === '★' ? `${n}★` : `${nameOf(id)} ×${n}`).join('、')}`);
+}
 export function coach(keys, done) { const ks = [].concat(keys).filter(k => TOURS[k]); if (ks.length) start(...ks, ...(done ? [done] : [])); }
 
 function start(...args) {
   run?.end?.();
-  const done = typeof args.at(-1) === 'function' ? args.pop() : null, first = typeof args.at(-1) === 'object' ? args.pop() : null;
-  const steps = args.flatMap(k => TOURS[k].map(s => ({ ...s, k })));
-  for (const k of args) (S.meta.coach ||= {})[k] = 1;
+  const done = typeof args.at(-1) === 'function' ? args.pop() : null, first = typeof args.at(-1) === 'object' && !Array.isArray(args.at(-1)) ? args.pop() : null;
+  const steps = Array.isArray(args[0]) ? args[0] : args.flatMap(k => TOURS[k].map(s => ({ ...s, k })));
+  for (const k of args) if (typeof k === 'string') (S.meta.coach ||= {})[k] = 1;
   const paid = S.meta.coachPaid ||= {}, prize = first && !paid[args[0]] ? Object.entries(REWARD[args[0]] || {}) : [];
   if (first) paid[args[0]] = 1; // 獎勵另外記，重看時清掉 seen 也不會再送
   for (const [id, n] of prize) if (id === '★') S.meta.stars += n; else give(id, n);

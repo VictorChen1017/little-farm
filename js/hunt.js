@@ -2,6 +2,7 @@ import { S, saveMeta, award } from './store.js';
 import { h, sheet, toast, blip } from './ui.js';
 import { rollLoot, rollPro, claim } from './items.js';
 import * as art from './art.js';
+import { coachOnce } from './coach.js';
 
 // 網路時間：讀取網站回應的 Date 標頭；離線時用手機時間
 let offset = 0;
@@ -36,6 +37,7 @@ export function openHunt(i, after) {
   const renderMode = () => modeRow.replaceChildren(...(proOk ? [['一般', false], ['挑戰', true]].map(([n, v]) => h('button', { class: 'chip' + (pro === v ? ' on' : ''), onclick: () => { if (shot || arrows < 3) return; pro = v; info.textContent = INFO[+v]; title.textContent = v ? '挑戰：草叢跑得好快！' : '草叢裡有動靜！'; renderMode(); } }, n))
     : [h('span', { class: 'muted small' }, `再射中 ${PRO_NEED - huntHits()} 次草叢，就能解鎖挑戰模式`)]));
   const title = h('h3', {}, '草叢裡有動靜！'); renderMode();
+  setTimeout(() => coachOnce('huntSheet', 0), 350);
   let froze = null, shake = null, bits = [], arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
   const s = sheet(h('div', { class: 'center' }, title, modeRow, cv, info), { onClose: () => { alive = false; } });
   const BX = W / 2, BY = H - 34, MAXP = 130;
@@ -146,7 +148,7 @@ export function openHunt(i, after) {
     else { shot = null; toast(pro && ly >= 48 && ly <= 196 ? '差一點！往草叢要跑去的方向射射看' : ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
   }
   function finish(title, got) {
-    done(i);
+    (S.meta.gf ||= {}).hunted = 1; done(i);
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
       h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, 250);
   }

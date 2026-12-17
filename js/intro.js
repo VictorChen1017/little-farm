@@ -44,6 +44,7 @@ export function askOwner(done, edit) {
   const inp = h('input', { class: 'input', maxlength: 12, placeholder: '你的名字', value: S.meta.owner || '' });
   const s = sheet(h('div', { class: 'namebox' }, h('div', { class: 'tut-art' }, el('sprout', 64, 'bounce')),
     h('h3', {}, edit ? '改主人的名字' : '你好！農場主人叫什麼名字呢？'), inp,
+    edit ? null : h('p', { class: 'muted small' }, '先隨便取一個也沒關係，之後可以在「圖鑑 → 齒輪設定」隨時改。'),
     h('button', { class: 'btn primary wide', onclick: () => { const v = inp.value.trim(); if (!v) return inp.focus(); S.meta.owner = v; saveMeta(); s.close(); } }, '就是我')),
     { onClose: () => { if (S.meta.owner) done?.(); else askOwner(done); } });
 }

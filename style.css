@@ -62,7 +62,7 @@ h2 { margin: 6px 0 4px; font-size: 26px; } h3 { margin: 6px 0; } h4 { margin: 14
 .album { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 10px; }
 .photo { position: relative; background: #fff; padding: 6px 6px 2px; box-shadow: 0 2px 5px rgba(0,0,0,.15); } .photo img { width: 100%; display: block; }
 img.full { width: 100%; border-radius: 6px; }
-.toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--card); border: 2px solid var(--ink); border-radius: var(--sketch); padding: 8px 16px; z-index: 50; box-shadow: 0 3px 8px rgba(0,0,0,.15); max-width: 90vw; text-align: center; transition: opacity .4s; }
+.toast { pointer-events: none; position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--card); border: 2px solid var(--ink); border-radius: var(--sketch); padding: 8px 16px; z-index: 50; box-shadow: 0 3px 8px rgba(0,0,0,.15); max-width: 90vw; text-align: center; transition: opacity .4s; }
 .toast.out { opacity: 0; }
 
 /* 農場 */
@@ -245,3 +245,15 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 @keyframes fdrag { 0% { transform: translate(-40px, -20px); opacity: 0; } 15% { opacity: 1; } 80% { transform: translate(40px, 20px); opacity: 1; } 100% { transform: translate(40px, 20px); opacity: 0; } }
 @keyframes fpull { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 75% { transform: translate(-30px, 46px); opacity: 1; } 85%, 100% { transform: translate(-30px, 46px); opacity: 0; } }
 .tools { flex-wrap: nowrap; } .tools .tool { flex: 1 1 0; min-width: 0; max-width: 40px; }
+/* 新手主線任務紙條（guide.js） */
+.guide-bar { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 4px) 10px 4px 14px; z-index: 8; display: flex; align-items: center; gap: 6px; background: rgba(255,250,240,.94); border-bottom: 1.5px dashed #d9c7ad; font-size: 13.5px; color: var(--ink); }
+.guide-bar .tape { display: none; }
+body.guiding #view { padding-top: calc(env(safe-area-inset-top) + 36px); }
+body.guiding .toast { top: calc(46px + env(safe-area-inset-top)); }
+body.editing .guide-bar { display: none; }
+.guide-bar .g-q { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px dashed var(--ink); background: var(--card); padding: 0; font-size: 15px; }
+.guide-bar .g-skip { flex: none; border: 0; background: none; color: var(--muted); font-size: 13px; padding: 4px; }
+.btn.locked { opacity: .55; border-style: dashed; }
+body.guiding .farm { top: calc(env(safe-area-inset-top) + 36px); }
+.badges li.todo { cursor: pointer; } .badges li.todo:active { background: rgba(243,226,122,.25); border-radius: 8px; }
+.guide-bar.quest { animation: fade .3s; }

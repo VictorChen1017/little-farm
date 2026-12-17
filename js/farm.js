@@ -17,7 +17,7 @@ import * as art from './art.js';
 import { openBooth } from './booth.js';
 import { isNight, weatherOf } from './weather.js';
 import { rollTable } from './loot.js';
-import { farmAPI, coachOnce, coachBusy } from './coach.js';
+import { farmAPI, coachOnce, coachBusy, hintOnce } from './coach.js';
 
 let focusId = null, lastCam = null;
 export function focus(id) { focusId = id; }
@@ -200,7 +200,7 @@ function buildBiome(i, BW, H, GT, dpr) {
 
 export function renameBiome(i, after) {
   const b = BIOMES[i], inp = h('input', { class: 'input', maxlength: 8, value: b.name, placeholder: b.def });
-  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) { S.meta.bnames[b.id] = v; award('rename'); } else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
+  const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) { S.meta.bnames[b.id] = v; award('bname'); } else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
   const s = sheet(h('div', {}, h('h3', {}, '幫這一區取名字'), h('p', { class: 'muted small' }, `原本叫「${b.def}」，最多 8 個字。`), inp,
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => done('') }, '改回原名'), h('button', { class: 'btn primary', onclick: () => done(inp.value.trim()) }, '就叫這個'))));
   setTimeout(() => inp.focus(), 50);
@@ -210,7 +210,8 @@ export function mount(view) {
   const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', savanna: 'acacia', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
   const curB = () => Math.max(0, Math.min(NB - 1, Math.floor((cam + W / 2) / BW)));
   const goB = i => { i = Math.max(0, Math.min(NB - 1, i)); if (!bOpenIdx(i)) lockToast(i); flyTo(i * BW + BW / 2 - W / 2); };
-  const lockToast = i => toast(`「${BIOMES[i].name}」還是新地圖，${bHint(BIOMES[i].id)}`);
+  const lockToast = i => { if (BIOMES[i].id === 'swamp') (S.meta.gf ||= {}).lockSeen = 1; ltoast(i); };
+  const ltoast = i => toast(`「${BIOMES[i].name}」還是新地圖，${bHint(BIOMES[i].id)}`);
   // 鏡頭只能在打開的生態區裡移動，邊緣可以稍微看到下一張新地圖
   function clampCam(v) { const [lo, hi] = bRange(), pk = Math.min(W * .3, 130); return Math.max(lo * BW - (lo > 0 ? pk : 0), Math.min(v, (hi + 1) * BW - W + (hi < NB - 1 ? pk : 0))); }
   // 上方導覽：◀ 目前區域 ▶，點中間打開地圖選單（區域再多也不會擠在一起）
@@ -291,7 +292,7 @@ export function mount(view) {
   cam = clampCam(cam);
 
   const hour = () => new Date().getHours();
-  const night = () => { const hr = hour(); return hr >= 21 || hr < 6; };
+  const night = () => hour() < 6; // 動物睡覺時間：半夜 12 點到早上 6 點（Victor 3.9）
   const speed = r => ({ walk: 34, hop: 46, crawl: 11, dash: 120, float: 26, swim: 30 }[r.c.move] || 30) * (r.boostT > 0 ? 3 : 1) * (r.c.traits?.includes('活潑') ? 1.35 : r.c.traits?.includes('慢條斯理') ? .7 : 1);
 
   function isSwim(r) { return r.c.move === 'swim' && (r.c.habitat === 'pond' || r.c.habitat === 'river'); }
@@ -382,7 +383,8 @@ export function mount(view) {
     if (r.boostT > 0 && r.runHat) art.draw(x, r.runHat, sx, topY + 4, r.runHat === 'strawhat' ? 40 : 26);
     if (r.fx === 'dance' && r.state === 'act' && Math.random() < dtNow * 2) burst(r, 'note', 1);
     if (r.noteT > 0) { r.noteT -= dtNow; x.globalAlpha = Math.min(1, r.noteT * 2); bubble(sx, topY - 44 - (3.2 - r.noteT) * 6, r.note); x.globalAlpha = 1; }
-    if (daily(r.c).gift && r.state !== 'sleep') { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
+    // 還沒收過第一份禮物（新手）時，睡著也會冒出禮物，晚上開始玩不會卡住
+    if (daily(r.c).gift && (r.state !== 'sleep' || !S.meta.badges.includes('gift'))) { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
   }
   const BUSH_X = [.22, .52, .8], bushPos = j => [FI * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
   // 池塘碼頭：釣魚點
@@ -539,9 +541,9 @@ export function mount(view) {
     cv.setPointerCapture(e.pointerId); flyT = null; vel = 0;
     const g = hitGift(px, py);
     const tb = Math.floor((px + cam) / BW); if (!bOpenIdx(tb)) { drag = { lockI: tb, r: null, x0: e.clientX, lx: e.clientX, ly: e.clientY, t0: e.timeStamp, dist: 0, petAcc: 0, lt: e.timeStamp }; return; }
+    if (g) { claimGift(g); return; } // 禮物優先：禮物飄在採集點旁邊時不會誤撿到採集點
     const spH = !hitR(px, py) && spotHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (spH) { pickSpot(spH[0]); return; }
-    if (g) { claimGift(g); return; }
     const bh = bushHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (bh && !hitR(px, py)) { openHunt(bh[0]); return; }
     if (goldHit && px >= goldHit[0] && px <= goldHit[2] && py >= goldHit[1] && py <= goldHit[3] && !hitR(px, py)) { openGold(); return; }
@@ -607,6 +609,7 @@ export function mount(view) {
     if (fx === 'dig') { const dl = daily(r.c); if (!dl.dug) { dl.dug = 1; const m = pick(['pebble', 'clay', 'pebble']); give(m); note(r, `${r.c.name} 挖到了${MATS[m][1]}！`); } else toast('今天已經挖過囉'); }
   }
   let giveTab = 'all';
+  const QUIRK_FX = ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
   function openCard(r) {
     const c = r.c, b = BASES[c.base] || BASES.blank, lv = levelOf(c.affection), fl = curFull(c);
     const s = sheet(h('div', { class: 'card-c' },
@@ -618,19 +621,19 @@ export function mount(view) {
         h('button', { class: 'btn', 'data-coach': 'pet-give', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
         h('button', { class: 'btn', 'data-coach': 'pet-play', onclick: playMenu }, ...ib('ball', '玩耍')),
         h('button', { class: 'btn', onclick: letter }, ...ib('letter', '寫卡片')),
-        h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
+        h('button', { class: 'btn', 'data-coach': 'pet-dress', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
         h('button', { class: 'btn', onclick: () => go('codex', c.id) }, ...ib('book', '圖鑑')),
         h('button', { class: 'btn', onclick: () => editCreature(c, ['farm']) }, ...ib('pencil', '修改')),
-        h('button', { class: 'btn', onclick: move }, ...ib('house', '搬家')),
+        h('button', { class: 'btn', 'data-coach': 'pet-move', onclick: move }, ...ib('house', '搬家')),
         h('button', { class: 'btn', onclick: pocket }, ...ib('pouch', '收起來'))),
       h('p', { class: 'muted small', 'data-coach': 'pet-tip' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
-    coachOnce('pet');
+    (S.meta.gf ||= {}).card = 1; coachOnce('pet');
     function giveMenu() {
-      const QUIRK = ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
+      const QUIRK = QUIRK_FX; void ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
       const cat = k => !FOODS[k] ? 'custom' : QUIRK.includes(FOODS[k].fx) ? 'fun' : 'food';
       const all = [...Object.keys(FOODS).filter(k => count(k)), ...S.meta.custom.map(x => x.id)];
       const ids = (giveTab === 'all' ? all : all.filter(k => cat(k) === giveTab)).sort((p, q) => (q === b.fav) - (p === b.fav));
-      const tabs = h('div', { class: 'row wrap' }, ...[['all', '全部'], ['food', '食物'], ['fun', '彩蛋道具'], ['custom', '自創']].map(([k, n]) =>
+      const tabs = h('div', { class: 'row wrap' }, ...[['all', '全部'], ['food', '食物'], ['fun', '特殊道具'], ['custom', '自創']].map(([k, n]) =>
         h('button', { class: 'chip' + (giveTab === k ? ' on' : ''), onclick: () => { giveTab = k; giveMenu(); } }, `${n} ${k === 'all' ? all.length : all.filter(x => cat(x) === k).length}`)));
       s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`), all.length ? tabs : null,
         ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); feed(k); } },
@@ -643,7 +646,7 @@ export function mount(view) {
       if (nope) { r.state = 'act'; r.act = ['wiggle', nope]; r.timer = r.actDur = 2; note(r, `${c.name} 聞了一下就把頭轉開了`); return; }
       if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !isKeep(k)) take(k);
-      award('feed');
+      award('feed'); if (QUIRK_FX.includes(f.fx)) award('quirk');
       if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       react(r, f.fx, fav);
       const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
@@ -677,8 +680,10 @@ export function mount(view) {
       r.state = 'chase'; r.tx = t.x; r.ty = t.y;
     }
     function move() {
-      s.box.querySelector('.card-c').replaceChildren(h('h3', {}, `${c.name} 要搬去哪裡？`), h('div', { class: 'grid4' }, ...BIOMES.map(bm =>
-        h('button', { class: 'btn' + (bm.id === c.habitat ? ' on' : ''), onclick: () => {
+      s.box.querySelector('.card-c').replaceChildren(h('h3', {}, `${c.name} 要搬去哪裡？`), h('div', { class: 'grid4' }, ...BIOMES.map((bm, bi) => !bOpenIdx(bi)
+        ? h('button', { class: 'btn locked', 'data-coach': 'mv-' + bm.id, onclick: () => lockToast(bi) }, ...ib('lock', bm.name, 18))
+        : h('button', { class: 'btn' + (bm.id === c.habitat ? ' on' : ''), 'data-coach': 'mv-' + bm.id, onclick: () => {
+          if (bm.id !== c.habitat) (S.meta.gf ||= {}).moved = 1;
           c.habitat = bm.id; diary(c, `搬到了${bm.name}`); saveC(c); s.close(); focusId = c.id; placeAll();
           const nr = runtime.find(q => q.c === c); if (nr) flyTo(nr.x - W / 2); else toast(`${bm.name} 太熱鬧了，${c.name} 先在小屋休息`);
         } }, bm.name))));
@@ -702,7 +707,7 @@ export function mount(view) {
     toast('拍好了，收進圖鑑的相簿');
   }
 
-  if (!visible().length && S.meta.tut) {
+  if (!visible().length && S.meta.tut && S.meta.guide === 'done') {
     const s = sheet(h('div', {}, h('h3', {}, '歡迎來到小農場'), h('p', {}, '這裡還空空的。先去畫一位新朋友，牠會住進適合牠的地方。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('draw'); } }, ...ib('pencil', '去畫畫'))));
   }
@@ -712,11 +717,12 @@ export function mount(view) {
   const onScreen = b => b && b[0] + b[2] > 40 && b[0] + b[2] < W * 2 - 40 && bOpenIdx(Math.floor(((b[0] + b[2]) / 2 + cam) / BW));
   function autoCoach() {
     const m = S.meta.coach || {}; if (m.spot && m.hunt && m.fish && m.gold) return;
+    const gi = S.meta.guide, guiding = gi != null && gi !== 'done'; // 新手主線進行中：採集由主線自己帶，打獵只在射箭那一步出現
     if (!S.meta.tut || coachBusy() || drag || flyT !== null || document.querySelector('.sheet-back')) return;
-    if (!m.spot && onScreen(HIT.spot())) return coachOnce('spot');
-    if (!m.hunt && bushHit.some(b => ready(b[0])) && onScreen(HIT.bush())) return coachOnce('hunt');
-    if (!m.fish && fishReady() && onScreen(fishHit)) return coachOnce('fish');
-    if (!m.gold && goldReady() && onScreen(goldHit)) return coachOnce('gold');
+    if (!m.spot && !guiding && onScreen(HIT.spot())) return coachOnce('spot');
+    if (!m.hunt && (!guiding || gi === 6) && bushHit.some(b => ready(b[0])) && onScreen(HIT.bush())) return coachOnce('hunt');
+    if (!m.fish && fishReady() && onScreen(fishHit)) return hintOnce('fish', '欸，注意閃亮的東西！');
+    if (!m.gold && goldReady() && onScreen(goldHit)) return hintOnce('gold', '欸，注意閃亮的東西！');
   }
   const WX = {
     spot: () => { const rs = SPOTS.filter(sp => bOpenIdx(sp.biome) && spotReady(sp)), sp = rs.find(q => q.biome === curB()) || rs[0]; return sp ? spotPos(sp)[0] : null; },
@@ -729,6 +735,10 @@ export function mount(view) {
     can: k => k === 'spot' || bOpenIdx(k === 'hunt' ? FI : k === 'fish' ? PI2 : RI2),
     openPet: () => { const r = runtime.find(q => { const sx = q.x - cam; return sx > 0 && sx < W; }) || runtime[0]; if (r) { flyTo(r.x - W / 2); openCard(r); } },
     booth: () => enterBooth({ cur: curB(), biomeImg: biomeImage }),
+    cur: () => curB(), bi: id => BIOMES.findIndex(b => b.id === id),
+    petRect: gift => { const rc = cv.getBoundingClientRect(), r = runtime.find(q => (gift ? q.gift : q.box) && q.x - cam > 30 && q.x - cam < W - 30), b = r && (gift ? r.gift : r.box); return b ? { left: rc.left + b[0], top: rc.top + b[1], right: rc.left + b[2], bottom: rc.top + b[3], width: b[2] - b[0], height: b[3] - b[1] } : null; },
+    showPet: () => { const r = runtime.find(q => q.x - cam > 30 && q.x - cam < W - 30) || runtime[0]; if (r) flyTo(r.x - W / 2); },
+    canvas: () => cv,
   });
   return { unmount() { alive = false; ro.disconnect(); stopScene(); } };
 }

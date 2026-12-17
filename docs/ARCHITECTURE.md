@@ -57,6 +57,8 @@
 | `codex.js` / `card.js` | 圖鑑、動物詳情與日記、成就章、相簿（按本、翻頁）、設定與備份；圖鑑小卡圖 |
 | `weather.js` | 日夜與天氣（2 小時一格，固定可預測） |
 | `intro.js` | 取名與新手教學 |
+| `coach.js` | 重點引導引擎（遮罩聚光、箭頭、手指動畫）、各系統第一次使用的 TOURS、教學小禮物 REWARD、重看 |
+| `guide.js` | 新手主線 15 步（S.meta.guide，舊存檔視為完成）、上方任務紙條、成就章目標提示（2 分鐘） |
 | `devtools.js` | 測試版開發工具、更新通知卡 |
 | `special.js` | 內部用 |
 | `sound.js` | 所有聲音（Web Audio 合成，無音檔）：`blip()` 對到五聲音階的音樂盒；`chime` 成就、`fanfare` 新地圖/階段完成（小號）、`flutePhrase` 親密度/新朋友（長笛）、`band` 生日/跳舞（管樂團）、`soft` 相簿/日記（鋼琴/吉他）；`scene()` 每區環境音（`MIX` 配方）＋夜晚蟋蟀與鋼琴；第一次點擊解鎖 iOS，切背景暫停；設定 `S.meta.sound/amb/vol` |

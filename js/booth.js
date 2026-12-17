@@ -171,7 +171,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
   function finish(cv) {
     if (trial) { S.meta.boothTrial = (S.meta.boothTrial || 0) + 1; saveMeta(); } else take(fr, 1);
     const url = cv.toDataURL('image/jpeg', .88), id = uid();
-    db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); award('photo'); if (trial && S.meta.boothTrial >= 2) award('booth'); });
+    db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); award('photo'); if (!trial) award('booth'); }); // 試用不算拍貼成就
     body.replaceChildren(h('h3', {}, '拍好了！'), h('img', { src: url, class: 'full', style: 'border-radius:12px; max-height:50vh; object-fit:contain' }),
       h('p', { class: 'muted small' }, trial ? (S.meta.boothTrial >= 2 ? '已經收進相簿。免費試用結束了，到雜貨攤用 30★ 買一台拍貼機，再買相紙就能繼續拍。' : '已經收進相簿。還可以免費試用 1 次。') : `已經收進相簿。${nameOf(fr)}還剩 ${count(fr)} 張。`),
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => saveImage(url, dlName(`${S.meta.owner || ''}的小屋-拍貼`)) }, '下載'),

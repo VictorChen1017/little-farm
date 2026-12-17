@@ -230,7 +230,7 @@ export function mount(view, opts) {
     h('header', { class: 'ed-head' },
       h('button', { class: 'btn ghost', onclick: () => leave(opts.back) }, '‹ 先存起來'),
       h('b', {}, opts.title || ''),
-      h('button', { class: 'btn primary', onclick: () => leave(opts.done) }, '完成')),
+      h('button', { class: 'btn primary', 'data-coach': 'ed-done', onclick: () => leave(opts.done) }, '完成')),
     stage,
     h('div', { class: 'row tools' }, toolBtns.pen, toolBtns.erase, toolBtns.fill, h('span', { class: 'sep' }), ...sizeBtns, h('span', { class: 'sep' }), undoB, redoB),
     h('div', { class: 'row scroll palette' }, ...swatches, picker),
