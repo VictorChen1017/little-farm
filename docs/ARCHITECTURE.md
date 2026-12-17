@@ -1,0 +1,72 @@
+# 小農場：系統與程式架構
+
+給之後改版用的地圖：先看「系統關係」找到要動的玩法，再看「檔案職責」找到程式碼。
+
+## 1. 發佈流程
+
+- `main` = 正式版（`/little-farm/`），`dev` = 測試版（`/little-farm/beta/`，存檔用另一個 IndexedDB `little-farm-beta`，設定裡有開發工具）。
+- 每一輪在 `dev`：`js/version.js` 的 `VERSION` +0.1，`sw.js` 快取名 `little-farm-vN` +1，`js/changelog.js` 最上面加一行。
+- 驗收後 `dev` 合併到 `main`，升大版（3.0、4.0…），填 `WHATS_NEW['N.0']`，並留快照分支 `release-N.0`。
+- `.github/workflows/pages.yml`（在 main）同時部署 main 根目錄與 dev 的 `/beta`，最後一步會檢查線上的 `version.js`，綠燈 = 已上線。
+
+## 2. 遊戲系統關係
+
+```
+ 畫畫(draw/editor) ──畫好一隻──▶ 動物(creatures)
+      │                              │
+      │ 數量                          ├─ 親密度/飽足 ◀─ 餵食、玩耍、摸摸（farm）
+      ▼                              ├─ 禮物 ─▶ 小星星 + 常見材料
+ 解鎖(unlock.js)                      ├─ 日記、卡片（codex）
+  ├─ 生態區：畫的總數 1/5/10/…         └─ 衣櫃換裝（wardrobe + acc）
+  └─ 底稿樹：前一隻 + 所在生態區已開
+      │
+      ▼
+ 農場地圖(farm.js) ─ 每區：採集點(spot) ─▶ 常見材料、夜間加碼
+                    ├ 林間小徑：打獵(hunt) ─▶ 稀有材料、肉、圖紙
+                    ├ 荷花池塘：釣魚(fish) ─▶ 魚、專屬圖紙
+                    └ 清清河川：淘金(gold) ─▶ 砂金/金塊
+                         （都用 15 分鐘網路時間格，不累積）
+ 材料 ─▶ 合成(bag, RECIPES) ─▶ 食物 / 飾品
+ 小星星 ⇄ 雜貨攤(bag)：買食物/相紙/拍貼機/季節飾品、以物易物、收購金子與材料（每日上限）
+ 拍貼機(booth) ─ 用相紙(外框) ─▶ 相簿(codex album, db p:)
+ 成就章(store BADGES/STAGES) ─ 各系統呼叫 award(id) ─▶ 階段獎勵(星星+相紙)
+ 天氣/日夜(weather.js) ─▶ 農場畫面效果、夜間採集表
+ 存檔(db.js) ─▶ 匯出/匯入 zip（codex 設定）
+```
+
+經濟原則：常見材料從採集來、稀有材料靠打獵（蜂蜜/豆子也能買）、配方 = 常見 + 1 稀有；星星的出口是飾品與相紙，收入有每日上限。15 分鐘不累積、一隻一隻點禮物是刻意的設計。
+
+## 3. 檔案職責（js/）
+
+| 檔案 | 負責 |
+|---|---|
+| `main.js` | 啟動：載入存檔、註冊頁面、單指保護（拍貼機畫布例外）、新手教學、更新通知 |
+| `store.js` | 全域狀態 `S`（meta / creatures / drawings）、載入與舊存檔遷移、親密度、成就 `BADGES` `BADGE_HINT` `STAGES` `award()` `checkBadges()`、匯出匯入 |
+| `db.js` | IndexedDB key-value：`meta`、`c:動物`、`d:畫`、`p:照片` |
+| `ui.js` | `h()` 建 DOM、`sheet` 彈出卡、toast、頁面切換、`fontReady()`（畫字到 canvas 前先載芫荽字） |
+| `version.js` / `changelog.js` | 版本號、大版更新通知、改版紀錄 |
+| `bases.js` | 動物底稿、`BIOMES`（由左冷到右暖）、食性、移動方式 |
+| `unlock.js` | 底稿解鎖樹 `TREE`、生態區門檻 `BIOME_N`、`bRange()` 打開範圍、條件提示 |
+| `draw.js` / `editor.js` / `render.js` / `flows.js` | 選底稿頁、繪圖編輯器（筆劃存成 ops）、筆劃轉圖、新建/修改動物流程 |
+| `farm.js` | 農場主畫面：生態區背景、鏡頭與鎖區、動物 AI、互動選單、採集點、相機選單、地圖 |
+| `hunt.js` / `fish.js` / `gold.js` / `games.js` | 打獵（含網路時間 `slot()`）、釣魚、淘金；`games.js` 是所有限時小遊戲清單（背包通知與地圖驚嘆號讀這裡） |
+| `items.js` / `loot.js` | 食物、材料、配方、商店常數、反應效果；掉落表（打獵/釣魚/淘金/採集/夜間） |
+| `bag.js` | 背包、合成、雜貨攤（買、特價、特別道具、以物易物、飾品櫃、收購） |
+| `acc.js` / `wardrobe.js` | 飾品圖與季節飾品、動物縮圖；衣櫃換裝與自創飾品 |
+| `booth.js` | 拍貼機：選動物/相紙(外框)/背景 → 圖層編輯（拖曳、雙指、浮動選單、文字顏色）→ 存相簿 |
+| `codex.js` / `card.js` | 圖鑑、動物詳情與日記、成就章、相簿（按本、翻頁）、設定與備份；圖鑑小卡圖 |
+| `weather.js` | 日夜與天氣（2 小時一格，固定可預測） |
+| `intro.js` | 取名與新手教學 |
+| `devtools.js` | 測試版開發工具、更新通知卡 |
+| `special.js` | 內部用 |
+| `art.js` | 所有手繪小圖（-20..20 座標的向量繪圖） |
+
+## 4. 加新東西時
+
+- **新限時小遊戲**：寫一個模組提供 `xxReady()`，加進 `games.js` 的 `GAMES`，在 `farm.js` 畫入口，`loot.js` 加掉落表，`store.js` 加一個導引成就。
+- **新物品/配方**：`items.js`（必要時 `art.js` 畫圖示），來源放 `loot.js` 或商店。
+- **新生態區**：`bases.js` 的 `BIOMES`、`farm.js` 的背景繪製與圖示、`unlock.js` 的 `BIOME_N`。
+- **新成就**：`BADGES` + `BADGE_HINT` + 放進某個 `STAGES`，在對應動作呼叫 `award(id)`（或在 `checkBadges` 用狀態判斷）。
+- **存檔新欄位**：一律放在 `S.meta` 並在使用處給預設值（`??=`），舊存檔就不用遷移；匯出匯入是整個資料庫，自動包含。
+- **畫字到 canvas**：先 `await fontReady(文字)`。
+- **拍貼/拼貼類功能**：參考技能「photo-collage-editor」的踩坑整理。

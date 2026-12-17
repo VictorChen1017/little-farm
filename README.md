@@ -1,6 +1,8 @@
 # 小農場（little-farm）
 
-手繪風的養成小農場：自己畫動物、隨時回來修改，看牠們在五個生態區走來走去。純前端，存檔在瀏覽器（IndexedDB），可匯出備份。
+手繪風的養成小農場：自己畫動物、隨時回來修改，看牠們在十個生態區走來走去。純前端，存檔在瀏覽器（IndexedDB），可匯出備份。
 
 - 直接用 GitHub Pages 從 `main` 分支根目錄發布，不需要打包。
 - 本機測試：`python3 -m http.server`，打開 http://localhost:8000
+
+- 系統關係與程式架構：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
