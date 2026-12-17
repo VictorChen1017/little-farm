@@ -151,6 +151,7 @@ export const known = r => !r.bp || S.meta.bps.includes(r.out);
 
 export const bpLeft = () => RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
 export const rollLoot = () => rollTable('hunt', bpLeft)[0];
+export const rollPro = () => rollTable('huntPro', bpLeft)[0];
 export const rollSpot = id => rollTable('spot:' + id, bpLeft);
 export function claim(l) {
   if (l.bp) { if (!S.meta.bps.includes(l.bp)) S.meta.bps.push(l.bp); saveMeta(); return `${nameOf(l.bp)}的合成圖紙`; }

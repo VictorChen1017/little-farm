@@ -21,6 +21,17 @@ export const LOOT = {
       { id: 'chatlog', w: 1 }, { id: 'latebell', w: 1 }, { id: 'alcohol', w: 1 }, { id: 'mos', w: 1 },
     ] }],
   },
+  // 挑戰模式：草叢跑得快、要射準才算中，所以稀有材料多、數量多、圖紙和肉比較常見
+  huntPro: {
+    name: '打獵挑戰（每射中一次抽兩份，正中紅心抽三份）',
+    pools: [{ rolls: 1, entries: [
+      { bp: 1, w: 14 },
+      { id: 'feather', w: 12, n: [2, 3] }, { id: 'cloth', w: 12, n: [2, 3] }, { id: 'honey', w: 6, n: [2, 3] }, { id: 'bean', w: 6, n: [2, 3] },
+      { id: 'boar', w: 4 }, { id: 'goat', w: 4 }, { id: 'muntjac', w: 4 }, { id: 'squirrel', w: 3 }, { id: 'sambar', w: 3 }, { id: 'macaque', w: 2 },
+      { id: 'starcandy', w: 3, n: [2, 3] }, { id: 'abai', w: 3, n: [1, 2] },
+      { id: 'profrec', w: 2 }, { id: 'ticket', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 }, { id: 'mos', w: 1 },
+    ] }],
+  },
   'spot:snowdrift': { name: '冰原．雪堆', pools: [
     { rolls: 1, entries: [{ id: 'icefish', w: 2 }, { id: 'snowcone', w: 2 }, { id: 'frostberry', w: 1 }] },
     { rolls: 1, entries: [{ id: 'pebble', w: 1 }, { id: 'clay', w: 1 }] }] },

@@ -1,6 +1,6 @@
 import { S, saveMeta, award } from './store.js';
 import { h, sheet, toast, blip } from './ui.js';
-import { rollLoot, claim } from './items.js';
+import { rollLoot, rollPro, claim } from './items.js';
 import * as art from './art.js';
 
 // 網路時間：讀取網站回應的 Date 標頭；離線時用手機時間
@@ -21,15 +21,26 @@ export const readyCount = () => [...Array(BUSHES).keys()].filter(ready).length;
 function done(i) { const s = slot(); if (S.meta.hunt.slot !== s) S.meta.hunt = { slot: s, done: [] }; S.meta.hunt.done.push(i); saveMeta(); }
 export const fmtLeft = () => { const t = Math.ceil(nextIn() / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
+// 挑戰模式：累計射中草叢 10 次解鎖（舊存檔有「第一次射中草叢」成就的從 5 次算起）
+export const PRO_NEED = 10;
+export const huntHits = () => (S.meta.huntHits ??= S.meta.badges.includes('hunt') ? 5 : 0);
 export function openHunt(i, after) {
   if (!ready(i)) return toast(`這個草叢靜悄悄的，${fmtLeft()} 後再來看看`);
+  let pro = false; const proOk = huntHits() >= PRO_NEED;
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const info = h('p', { class: 'muted small' }, '按住畫面往後拉弓，拉越多射越遠，弓上的紅色記號指向箭的方向。射進草叢就算中，射到閃閃發亮的地方會多一份獎勵。');
+  const INFO = ['按住畫面往後拉弓，拉越多射越遠，弓上的紅色記號指向箭的方向。射進草叢就算中，射到閃閃發亮的地方會多一份獎勵。',
+    '挑戰模式：草叢跑得很快，箭要剛好射到草叢身上才算中，記得往它要跑去的方向射。射中拿兩份好東西，正中紅心拿三份，再加 2★。'];
+  const info = h('p', { class: 'muted small' }, INFO[0]);
+  const modeRow = h('div', { class: 'row', style: 'justify-content:center' });
+  const renderMode = () => modeRow.replaceChildren(...(proOk ? [['一般', false], ['挑戰', true]].map(([n, v]) => h('button', { class: 'chip' + (pro === v ? ' on' : ''), onclick: () => { if (shot || arrows < 3) return; pro = v; info.textContent = INFO[+v]; title.textContent = v ? '挑戰：草叢跑得好快！' : '草叢裡有動靜！'; renderMode(); } }, n))
+    : [h('span', { class: 'muted small' }, `再射中 ${PRO_NEED - huntHits()} 次草叢，就能解鎖挑戰模式`)]));
+  const title = h('h3', {}, '草叢裡有動靜！'); renderMode();
   let froze = null, shake = null, bits = [], arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
-  const s = sheet(h('div', { class: 'center' }, h('h3', {}, '草叢裡有動靜！'), cv, info), { onClose: () => { alive = false; } });
+  const s = sheet(h('div', { class: 'center' }, title, modeRow, cv, info), { onClose: () => { alive = false; } });
   const BX = W / 2, BY = H - 34, MAXP = 130;
-  const tgt = () => [W / 2 + Math.sin(t * 1.2) * 100 + Math.sin(t * 2.7) * 16, 118 + Math.sin(t * 1.7) * 26];
+  const tgtAt = tt => pro ? [W / 2 + Math.sin(tt * 2.3) * 112 + Math.sin(tt * 5.1) * 22, 118 + Math.sin(tt * 3.1) * 36] : [W / 2 + Math.sin(tt * 1.2) * 100 + Math.sin(tt * 2.7) * 16, 118 + Math.sin(tt * 1.7) * 26];
+  const tgt = () => tgtAt(t);
   const leaf = (lx, ly, r, c) => { x.fillStyle = c; x.strokeStyle = '#4a3b32'; x.lineWidth = 2; x.beginPath(); x.ellipse(lx, ly, r, r * .8, 0, 0, 7); x.fill(); x.stroke(); };
   const aimOf = () => {
     if (!pull) return { ang: -Math.PI / 2, pw: 0 };
@@ -57,10 +68,12 @@ export function openHunt(i, after) {
       x.globalAlpha = fade;
       for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh + Math.sin(t * 45 + k) * a, ty + Math.abs(k) * 6 + Math.cos(t * 40 + k) * a * .5, 13, '#9ed39b');
       if (!froze) art.draw(x, 'sparkle', tx + sh, ty - 18, 16);
+      if (pro && !froze) { x.strokeStyle = 'rgba(217,108,108,.7)'; x.lineWidth = 1.5; x.beginPath(); x.arc(tx + sh, ty, 10, 0, 7); x.stroke(); }
       x.globalAlpha = 1;
     }
     // 射進草叢的箭：畫在前排葉子後面，再往裡鑽、淡出
     if (shot?.hit) {
+      if (shot.p >= 1 && !froze) froze = shot.fr;
       if (shot.p < 1) shot.p = Math.min(1, shot.p + dt / .35); else shot.sink = Math.min(1, (shot.sink || 0) + dt / .3);
       const e = shot.p, q = shot.sink || 0, px = BX + (shot.to[0] - BX) * e + Math.cos(shot.ang) * q * 16, py = BY + (shot.to[1] - BY) * e - Math.sin(e * Math.PI) * 18 + Math.sin(shot.ang) * q * 16;
       x.globalAlpha = 1 - q; drawArrow(px, py, shot.ang, (1 - e * .45) * (1 - q * .4)); x.globalAlpha = 1;
@@ -69,7 +82,7 @@ export function openHunt(i, after) {
     for (let k = 0; k < 9; k++) leaf(k * 40, 178, 26, '#5f9e5c');
     if (shake) {
       shake.t -= dt;
-      if (shake.t <= 0 && !shake.done) { shake.done = .001; land(Math.hypot(shot.to[0] - shake.tx, shot.to[1] - shake.ty), shot.to[1]); }
+      if (shake.t <= 0 && !shake.done) { shake.done = .001; land(Math.hypot(shot.to[0] - shake.tx, shot.to[1] - shake.ty), shot.to[1], true); }
     }
     for (const q of bits) { q.l -= dt; q.vy += 260 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.l > 0) { x.globalAlpha = q.l; x.save(); x.translate(q.x, q.y); x.rotate(q.r + t * 6); leaf(0, 0, 5, '#9ed39b'); x.restore(); x.globalAlpha = 1; } }
     x.fillStyle = '#e9dcc0'; x.fillRect(0, 190, W, H);
@@ -100,7 +113,7 @@ export function openHunt(i, after) {
       shot.p = Math.min(1, shot.p + dt / .35);
       const e = shot.p, px = BX + (shot.to[0] - BX) * e, py = BY + (shot.to[1] - BY) * e - Math.sin(e * Math.PI) * 18;
       drawArrow(px, py, shot.ang, 1 - e * .45);
-      if (shot.p >= 1 && !shot.end) { shot.end = 1; stuck.push([shot.to[0], shot.to[1], shot.ang]); land(Math.hypot(shot.to[0] - tx, shot.to[1] - ty), shot.to[1]); }
+      if (shot.p >= 1 && !shot.end) { shot.end = 1; stuck.push([shot.to[0], shot.to[1], shot.ang]); land(Math.hypot(shot.to[0] - tx, shot.to[1] - ty), shot.to[1], false); }
     }
     requestAnimationFrame(frame);
   }
@@ -113,16 +126,24 @@ export function openHunt(i, after) {
     if (pw < .12) return;
     const range = 30 + pw * 240;
     const to = [BX + Math.cos(ang) * range, BY + Math.sin(ang) * range];
-    shot = { to, ang, p: 0, hit: to[1] >= 48 && to[1] <= 196 }; arrows--; if (shot.hit) froze = tgt(); blip(300 + pw * 500, .12, 'triangle');
+    // 一般：落在草叢那一帶就算中（草叢當場停住）；挑戰：要射到箭飛到時草叢所在的位置附近
+    if (pro) { const fr = tgtAt(t + .35); shot = { to, ang, p: 0, fr, hit: Math.hypot(to[0] - fr[0], to[1] - fr[1]) < 24 }; }
+    else { shot = { to, ang, p: 0, hit: to[1] >= 48 && to[1] <= 196 }; if (shot.hit) froze = tgt(); }
+    arrows--; modeRow.replaceChildren(); blip(300 + pw * 500, .12, 'triangle');
   };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
-  function land(d, ly) {
-    if (ly >= 48 && ly <= 196) {
-      over = true; blip(1040, .2); award('hunt');
+  function land(d, ly, hit) {
+    if (hit) {
+      over = true; blip(1040, .2); award('hunt'); S.meta.huntHits = huntHits() + 1;
+      if (pro) {
+        const bull = d < 10, got = [claim(rollPro()), claim(rollPro())]; if (bull) got.push(claim(rollPro()));
+        S.meta.stars += 2; got.push('小星星 ×2');
+        return finish(bull ? '正中紅心！太厲害了！' : '挑戰成功，射中了！', got);
+      }
       const got = [claim(rollLoot())]; if (d < 30) got.push(claim(rollLoot()));
       finish(d < 30 ? '正中沙沙作響的地方！' : '射進草叢了！', got);
     } else if (!arrows) { over = true; finish('沒射中…草叢裡掉出一點東西', [claim({ id: 'leaf', n: 1 })]); }
-    else { shot = null; toast(ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
+    else { shot = null; toast(pro && ly >= 48 && ly <= 196 ? '差一點！往草叢要跑去的方向射射看' : ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
   }
   function finish(title, got) {
     done(i);
