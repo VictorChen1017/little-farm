@@ -13,6 +13,7 @@ import { tutorial, askOwner } from './intro.js';
 import { GROUPS, BADGE_TOUR, replay } from './coach.js';
 import { VERSION, IS_BETA } from './version.js';
 import { devPanel } from './devtools.js';
+import { bOpen } from './unlock.js';
 import { soft, applyVol, chime } from './sound.js';
 
 let filter = 'all';
