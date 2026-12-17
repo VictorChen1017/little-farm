@@ -52,7 +52,7 @@ function paper() {
   return noise = c;
 }
 export const WATER = ['pond', 'river'];
-const trib = (x, pts, w, sand, water) => { const go = () => { x.beginPath(); x.moveTo(...pts[0]); if (pts.length === 3) x.quadraticCurveTo(...pts[1], ...pts[2]); else x.lineTo(...pts[1]); }; x.lineCap = 'butt'; if (sand) { go(); x.lineWidth = w + 40; x.strokeStyle = '#efdcae'; x.stroke(); go(); x.lineWidth = w + 22; x.strokeStyle = '#e2cf9e'; x.stroke(); } if (water) { go(); x.lineWidth = w; x.strokeStyle = '#9fd3e0'; x.stroke(); } x.lineCap = 'round'; };
+const trib = (x, pts, w, sand, water) => { const go = () => { x.beginPath(); x.moveTo(...pts[0]); if (pts.length >= 3) { x.quadraticCurveTo(...pts[1], ...pts[2]); for (const q of pts.slice(3)) x.lineTo(...q); } else x.lineTo(...pts[1]); }; x.lineCap = 'butt'; if (sand) { go(); x.lineWidth = w + 40; x.strokeStyle = '#efdcae'; x.stroke(); go(); x.lineWidth = w + 22; x.strokeStyle = '#e2cf9e'; x.stroke(); } if (water) { go(); x.lineWidth = w; x.strokeStyle = '#9fd3e0'; x.stroke(); } x.lineCap = 'round'; };
 const riverBand = (BW, yf) => [BW * (.32 + .3 * yf), 22 + 78 * yf];
 const mix = (a, b) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => (v + B[i]) >> 1)})`; };
 
@@ -76,7 +76,7 @@ function buildBiome(i, BW, H, GT, dpr) {
   x.beginPath(); x.moveTo(-10, GT);
   for (let px = 0; px <= BW + 20; px += 20) x.lineTo(px, GT + Math.sin((i * BW + px) / 40) * 3);
   x.lineTo(BW + 20, H); x.lineTo(-10, H); x.closePath(); x.fillStyle = g; x.fill();
-  x.lineWidth = 2.5; x.strokeStyle = INK; x.beginPath(); for (let px = 0; px <= BW; px += 20) px ? x.lineTo(px, GT + Math.sin((i * BW + px) / 40) * 3) : x.moveTo(0, GT + Math.sin(i * BW / 40) * 3); x.stroke();
+  x.lineWidth = 2.5; x.strokeStyle = INK; x.beginPath(); for (let px = 0; px < BW + 20; px += 20) { const q = Math.min(px, BW); q ? x.lineTo(q, GT + Math.sin((i * BW + q) / 40) * 3) : x.moveTo(0, GT + Math.sin(i * BW / 40) * 3); } x.stroke();
   const gy = f => GT + GH * f;
   const tuft = (tx, ty, col = '#6fae6a') => wline(x, [[tx - 6, ty - 2], [tx - 2, ty + 4], [tx, ty - 8], [tx + 2, ty + 4], [tx + 7, ty - 3]], rnd, 2, col);
   const D = {
@@ -112,7 +112,7 @@ function buildBiome(i, BW, H, GT, dpr) {
     river() {
       const pts = []; for (let k = 0; k <= 20; k++) { const yf = k / 20, [cx, hw] = riverBand(BW, yf); pts.push([cx, gy(yf), hw]); }
       const band = (pad, fill) => { x.beginPath(); x.moveTo(pts[0][0] - pts[0][2] - pad, GT - 2); for (const [cx, y, hw] of pts) x.lineTo(cx - hw - pad, y); x.lineTo(pts[20][0] - pts[20][2] - pad, H + 10); x.lineTo(pts[20][0] + pts[20][2] + pad, H + 10); for (let k = 20; k >= 0; k--) x.lineTo(pts[k][0] + pts[k][2] + pad, pts[k][1]); x.lineTo(pts[0][0] + pts[0][2] + pad, GT - 2); x.closePath(); x.fillStyle = fill; x.fill(); };
-      const tp = [[riverBand(BW, .42)[0], gy(.42)], [BW * .8, gy(.6)], [BW + 30, gy(.52)]]; trib(x, tp, 30, 1, 0);
+      const tp = [[riverBand(BW, .42)[0], gy(.42)], [BW * .72, gy(.56)], [BW * .88, gy(.52)], [BW + 30, gy(.52)]]; trib(x, tp, 30, 1, 0);
       band(30, '#efdcae'); band(14, '#e2cf9e');
       for (let k = 0; k < 70; k++) { const yf = rnd() * 1.02, [cx, hw] = riverBand(BW, yf), sd = rnd() < .5 ? -1 : 1; blob(x, cx + sd * (hw + 4 + rnd() * 24), gy(yf), 2 + rnd() * 3.5, 1.6 + rnd() * 2.2, pick(['#c9c3b8', '#b9b2a6', '#d8d0c2', '#a89f92']), rnd, rnd() < .35 ? 1 : 0, 7); }
       trib(x, tp, 30, 0, 1); band(0, '#9fd3e0'); band(-Math.min(10, 4), 'rgba(127,190,214,.35)');
@@ -124,11 +124,11 @@ function buildBiome(i, BW, H, GT, dpr) {
     },
     pond() {
       const pcx = BW * .5, pcy = gy(.52), prx = BW * .32, pry = GH * .27;
-      blob(x, pcx, pcy, prx + 10, pry + 8, '#d9eccf', rnd, 0); const tq = [[-30, gy(.52)], [pcx - prx + 20, pcy]]; trib(x, tq, 30, 1, 0); trib(x, tq, 30, 0, 1); blob(x, pcx, pcy, prx, pry, '#9fd3e0', rnd, 2.5, 24);
+      blob(x, pcx, pcy, prx + 10, pry + 8, '#d9eccf', rnd, 0); const tq = [[-30, gy(.52)], [pcx - prx + 20, pcy]]; trib(x, tq, 30, 1, 0); trib(x, tq, 30, 0, 1); blob(x, pcx, pcy, prx, pry, '#9fd3e0', rnd, 2.5, 24); trib(x, [[pcx - prx - 14, pcy], [pcx - prx + 18, pcy]], 30, 0, 1); // 河口：蓋掉池塘外框，讓支流直接流進來
       for (let k = 0; k < 4; k++) wline(x, [[pcx - prx * .5 + k * 30, pcy - 10 + k * 12], [pcx - prx * .5 + k * 30 + 26, pcy - 10 + k * 12]], rnd, 2, 'rgba(255,255,255,.8)');
       for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, lx = pcx + Math.cos(a) * prx * .6, ly = pcy + Math.sin(a) * pry * .6; blob(x, lx, ly, 15, 9, '#7fbf78', rnd, 1.8); if (k % 2) blob(x, lx + 4, ly - 4, 5, 5, '#f4a7b9', rnd, 1.2, 8); }
       wrect(x, pcx + prx * .1, pcy - 6, 70, 14, '#b08362', rnd);
-      for (let k = 0; k < 10; k++) { const rx = pcx + (k < 5 ? -1 : 1) * (prx + 4 - (k % 5) * 6), ry = pcy - pry * .3 + (k % 5) * 10; wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 36]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 38, 3, 8, '#9a7356', rnd, 1, 8); }
+      for (let k = 0; k < 10; k++) { const rx = pcx + (k < 5 ? -1 : 1) * (prx + 4 - (k % 5) * 6), ry = k < 5 ? pcy - pry * .62 + (k % 5) * 6 : pcy - pry * .3 + (k % 5) * 10; wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 36]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 38, 3, 8, '#9a7356', rnd, 1, 8); }
       for (let k = 0; k < 18; k++) { const tx = rnd() * BW, ty = gy(.05 + rnd() * .9); if (Math.hypot((tx - pcx) / prx, (ty - pcy) / pry) > 1.15 && !(tx < pcx && Math.abs(ty - pcy) < 40)) tuft(tx, ty); }
     },
     desert() {
