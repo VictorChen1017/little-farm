@@ -26,7 +26,7 @@ export function openHunt(i, after) {
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const info = h('p', { class: 'muted small' }, '按住畫面往後拉弓，拉越多射越遠，弓上的紅色記號指向箭的方向。射進草叢就算中，射到閃閃發亮的地方會多一份獎勵。');
-  let shake = null, bits = [], arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
+  let froze = null, shake = null, bits = [], arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, '草叢裡有動靜！'), cv, info), { onClose: () => { alive = false; } });
   const BX = W / 2, BY = H - 34, MAXP = 130;
   const tgt = () => [W / 2 + Math.sin(t * 1.2) * 100 + Math.sin(t * 2.7) * 16, 118 + Math.sin(t * 1.7) * 26];
@@ -50,21 +50,26 @@ export function openHunt(i, after) {
     const sky = x.createLinearGradient(0, 0, 0, 90); sky.addColorStop(0, '#d7ecd0'); sky.addColorStop(1, '#bfe0b4'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
     for (let k = 0; k < 8; k++) leaf(k * 44, 70 + (k % 2) * 12, 40, k % 2 ? '#7fbf78' : '#6fae6a');
     x.fillStyle = '#6fae6a'; x.fillRect(0, 90, W, 90);
-    const [tx, ty] = tgt(), sh = over ? 0 : Math.sin(t * 30) * 3;
-    for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh, ty + Math.abs(k) * 6, 13, '#9ed39b');
-    art.draw(x, 'sparkle', tx + sh, ty - 18, 16);
+    // 沙沙作響的草叢：射中後停住、原地搖一搖、掉出獎品後淡出消失
+    const [tx, ty] = froze || tgt(), a = shake ? Math.max(0, shake.t) * 9 : 0, fade = shake?.done ? Math.max(0, 1 - shake.done) : 1, sh = froze ? 0 : Math.sin(t * 30) * 3;
+    if (shake?.done) shake.done += dt / .4;
+    if (fade > 0) {
+      x.globalAlpha = fade;
+      for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh + Math.sin(t * 45 + k) * a, ty + Math.abs(k) * 6 + Math.cos(t * 40 + k) * a * .5, 13, '#9ed39b');
+      if (!froze) art.draw(x, 'sparkle', tx + sh, ty - 18, 16);
+      x.globalAlpha = 1;
+    }
     // 射進草叢的箭：畫在前排葉子後面，再往裡鑽、淡出
     if (shot?.hit) {
       if (shot.p < 1) shot.p = Math.min(1, shot.p + dt / .35); else shot.sink = Math.min(1, (shot.sink || 0) + dt / .3);
       const e = shot.p, q = shot.sink || 0, px = BX + (shot.to[0] - BX) * e + Math.cos(shot.ang) * q * 16, py = BY + (shot.to[1] - BY) * e - Math.sin(e * Math.PI) * 18 + Math.sin(shot.ang) * q * 16;
       x.globalAlpha = 1 - q; drawArrow(px, py, shot.ang, (1 - e * .45) * (1 - q * .4)); x.globalAlpha = 1;
-      if (q >= 1 && !shot.end) { shot.end = 1; shake = { x: shot.to[0], y: shot.to[1], t: .9, tx, ty }; for (let n = 0; n < 7; n++) bits.push({ x: shot.to[0], y: shot.to[1], vx: (Math.random() - .5) * 120, vy: -60 - Math.random() * 80, r: Math.random() * 6, l: 1 }); blip(220, .2, 'triangle'); }
+      if (q >= 1 && !shot.end) { shot.end = 1; shake = { t: .9, tx, ty }; for (let n = 0; n < 7; n++) bits.push({ x: tx, y: ty, vx: (Math.random() - .5) * 120, vy: -60 - Math.random() * 80, r: Math.random() * 6, l: 1 }); blip(220, .2, 'triangle'); }
     }
     for (let k = 0; k < 9; k++) leaf(k * 40, 178, 26, '#5f9e5c');
     if (shake) {
-      shake.t -= dt; const a = Math.max(0, shake.t) * 9;
-      for (let k = -1; k <= 1; k++) leaf(shake.x + k * 15 + Math.sin(t * 45 + k) * a, shake.y + 4 + Math.abs(k) * 5 + Math.cos(t * 40 + k) * a * .5, 14, '#7fbf78');
-      if (shake.t <= 0 && !shake.done) { shake.done = 1; land(Math.hypot(shot.to[0] - shake.tx, shot.to[1] - shake.ty), shot.to[1]); }
+      shake.t -= dt;
+      if (shake.t <= 0 && !shake.done) { shake.done = .001; land(Math.hypot(shot.to[0] - shake.tx, shot.to[1] - shake.ty), shot.to[1]); }
     }
     for (const q of bits) { q.l -= dt; q.vy += 260 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.l > 0) { x.globalAlpha = q.l; x.save(); x.translate(q.x, q.y); x.rotate(q.r + t * 6); leaf(0, 0, 5, '#9ed39b'); x.restore(); x.globalAlpha = 1; } }
     x.fillStyle = '#e9dcc0'; x.fillRect(0, 190, W, H);
@@ -108,7 +113,7 @@ export function openHunt(i, after) {
     if (pw < .12) return;
     const range = 30 + pw * 240;
     const to = [BX + Math.cos(ang) * range, BY + Math.sin(ang) * range];
-    shot = { to, ang, p: 0, hit: to[1] >= 48 && to[1] <= 196 }; arrows--; blip(300 + pw * 500, .12, 'triangle');
+    shot = { to, ang, p: 0, hit: to[1] >= 48 && to[1] <= 196 }; arrows--; if (shot.hit) froze = tgt(); blip(300 + pw * 500, .12, 'triangle');
   };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
   function land(d, ly) {
