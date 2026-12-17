@@ -164,3 +164,17 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 .tree-name { margin: 0 0 4px 4px; }
 .card.pick.child { position: relative; }
 .card.pick.child::before { content: '→'; position: absolute; left: -11px; top: 50%; transform: translateY(-50%); color: #b8a68a; font-size: 16px; }
+
+/* 上方導覽（v1.16）：‹ 目前區域 › ＋ 地圖選單 */
+.farm-top .nav { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.nav-arrow { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; border: 1.5px solid #c9b597; background: rgba(255,250,240,.92); font: inherit; font-size: 22px; line-height: 1; color: var(--ink); cursor: pointer; padding: 0 0 3px; }
+.nav-arrow:disabled { opacity: .35; }
+.nav-here { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 38px; padding: 0 12px 0 6px; border: 1.5px solid var(--ink); border-radius: 19px; background: rgba(255,250,240,.95); font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+.nav-here > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-ico canvas { display: block; } .nav-map { opacity: .55; font-size: 12px; }
+.nav-here.alert::after { content: '❗'; position: absolute; top: -7px; right: -5px; font-size: 13px; animation: bob 1s infinite; }
+.map-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 12px; }
+.map-cell { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1.5px solid #c9b597; border-radius: 14px; background: var(--card); font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; }
+.map-cell.on { background: var(--yellow); border-color: var(--ink); }
+.map-cell.alert::after { content: '❗'; position: absolute; top: -6px; right: -4px; font-size: 13px; animation: bob 1s infinite; }
+@media (max-width: 360px) { .nav-map { display: none; } .nav-arrow { width: 28px; height: 28px; flex-basis: 28px; font-size: 19px; } .nav-here { font-size: 14px; padding-right: 9px; gap: 4px; } .farm-top { gap: 4px; } .farm-top .stars { padding: 4px 7px; } }

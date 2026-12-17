@@ -199,10 +199,21 @@ export function renameBiome(i, after) {
 export function mount(view) {
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
   const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', savanna: 'acacia', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
-  const chips = BIOMES.map((b, i) => h('button', { class: 'chip ico', title: b.name, onclick: () => flyTo(i * BW + BW / 2 - W / 2) }, art.el(ICONS[i], 24)));
-  const here = h('button', { class: 'here', title: '幫這區改名', onclick: () => renameBiome(Math.min(NB - 1, Math.floor((cam + W / 2) / BW)), () => { bgs = []; }) });
+  const curB = () => Math.max(0, Math.min(NB - 1, Math.floor((cam + W / 2) / BW)));
+  const goB = i => flyTo(Math.max(0, Math.min(NB - 1, i)) * BW + BW / 2 - W / 2);
+  // 上方導覽：◀ 目前區域 ▶，點中間打開地圖選單（區域再多也不會擠在一起）
+  const hereIco = h('span', { class: 'nav-ico' }), hereName = h('span', {});
+  const here = h('button', { class: 'nav-here', title: '打開地圖', onclick: openMap }, hereIco, hereName, h('span', { class: 'nav-map' }, '▾'));
+  const prev = h('button', { class: 'nav-arrow', title: '往左', onclick: () => goB(curB() - 1) }, '‹'), next = h('button', { class: 'nav-arrow', title: '往右', onclick: () => goB(curB() + 1) }, '›');
+  function openMap() {
+    const ci = curB();
+    const s = sheet(h('div', {}, h('h3', {}, '農場地圖'), h('p', { class: 'muted small' }, '由左到右，從寒冷走到溫暖。點一下就能過去。'),
+      h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (i === FI && readyCount() > 0 ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
+        art.el(ICONS[i], 30), h('span', {}, b.name)))),
+      h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
+  }
   const stars = h('span', { class: 'stars' });
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'row' }, h('div', { class: 'chips' }, ...chips), here), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });
   wrap.append(cv, top, resting); view.append(wrap);
   const x = cv.getContext('2d');
@@ -432,7 +443,7 @@ export function mount(view) {
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
-    const ci = Math.min(NB - 1, Math.floor((cam + W / 2) / BW)); chips.forEach((c, i) => c.classList.toggle('on', i === ci)); if (ci !== lastCi) { lastCi = ci; chips[ci].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } here.textContent = BIOMES[ci].name; chips[FI].classList.toggle('alert', readyCount() > 0);
+    const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', readyCount() > 0 && ci !== FI);
     stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }
