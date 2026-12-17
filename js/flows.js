@@ -21,7 +21,11 @@ export function editCreature(c, backTo) {
     drawingId: c.drawingId,
     title: c.isDraft ? `畫一隻${BASES[c.base].name}` : `修改 ${c.name}`,
     back,
-    done: () => c.isDraft ? nameSheet(c) : back(),
+    // 全新（還沒放進農場）而且一筆都沒畫 → 當作取消，不留下空白動物；已經存在的動物絕不在這裡刪除
+    done: async () => {
+      if (c.isDraft && !(S.drawings.get(c.drawingId)?.ops.length)) { await deleteCreature(c); toast('沒有畫任何東西，已取消'); return go('draw'); }
+      c.isDraft ? nameSheet(c) : back();
+    },
     del: async () => { await deleteCreature(c); toast('已刪除'); go(c.isDraft ? 'draw' : 'codex'); },
   });
 }

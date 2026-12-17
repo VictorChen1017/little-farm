@@ -43,7 +43,7 @@ export function mount(view, opts) {
     clearTimeout(saveT); saveT = setTimeout(() => saveD(d), 400);
     undoB.disabled = !d.ops.length; redoB.disabled = !redo.length;
   }
-  const flush = () => { clearTimeout(saveT); return dead ? Promise.resolve() : saveD(d); };
+  const flush = () => { clearTimeout(saveT); return dead || !S.drawings.has(d.id) ? Promise.resolve() : saveD(d); };
 
   // ---- 視角（雙指縮放平移）
   const view_ = { s: 1, tx: 0, ty: 0 };
