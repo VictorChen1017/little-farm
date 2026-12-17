@@ -25,7 +25,7 @@ export function openHunt(i, after) {
   if (!ready(i)) return toast(`這個草叢靜悄悄的，${fmtLeft()} 後再來看看`);
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const info = h('p', { class: 'muted small' }, '按住畫面往後拉開弓，拉越多射越遠；弓上的準心是方向，放開射箭');
+  const info = h('p', { class: 'muted small' }, '按住畫面往後拉弓，拉越多射越遠，弓上的紅色記號指向箭的方向。射進草叢就算中，射到閃閃發亮的地方會多一份獎勵。');
   let arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, '草叢裡有動靜！'), cv, info), { onClose: () => { alive = false; } });
   const BX = W / 2, BY = H - 34, MAXP = 130;
@@ -57,15 +57,22 @@ export function openHunt(i, after) {
     x.fillStyle = '#e9dcc0'; x.fillRect(0, 190, W, H);
     for (const a of stuck) drawArrow(a[0], a[1], a[2], .55);
     const { ang, pw } = aimOf(), back = pw * 30;
-    // 弓
+    // 弓（傳統反曲弓：木色弓臂、皮革握把、深色弓梢）
     x.save(); x.translate(BX, BY); x.rotate(ang);
-    x.strokeStyle = '#9a7356'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.arc(-8, 0, 40, -1.15, 1.15); x.stroke();
-    const ex = -8 + Math.cos(1.15) * 40, ey = Math.sin(1.15) * 40;
-    x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ex, -ey); x.lineTo(-8 - back - 4, 0); x.lineTo(ex, ey); x.stroke();
-    if (!shot && arrows) { x.rotate(0); drawArrow(34 - back, 0, 0, 1); }
-    // 準心（裝在弓上）
-    x.strokeStyle = pw > .05 ? '#d96c6c' : 'rgba(217,108,108,.5)'; x.lineWidth = 2;
-    x.beginPath(); x.arc(56, 0, 8, 0, 7); x.moveTo(46, 0); x.lineTo(66, 0); x.moveTo(56, -10); x.lineTo(56, 10); x.stroke();
+    const limb = sgn => { x.moveTo(6, 0); x.bezierCurveTo(10, sgn * 14, 4, sgn * 30, -6, sgn * 40); x.quadraticCurveTo(-10, sgn * 46, -4, sgn * 50); };
+    x.lineCap = 'round'; x.strokeStyle = '#4a3b32'; x.lineWidth = 8; x.beginPath(); limb(-1); limb(1); x.stroke();
+    x.strokeStyle = '#8a5a3b'; x.lineWidth = 5.5; x.beginPath(); limb(-1); limb(1); x.stroke();
+    x.strokeStyle = '#f0dcb8'; x.lineWidth = 1.5; x.beginPath(); x.save(); x.translate(-2, 0); limb(-1); limb(1); x.restore(); x.stroke();
+    for (const sg of [-1, 1]) { x.fillStyle = '#2f2a2e'; x.beginPath(); x.ellipse(-5, sg * 48, 3, 4, 0, 0, 7); x.fill(); }
+    x.fillStyle = '#d9b48a'; x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(2, -9, 9, 18, 2); x.fill(); x.stroke();
+    x.beginPath(); for (let k = -6; k <= 4; k += 4) { x.moveTo(3, k); x.lineTo(10, k + 4); x.moveTo(10, k); x.lineTo(3, k + 4); } x.lineWidth = 1; x.stroke();
+    x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-5, -48); x.lineTo(-6 - back - 4, 0); x.lineTo(-5, 48); x.stroke();
+    if (!shot && arrows) drawArrow(36 - back, 0, 0, 1);
+    // 瞄準記號：握把前端的紅色準星＋指向線
+    x.fillStyle = '#d96c6c'; x.strokeStyle = '#4a3b32'; x.lineWidth = 1.2;
+    x.beginPath(); x.moveTo(13, -12); x.lineTo(19, -16); x.lineTo(19, -8); x.closePath(); x.fill(); x.stroke();
+    x.setLineDash([4, 5]); x.strokeStyle = pw > .05 ? 'rgba(217,108,108,.85)' : 'rgba(217,108,108,.35)'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(44, 0); x.lineTo(44 + 26 + pw * 30, 0); x.stroke(); x.setLineDash([]);
     x.restore();
     // 力道
     x.fillStyle = 'rgba(255,250,240,.9)'; x.fillRect(W - 22, H - 110, 12, 92); x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.strokeRect(W - 22, H - 110, 12, 92);
@@ -75,7 +82,7 @@ export function openHunt(i, after) {
       shot.p = Math.min(1, shot.p + dt / .35);
       const e = shot.p, px = BX + (shot.to[0] - BX) * e, py = BY + (shot.to[1] - BY) * e - Math.sin(e * Math.PI) * 18;
       drawArrow(px, py, shot.ang, 1 - e * .45);
-      if (shot.p >= 1 && !shot.end) { shot.end = 1; stuck.push([shot.to[0], shot.to[1], shot.ang]); land(Math.hypot(shot.to[0] - tx, shot.to[1] - ty)); }
+      if (shot.p >= 1 && !shot.end) { shot.end = 1; stuck.push([shot.to[0], shot.to[1], shot.ang]); land(Math.hypot(shot.to[0] - tx, shot.to[1] - ty), shot.to[1]); }
     }
     requestAnimationFrame(frame);
   }
@@ -90,13 +97,13 @@ export function openHunt(i, after) {
     shot = { to: [BX + Math.cos(ang) * range, BY + Math.sin(ang) * range], ang, p: 0 }; arrows--; blip(300 + pw * 500, .12, 'triangle');
   };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
-  function land(d) {
-    if (d < 24) {
+  function land(d, ly) {
+    if (ly >= 48 && ly <= 196) {
       over = true; blip(1040, .2); award('hunt');
-      const got = [claim(rollLoot())]; if (d < 11) got.push(claim(rollLoot()));
-      finish(d < 11 ? '正中紅心！' : '射中了！', got);
+      const got = [claim(rollLoot())]; if (d < 30) got.push(claim(rollLoot()));
+      finish(d < 30 ? '正中沙沙作響的地方！' : '射進草叢了！', got);
     } else if (!arrows) { over = true; finish('沒射中…草叢裡掉出一點東西', [claim({ id: 'leaf', n: 1 })]); }
-    else { shot = null; toast(d < 50 ? '差一點點！' : '太遠或太近了，調整拉弓的力道'); }
+    else { shot = null; toast(ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
   }
   function finish(title, got) {
     done(i);
