@@ -23,5 +23,10 @@ export const MINERALS = [
   { id: 'notebook', n: '野外記錄本', t: 'fun', p: 2, fx: 'think', d: '寫滿了走向、傾角和看不懂的筆記。' },
   { id: 'loupe', n: '手持放大鏡', t: 'fun', wear: 1, d: '看礦物一定要帶的小放大鏡，可以讓動物戴著。' },
 ];
+// 標本冊書架：集到一定數量的礦物，教授送的書（收集進度獎勵）
+export const BOOKS = [
+  { id: 'geobook', n: '林教授的《地形學》', at: 10, fx: 'think', d: '厚厚一本，翻開就是河階、沖積扇和曲流。集到 10 種礦物時林教授送的。' },
+  { id: 'geocredit', n: '楊教授的地形學學分', at: 20, fx: 'credit', d: '修完了！20 種礦物全部找齊，楊教授終於給過了。' },
+];
 export const MINERAL_IDS = MINERALS.map(m => m.id);
 export const TIER_NAME = { common: '常見', un: '少見', rare: '稀有', tw: '台灣彩蛋', fun: '小道具' };

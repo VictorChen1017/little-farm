@@ -3,10 +3,10 @@
 // 點裂縫尾巴發亮的地方敲下去，裂縫會變長，敲 3～5 下裂開。每下都敲準＝完美敲開，多抽一次；敲歪 3 次石頭會碎掉，只剩小石頭。
 import { S, saveMeta, award } from './store.js';
 import { h, sheet, toast, blip } from './ui.js';
-import { claim, nameOf } from './items.js';
+import { claim, nameOf, give } from './items.js';
 import { rollTable } from './loot.js';
 import { slot, fmtLeft } from './hunt.js';
-import { MINERALS, MINERAL_IDS } from './minerals.js';
+import { MINERALS, MINERAL_IDS, BOOKS } from './minerals.js';
 import { chime } from './sound.js';
 import * as art from './art.js';
 
@@ -20,7 +20,13 @@ export function noteMineral(id) {
   const got = (S.meta.minerals ||= []); if (got.includes(id)) return false;
   got.push(id); saveMeta();
   if (MINERAL_IDS.every(m => got.includes(m))) award('geologist');
+  checkBooks();
   return true;
+}
+// 書架：集到 10 種、20 種礦物，各送一本書（舊存檔下次撿到新礦物時補發）
+export function checkBooks() {
+  const n = (S.meta.minerals || []).length, have = (S.meta.books ||= []);
+  for (const b of BOOKS) if (n >= b.at && !have.includes(b.id)) { have.push(b.id); give(b.id, 1); saveMeta(); chime(); setTimeout(() => toast(`集到 ${b.at} 種礦物！收到了${b.n}，放上標本冊的書架了`), 1400); }
 }
 const rng = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 // 石頭外形：鋸齒圓，種子固定所以每一幀一樣
