@@ -9,6 +9,8 @@ import * as editor from './editor.js';
 import * as bag from './bag.js';
 import { intro } from './intro.js';
 import { syncTime } from './hunt.js';
+import { whatsNew } from './devtools.js';
+import { IS_BETA } from './version.js';
 
 registerPages({ farm, draw, codex, wardrobe, editor, bag });
 document.addEventListener('gesturestart', e => e.preventDefault());
@@ -21,7 +23,8 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  if (!S.meta.owner || !S.meta.tut) intro(() => go('farm'));
+  if (!S.meta.owner || !S.meta.tut) intro(() => go('farm')); else whatsNew();
+  if (IS_BETA) document.body.classList.add('beta');
   syncTime();
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

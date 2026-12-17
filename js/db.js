@@ -1,5 +1,6 @@
 // 極簡 IndexedDB key-value 存取
-const DB = 'little-farm', STORE = 'kv';
+// 測試版（/beta/）用獨立的存檔，不會動到正式版
+const DB = /\/beta\//.test(location.pathname) ? 'little-farm-beta' : 'little-farm', STORE = 'kv';
 let dbp;
 function open() {
   return dbp ||= new Promise((res, rej) => {
