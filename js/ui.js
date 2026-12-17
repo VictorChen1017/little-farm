@@ -46,7 +46,10 @@ export function sheet(content, { onClose } = {}) {
   const box = h('div', { class: 'sheet card' }, h('i', { class: 'tape tl' }), h('i', { class: 'tape tr' }), content);
   back.append(box);
   const close = () => { back.remove(); onClose?.(); };
-  back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
+  // 在背景按下並放開才關（用 click）；如果在 pointerdown 就關，放開時的點擊會穿透到底下的東西（例如背包另一個物品）
+  let downBack = false;
+  back.addEventListener('pointerdown', e => { downBack = e.target === back; });
+  back.addEventListener('click', e => { if (e.target === back && downBack) { e.stopPropagation(); close(); } downBack = false; });
   document.body.append(back);
   return { close, box };
 }
