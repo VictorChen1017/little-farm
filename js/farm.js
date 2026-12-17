@@ -476,12 +476,14 @@ export function mount(view) {
     }
     function feed(k) {
       const f = food(k), fav = k === b.fav, now = curFull(c);
-      if (f.meat && c.diet === 'herb') { r.state = 'act'; r.act = ['wiggle', '我不吃肉啦…', 'veg']; r.timer = r.actDur = 2; note(r, `${c.name} 是草食性的，聞了一下就把頭轉開了`); return; }
+      const nope = f.meat && c.diet === 'herb' ? '我不吃肉啦…' : c.diet === 'aqua' && (f.meat || (f.plant && !f.aqua)) ? '這不是水裡的東西…' : '';
+      if (nope) { r.state = 'act'; r.act = ['wiggle', nope]; r.timer = r.actDur = 2; note(r, `${c.name} 聞了一下就把頭轉開了`); return; }
       if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !f.keep) take(k);
       if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       react(r, f.fx, fav);
-      let aff = f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
+      const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
+      let aff = meh ? 0 : f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
       const g = addAff(c, aff);
       if (fav && !c.diary.some(e => e.text.includes('最愛'))) diary(c, `吃到最愛的${f.n}，開心得轉圈圈`);
       else if (!FOODS[k] || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);

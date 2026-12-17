@@ -28,7 +28,7 @@ export const BASES = {
       ['e', 'pat', 372, 248, 5, 7], ['e', 'pat', 410, 268, 6, 5]],
   },
   turtle: {
-    name: '烏龜', habitat: 'pond', move: 'crawl', fav: 'veg', diet: 'herb',
+    name: '烏龜', habitat: 'pond', move: 'crawl', fav: 'veg', diet: 'omni',
     acts: [['shrink', '縮頭…'], ['stand', '曬太陽'], ['wiggle', '慢慢來']],
     shapes: [['l', 'body', [[110, 365], [130, 290], [190, 245], [255, 235], [320, 245], [375, 290], [395, 365], [110, 365]]],
       ['l', 'pat', [[190, 300], [255, 280], [320, 300], [300, 350], [210, 350], [190, 300]]],
@@ -46,15 +46,40 @@ export const BASES = {
       ['e', 'pat', 405, 305, 8, 9], ['e', 'pat', 230, 330, 9, 7], ['e', 'pat', 285, 340, 8, 6]],
   },
   salmon: {
-    name: '鮭魚', habitat: 'river', move: 'swim', fav: 'shrimp', diet: 'carn',
+    name: '鮭魚', habitat: 'river', move: 'swim', fav: 'shrimp', diet: 'aqua',
     acts: [['wiggle', '啵啵'], ['jump', '嘩啦！'], ['spin', '轉圈圈']],
     shapes: [['e', 'body', 260, 300, 150, 62], ['l', 'limb', [[112, 300], [45, 245], [62, 300], [45, 355], [112, 300]]],
       ['l', 'limb', [[215, 242], [250, 195], [295, 240]]], ['l', 'limb', [[235, 358], [258, 392], [282, 358]]],
       ['l', 'pat', [[330, 255], [318, 300], [330, 345]]], ['e', 'pat', 365, 285, 7, 8], ['l', 'pat', [[400, 318], [410, 312]]]],
   },
+  tilapia: {
+    name: '吳郭魚', habitat: 'pond', move: 'swim', fav: 'waterlettuce', diet: 'aqua',
+    acts: [['wiggle', '咕嘟咕嘟'], ['spin', '轉一圈'], ['jump', '噗通！']],
+    shapes: [['e', 'body', 255, 300, 130, 86], ['l', 'limb', [[127, 300], [62, 248], [72, 300], [62, 352], [127, 300]]],
+      ['l', 'limb', [[168, 232], [196, 196], [232, 212], [266, 194], [302, 210], [340, 234]]], ['l', 'limb', [[228, 380], [250, 418], [276, 382]]],
+      ['l', 'pat', [[205, 240], [200, 360]]], ['l', 'pat', [[250, 226], [248, 374]]], ['l', 'pat', [[295, 232], [296, 366]]],
+      ['e', 'pat', 345, 282, 8, 9], ['l', 'pat', [[372, 318], [384, 312]]]],
+  },
+  cod: {
+    name: '鱈魚', habitat: 'river', move: 'swim', fav: 'shrimp', diet: 'aqua',
+    acts: [['wiggle', '慢慢游'], ['stand', '發呆'], ['spin', '轉圈圈']],
+    shapes: [['e', 'body', 255, 305, 165, 56], ['l', 'limb', [[92, 305], [40, 262], [52, 305], [40, 348], [92, 305]]],
+      ['l', 'limb', [[178, 256], [200, 224], [226, 254]]], ['l', 'limb', [[240, 251], [262, 220], [286, 251]]], ['l', 'limb', [[300, 254], [320, 228], [340, 258]]],
+      ['l', 'limb', [[230, 360], [255, 388], [280, 360]]], ['l', 'pat', [[130, 300], [250, 292], [380, 300]]],
+      ['e', 'pat', 375, 290, 7, 8], ['l', 'pat', [[396, 338], [400, 362]]]],
+  },
+  newt: {
+    name: '蠑螈', habitat: 'pond', move: 'swim', fav: 'shrimp', diet: 'aqua',
+    acts: [['stand', '眨眨眼'], ['wiggle', '甩尾巴'], ['shrink', '躲起來']],
+    shapes: [['e', 'body', 255, 322, 100, 36], ['e', 'body', 376, 310, 48, 32],
+      ['l', 'body', [[158, 312], [104, 306], [52, 286], [40, 298], [92, 330], [158, 336]]],
+      ['l', 'limb', [[205, 350], [185, 392], [166, 396]]], ['l', 'limb', [[300, 350], [322, 392], [342, 396]]],
+      ['l', 'limb', [[208, 296], [186, 262], [168, 258]]], ['l', 'limb', [[302, 294], [324, 262], [344, 258]]],
+      ['e', 'pat', 392, 298, 7, 8], ['e', 'pat', 230, 322, 8, 6], ['e', 'pat', 280, 330, 7, 5]],
+  },
   blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', diet: 'omni', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
 };
-export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko'];
+export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt'];
 
 export const BIOMES = [
   { id: 'house', name: '溫暖小屋', ground: '#ead2b0', hill: '#e3c9a5' },
@@ -64,7 +89,8 @@ export const BIOMES = [
   { id: 'pond', name: '荷花池塘', ground: '#b9dfb8', hill: '#9ccfa6' },
   { id: 'desert', name: '暖沙石園', ground: '#f0dca8', hill: '#e8c98c' },
 ];
-export const DIETS = { herb: '草食', omni: '雜食', carn: '肉食' };
+// 食性是隱藏屬性（介面不顯示）：herb 草食不吃肉、carn 肉食對純植物興趣缺缺、omni 雜食什麼都吃、aqua 水生只吃水產和水生植物
+export const DIETS = { herb: '草食', omni: '雜食', carn: '肉食', aqua: '水生' };
 export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄', swim: '游泳' };
 export const TOYS = ['ball', 'yarn', 'leaf'];
 export const TRAITS = ['愛撒嬌', '貪吃', '好奇寶寶', '愛睡覺', '活潑', '害羞', '慢條斯理', '黏人'];

@@ -1,6 +1,6 @@
 import { S, uid, saveC, saveD, saveMeta, diary, checkBadges, deleteCreature, deleteDrawing, award } from './store.js';
 import { h, go, sheet, toast } from './ui.js';
-import { BASES, BIOMES, MOVES, TRAITS, NAMES, pick, BASE_ORDER, DIETS } from './bases.js';
+import { BASES, BIOMES, MOVES, TRAITS, NAMES, pick, BASE_ORDER } from './bases.js';
 import { thumb } from './acc.js';
 import { el as artEl } from './art.js';
 
@@ -31,7 +31,6 @@ export function nameSheet(c) {
   const name = h('input', { class: 'input', maxlength: 12, placeholder: '幫牠取個名字', value: c.name || '' });
   const isBlank = c.base === 'blank';
   const hab = h('select', { class: 'input' }, ...BIOMES.map(b => h('option', { value: b.id, selected: b.id === c.habitat }, b.name)));
-  const dt = h('select', { class: 'input' }, ...Object.entries(DIETS).map(([k, v]) => h('option', { value: k, selected: k === (c.diet || 'omni') }, v)));
   const mv = h('select', { class: 'input' }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
   const s = sheet(h('div', { class: 'namebox' },
     thumb(c, 140),
@@ -39,11 +38,10 @@ export function nameSheet(c) {
     h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); } }, artEl('dice', 26))),
     h('label', {}, '住在', hab),
     isBlank ? h('label', {}, '移動方式', mv) : null,
-    h('label', {}, '食性', dt),
     h('p', { class: 'muted' }, `個性：${c.traits.join('、')}`),
     h('button', { class: 'btn primary wide', onclick: async () => {
       c.name = name.value.trim() || pick(NAMES);
-      c.habitat = hab.value; c.diet = dt.value; if (isBlank) c.move = mv.value;
+      c.habitat = hab.value; if (isBlank) c.move = mv.value;
       c.isDraft = false; c.arrivedAt = Date.now();
       diary(c, `來到了${BIOMES.find(b => b.id === c.habitat).name}`);
       await saveC(c); s.close(); checkBadges();

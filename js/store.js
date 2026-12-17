@@ -21,7 +21,7 @@ export async function load() {
   S.meta.unlocks ??= S.creatures.filter(c => !c.isDraft && c.base !== 'blank').length;
   const OLD = ['🍙', '🍩', '🧋', '🍫', '🍕', '🌶️', '🍄', '💎', '📚', '🧸', '🎁', '🌈'], NEW = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
   for (const c of S.meta.custom) if (OLD.includes(c.i)) c.i = NEW[OLD.indexOf(c.i)];
-  for (const c of S.creatures) { c.letters ||= []; c.diet ||= BASES[c.base]?.diet || 'omni'; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); } }
+  for (const c of S.creatures) { c.letters ||= []; c.diet = BASES[c.base]?.diet || 'omni'; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); } }
   if (!S.meta.riverMoved) { S.meta.riverMoved = 1; saveMeta(); }
   S.creatures.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }

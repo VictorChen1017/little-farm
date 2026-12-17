@@ -1,7 +1,7 @@
 import { S, saveC, saveMeta, levelOf, BADGES, exportSave, importSave, checkBadges } from './store.js';
 import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName } from './ui.js';
 import { el as artEl } from './art.js';
-import { BASES, BIOMES, NAMES, MOVES, DIETS, pick } from './bases.js';
+import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
 import { thumb } from './acc.js';
 import { makeCard } from './card.js';
 import { editCreature } from './flows.js';
@@ -39,7 +39,6 @@ export function mount(view, focusId) {
       h('table', { class: 'info' },
         h('tr', {}, h('th', {}, '種類'), h('td', {}, b.name)),
         h('tr', {}, h('th', {}, '住在'), h('td', {}, hab)),
-        h('tr', {}, h('th', {}, '食性'), h('td', {}, h('select', { class: 'input', onchange: e => { c.diet = e.target.value; saveC(c); } }, ...Object.entries(DIETS).map(([k, v]) => h('option', { value: k, selected: k === c.diet }, v))))),
         h('tr', {}, h('th', {}, '移動'), h('td', {}, mv)),
         h('tr', {}, h('th', {}, '生日'), h('td', {}, `${fmtDate(c.arrivedAt)}（來到農場那天）`)),
         h('tr', {}, h('th', {}, '個性'), h('td', {}, c.traits.join('、')))),
