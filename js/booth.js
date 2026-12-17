@@ -4,6 +4,7 @@ import * as db from './db.js';
 import { h, sheet, toast, blip, dlName, saveImage } from './ui.js';
 import { thumb } from './acc.js';
 import { el } from './art.js';
+import { BIOMES } from './bases.js';
 import { FILMS, count, take, nameOf, iconEl } from './items.js';
 
 // 相紙款式：決定拍貼照的樣子
@@ -13,19 +14,39 @@ const FRAMES = {
   film_night: { bg: '#2f3a6b', star: '#fff3c4', tape: '#9bb7e8', ink: '#fffaf0', sub: '#c9d3f0', paper: '#232b52' },
 };
 const STAMPS = ['heartRed', 'star', 'sparkle', 'note'];
+const SOLIDS = ['#fbe3ea', '#e2eff8', '#fff3d1', '#e4f3e2', '#efe4f7', '#fffaf0'];
+// 手繪城市背景
+function cityImage() {
+  const W = 600, H = 600, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#f7d9c4'); sky.addColorStop(1, '#fbeede'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.8)'; for (const [cx, cy] of [[120, 90], [420, 70]]) { x.beginPath(); x.ellipse(cx, cy, 60, 20, 0, 0, 7); x.fill(); }
+  const ink = '#4a3b32', cols = ['#c9d8e8', '#e8c9c9', '#d8e3c4', '#e9dcc0', '#cfc6e3'];
+  let bx = -10; let k = 0;
+  while (bx < W) { const w = 70 + (k * 37) % 50, hgt = 180 + (k * 71) % 200; x.fillStyle = cols[k % cols.length]; x.strokeStyle = ink; x.lineWidth = 3;
+    x.beginPath(); x.rect(bx, H - 120 - hgt, w, hgt); x.fill(); x.stroke();
+    x.fillStyle = '#fff6d8'; for (let wy = H - 100 - hgt; wy < H - 150; wy += 34) for (let wx = bx + 12; wx < bx + w - 18; wx += 24) { x.fillRect(wx, wy, 12, 16); x.strokeRect(wx, wy, 12, 16); }
+    bx += w + 6; k++; }
+  x.fillStyle = '#b9b2a6'; x.fillRect(0, H - 120, W, 120); x.strokeStyle = ink; x.beginPath(); x.moveTo(0, H - 120); x.lineTo(W, H - 120); x.stroke();
+  x.strokeStyle = '#fffaf0'; x.lineWidth = 6; x.setLineDash([30, 24]); x.beginPath(); x.moveTo(0, H - 60); x.lineTo(W, H - 60); x.stroke(); x.setLineDash([]);
+  for (const tx of [80, 300, 520]) { x.fillStyle = '#9ed39b'; x.beginPath(); x.arc(tx, H - 160, 26, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = ink; x.stroke(); x.fillStyle = '#9a7356'; x.fillRect(tx - 4, H - 136, 8, 18); }
+  return c;
+}
 const STICKERS = ['heartRed', 'star', 'sparkle', 'note', 'flower', 'firework', 'rainbow', 'gift', 'butterfly'];
 const PHRASES = ['當心教授', '當心咪挺', '陪我寫論文', '研究生禮貌運動', '畢業了沒', '岩壁戰士', '死線戰士', '風好大我好害怕', '開心', '緊張刺激'];
 
-export function openBooth({ withId, bgShot } = {}) {
+export function openBooth({ withId, bgShot, biomeImg } = {}) {
   const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
   const all = visible(); if (!all.length) return toast('農場還沒有動物可以一起拍喔');
-  let useBg = false, pick = withId ? [withId] : all.slice(0, Math.min(2, all.length)).map(c => c.id), fr = FILMS.find(f => count(f)) || FILMS[0];
+  let bgKind = 'paper', solid = '#fbe3ea', bIdx = 0, pick = withId ? [withId] : all.slice(0, Math.min(2, all.length)).map(c => c.id), fr = FILMS.find(f => count(f)) || FILMS[0];
   const grid = h('div', { class: 'tray' }), frames = h('div', { class: 'row wrap' }), bgRow = h('div', { class: 'row wrap' }), body = h('div', {});
   function renderPick() {
     grid.replaceChildren(...all.map(c => h('button', { class: 'acc' + (pick.includes(c.id) ? ' fav' : ''), onclick: () => {
       if (pick.includes(c.id)) pick = pick.filter(x => x !== c.id); else if (pick.length < 4) pick.push(c.id); else return toast('一次最多 4 隻擠進去');
       renderPick(); } }, thumb(c, 48), h('span', {}, c.name))));
-    bgRow.replaceChildren(h('span', { class: 'small' }, '背景'), ...[[false, '相紙圖案'], [true, '目前所在的生態區']].filter(([v]) => !v || bgShot).map(([v, n]) => h('button', { class: 'chip' + (useBg === v ? ' on' : ''), onclick: () => { useBg = v; renderPick(); } }, n)));
+    const opts = [['paper', '相紙圖案'], ...(bgShot ? [['here', '目前所在的地方']] : []), ['solid', '純色'], ['city', '城市'], ['biome', '其他生態區']];
+    bgRow.replaceChildren(h('span', { class: 'small' }, '背景'), ...opts.map(([v, n]) => h('button', { class: 'chip' + (bgKind === v ? ' on' : ''), onclick: () => { bgKind = v; renderPick(); } }, n)),
+      bgKind === 'solid' ? h('div', { class: 'row wrap' }, ...SOLIDS.map(c => h('button', { class: 'chip swatch' + (c === solid ? ' on' : ''), style: `background:${c}`, onclick: () => { solid = c; renderPick(); } }, ' '))) : null,
+      bgKind === 'biome' ? h('div', { class: 'row wrap' }, ...BIOMES.map((b, i) => h('button', { class: 'chip' + (i === bIdx ? ' on' : ''), onclick: () => { bIdx = i; renderPick(); } }, b.name))) : null);
     frames.replaceChildren(...FILMS.map(f => h('button', { class: 'chip' + (f === fr ? ' on' : ''), onclick: () => { fr = f; renderPick(); } }, iconEl(f, 22), trial ? ` ${nameOf(f).replace('相紙', '')}` : ` ${nameOf(f).replace('相紙', '')} ×${count(f)}`)));
   }
   renderPick();
@@ -39,11 +60,13 @@ export function openBooth({ withId, bgShot } = {}) {
     const f = FRAMES[fr], W = 600, H = 760, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     x.fillStyle = f.paper; x.fillRect(0, 0, W, H);
     x.fillStyle = f.bg; x.beginPath(); x.roundRect(30, 30, W - 60, H - 170, 24); x.fill();
-    const shot = useBg && bgShot?.();
+    const shot = bgKind === 'here' ? bgShot?.() : bgKind === 'city' ? cityImage() : bgKind === 'biome' ? biomeImg?.(bIdx) : null;
+    if (bgKind === 'solid') { x.fillStyle = solid; x.beginPath(); x.roundRect(30, 30, W - 60, H - 170, 24); x.fill(); }
     if (shot) { const bw = W - 60, bh = H - 170, k = Math.max(bw / shot.width, bh / shot.height), sw = bw / k, sh = bh / k; x.save(); x.beginPath(); x.roundRect(30, 30, bw, bh, 24); x.clip(); x.drawImage(shot, (shot.width - sw) / 2, (shot.height - sh) / 2, sw, sh, 30, 30, bw, bh); x.fillStyle = 'rgba(255,250,240,.25)'; x.fillRect(30, 30, bw, bh); x.restore(); }
-    if (!shot && f.dot) { x.fillStyle = f.dot; for (let i = 0; i < 40; i++) { x.globalAlpha = .35; x.beginPath(); x.arc(40 + Math.random() * (W - 80), 40 + Math.random() * (H - 190), 4 + Math.random() * 6, 0, 7); x.fill(); } x.globalAlpha = 1; }
-    if (!shot && f.star) { for (let i = 0; i < 60; i++) { x.globalAlpha = .4 + Math.random() * .6; x.fillStyle = f.star; x.beginPath(); x.arc(40 + Math.random() * (W - 80), 40 + Math.random() * (H - 190), 1 + Math.random() * 2.5, 0, 7); x.fill(); } x.globalAlpha = 1; x.save(); x.beginPath(); x.arc(W - 110, 110, 34, 0, 7); x.arc(W - 94, 98, 30, 0, 7, true); x.fillStyle = f.star; x.fill('evenodd'); x.restore(); }
-    if (!shot && f.tapes) { x.globalAlpha = .75; for (let i = 0; i < 9; i++) { x.save(); x.translate(50 + Math.random() * (W - 100), 50 + Math.random() * (H - 230)); x.rotate((Math.random() - .5) * 1.4); x.fillStyle = f.tapes[i % f.tapes.length]; x.fillRect(-55, -12, 110, 24); x.restore(); } x.globalAlpha = 1; }
+    const plain = shot || bgKind === 'solid';
+    if (!plain && f.dot) { x.fillStyle = f.dot; for (let i = 0; i < 40; i++) { x.globalAlpha = .35; x.beginPath(); x.arc(40 + Math.random() * (W - 80), 40 + Math.random() * (H - 190), 4 + Math.random() * 6, 0, 7); x.fill(); } x.globalAlpha = 1; }
+    if (!plain && f.star) { for (let i = 0; i < 60; i++) { x.globalAlpha = .4 + Math.random() * .6; x.fillStyle = f.star; x.beginPath(); x.arc(40 + Math.random() * (W - 80), 40 + Math.random() * (H - 190), 1 + Math.random() * 2.5, 0, 7); x.fill(); } x.globalAlpha = 1; x.save(); x.beginPath(); x.arc(W - 110, 110, 34, 0, 7); x.arc(W - 94, 98, 30, 0, 7, true); x.fillStyle = f.star; x.fill('evenodd'); x.restore(); }
+    if (!plain && f.tapes) { x.globalAlpha = .75; for (let i = 0; i < 9; i++) { x.save(); x.translate(50 + Math.random() * (W - 100), 50 + Math.random() * (H - 230)); x.rotate((Math.random() - .5) * 1.4); x.fillStyle = f.tapes[i % f.tapes.length]; x.fillRect(-55, -12, 110, 24); x.restore(); } x.globalAlpha = 1; }
     const n = cs.length, sz = n === 1 ? 380 : n === 2 ? 280 : 240;
     const pos = n === 1 ? [[W / 2, 330]] : n === 2 ? [[190, 330], [410, 330]] : n === 3 ? [[170, 250], [430, 250], [300, 450]] : [[175, 220], [425, 220], [175, 450], [425, 450]];
     cs.forEach((c, i) => { const t = thumb(c, sz / 2); x.save(); x.translate(pos[i][0], pos[i][1]); if (f.star) { const g = x.createRadialGradient(0, 0, sz * .1, 0, 0, sz * .5); g.addColorStop(0, 'rgba(255,248,225,.95)'); g.addColorStop(.75, 'rgba(255,248,225,.8)'); g.addColorStop(1, 'rgba(255,248,225,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, sz * .5, 0, 7); x.fill(); } x.rotate((Math.random() - .5) * .16); x.drawImage(t, -sz / 2, -sz / 2, sz, sz); x.restore(); });

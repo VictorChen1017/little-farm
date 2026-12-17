@@ -62,6 +62,8 @@ const trib = (x, pts, w, sand, water) => { const go = () => { x.beginPath(); x.m
 const riverBand = (BW, yf) => [BW * (.32 + .3 * yf), 22 + 78 * yf];
 const mix = (a, b) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => (v + B[i]) >> 1)})`; };
 
+// 給拍貼機用：畫一張某個生態區的背景圖
+export function biomeImage(i, w = 600, hh = 600) { return buildBiome(i, w, hh, Math.round(hh * .42), 1); }
 function buildBiome(i, BW, H, GT, dpr) {
   const c = document.createElement('canvas'); c.width = Math.ceil(BW * dpr); c.height = Math.ceil(H * dpr);
   const x = c.getContext('2d'); x.scale(dpr, dpr);
@@ -638,7 +640,7 @@ export function mount(view) {
     function playMenu() {
       s.box.lastChild.replaceChildren(h('h3', {}, `要和 ${c.name} 玩什麼？`), h('div', { class: 'row' },
         h('button', { class: 'btn grow', onclick: play }, ...ib('ball', '互動')),
-        h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, bgShot: () => cv }); } }, ...boothLabel())));
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, bgShot: () => cv, biomeImg: biomeImage }); } }, ...boothLabel())));
     }
     function play() {
       s.close(); const i = biomeIdx(c), e = pick(TOYS);
@@ -661,7 +663,7 @@ export function mount(view) {
   function camMenu() {
     const s = sheet(h('div', {}, h('h3', {}, '要拍什麼呢？'), h('div', { class: 'row' },
       h('button', { class: 'btn grow', onclick: () => { s.close(); setTimeout(photo, 350); } }, ...ib('camera', '拍下這一區')),
-      h('button', { class: 'btn grow' + (boothLocked() ? '' : ' primary'), onclick: () => { s.close(); enterBooth({ bgShot: () => cv }); } }, ...boothLabel()))));
+      h('button', { class: 'btn grow' + (boothLocked() ? '' : ' primary'), onclick: () => { s.close(); enterBooth({ bgShot: () => cv, biomeImg: biomeImage }); } }, ...boothLabel()))));
   }
   async function photo() {
     const k = Math.min(1, 720 / cv.width), t = document.createElement('canvas');
