@@ -4,6 +4,7 @@ import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js'
 import { fishReady, openFish } from './fish.js';
 import { goldReady, openGold } from './gold.js';
 import { biomeReady } from './games.js';
+import { bRange, bOpenIdx, bHint, bNeed } from './unlock.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
@@ -206,7 +207,10 @@ export function mount(view) {
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
   const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', savanna: 'acacia', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
   const curB = () => Math.max(0, Math.min(NB - 1, Math.floor((cam + W / 2) / BW)));
-  const goB = i => flyTo(Math.max(0, Math.min(NB - 1, i)) * BW + BW / 2 - W / 2);
+  const goB = i => { i = Math.max(0, Math.min(NB - 1, i)); if (!bOpenIdx(i)) lockToast(i); flyTo(i * BW + BW / 2 - W / 2); };
+  const lockToast = i => toast(`「${BIOMES[i].name}」還是新地圖，${bHint(BIOMES[i].id)}`);
+  // 鏡頭只能在打開的生態區裡移動，邊緣可以稍微看到下一張新地圖
+  function clampCam(v) { const [lo, hi] = bRange(), pk = Math.min(W * .3, 130); return Math.max(lo * BW - (lo > 0 ? pk : 0), Math.min(v, (hi + 1) * BW - W + (hi < NB - 1 ? pk : 0))); }
   // 上方導覽：◀ 目前區域 ▶，點中間打開地圖選單（區域再多也不會擠在一起）
   const hereIco = h('span', { class: 'nav-ico' }), hereName = h('span', {});
   const here = h('button', { class: 'nav-here', title: '打開地圖', onclick: openMap }, hereIco, hereName, h('span', { class: 'nav-map' }, '▾'));
@@ -214,8 +218,8 @@ export function mount(view) {
   function openMap() {
     const ci = curB();
     const s = sheet(h('div', {}, h('h3', {}, '農場地圖'), h('p', { class: 'muted small' }, '由左到右，從寒冷走到溫暖。點一下就能過去。'),
-      h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (biomeReady(b.id) ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
-        art.el(ICONS[i], 30), h('span', {}, b.name)))),
+      h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => bOpenIdx(i) ? h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (biomeReady(b.id) ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
+        art.el(ICONS[i], 30), h('span', {}, b.name)) : h('button', { class: 'map-cell locked', onclick: () => lockToast(i) }, art.el('lock', 30), h('span', {}, '新地圖', h('small', { class: 'muted' }, `再畫 ${Math.max(1, bNeed(b.id))} 隻動物`))))),
       h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
   }
   const stars = h('span', { class: 'stars' });
@@ -245,7 +249,7 @@ export function mount(view) {
     cv.width = W * dpr; cv.height = H * dpr;
     GT = Math.round(H * .42); GB = H - 14; BW = Math.max(Math.round(W * 1.5), 560);
     bgs = [];
-    cam = Math.max(0, Math.min(cam, BW * NB - W));
+    cam = clampCam(cam);
   }
   resize();
   if (lastCam == null) cam = BIOMES.findIndex(b => b.id === 'house') * BW + BW / 2 - W / 2;
@@ -281,7 +285,7 @@ export function mount(view) {
   placeAll();
   if (focusId) { const r = runtime.find(r => r.c.id === focusId); if (r) cam = r.x - W / 2; focusId = null; }
   if (focusB >= 0) { cam = focusB * BW + BW / 2 - W / 2; focusB = -1; }
-  cam = Math.max(0, Math.min(cam, BW * NB - W));
+  cam = clampCam(cam);
 
   const hour = () => new Date().getHours();
   const night = () => { const hr = hour(); return hr >= 21 || hr < 6; };
@@ -483,7 +487,7 @@ export function mount(view) {
     const dt = dtNow = Math.min(.05, (t - last) / 1000); last = t;
     if (flyT !== null) { cam += (flyT - cam) * Math.min(1, dt * 6); if (Math.abs(flyT - cam) < 1) flyT = null; }
     else if (!drag && Math.abs(vel) > 5) { cam -= vel * dt; vel *= Math.pow(.04, dt); }
-    cam = Math.max(0, Math.min(cam, BW * NB - W)); lastCam = cam;
+    cam = clampCam(cam); lastCam = cam;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
@@ -498,13 +502,28 @@ export function mount(view) {
     drawSkyFx(t / 1000, i0, i1, dt);
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
+    drawLocks(i0, i1);
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
     const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; hereName.style.fontSize = BIOMES[ci].name.length > 5 ? '12.5px' : ''; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
     stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  const flyTo = v => { flyT = Math.max(0, Math.min(v, BW * NB - W)); vel = 0; };
+  // 還沒打開的生態區：蓋一層紙霧，交界處漸層過去，並立一張「新地圖」牌子
+  function drawLocks(i0, i1) {
+    const [lo, hi] = bRange();
+    for (let i = i0; i <= i1; i++) { if (i >= lo && i <= hi) continue;
+      const L = i * BW - cam, right = i > hi, g = x.createLinearGradient(right ? L : L + BW, 0, right ? L + 90 : L + BW - 90, 0);
+      g.addColorStop(0, 'rgba(246,239,226,0)'); g.addColorStop(1, 'rgba(246,239,226,.82)'); x.fillStyle = g; x.fillRect(L, 0, BW, H);
+      if ((right && i === hi + 1) || (!right && i === lo - 1)) {
+        const cw = 96, cx = right ? L + 10 : L + BW - 10 - cw, cy = H * .3;
+        x.save(); x.translate(cx + cw / 2, cy + 34); x.rotate(right ? -.04 : .04); x.fillStyle = '#fffaf0'; x.shadowColor = 'rgba(0,0,0,.15)'; x.shadowBlur = 6; x.fillRect(-cw / 2, -34, cw, 68); x.shadowColor = 'transparent';
+        x.strokeStyle = '#4a3b32'; x.lineWidth = 1.5; x.strokeRect(-cw / 2, -34, cw, 68); art.draw(x, 'lock', 0, -14, 22);
+        x.fillStyle = '#4a3b32'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '15px Iansui, sans-serif'; x.fillText('新地圖', 0, 8);
+        x.font = '12px Iansui, sans-serif'; x.fillStyle = '#8c7a6b'; x.fillText(`再畫 ${Math.max(1, bNeedI(i))} 隻`, 0, 24); x.restore();  } }
+  }
+  const bNeedI = i => bNeed(BIOMES[i].id);
+  const flyTo = v => { flyT = clampCam(v); vel = 0; };
 
   // ---- 觸控
   let drag = null;
@@ -514,6 +533,7 @@ export function mount(view) {
     const rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top;
     cv.setPointerCapture(e.pointerId); flyT = null; vel = 0;
     const g = hitGift(px, py);
+    const tb = Math.floor((px + cam) / BW); if (!bOpenIdx(tb)) { drag = { lockI: tb, r: null, x0: e.clientX, lx: e.clientX, ly: e.clientY, t0: e.timeStamp, dist: 0, petAcc: 0, lt: e.timeStamp }; return; }
     const spH = !hitR(px, py) && spotHit.find(b => px >= b[1] && px <= b[3] && py >= b[2] && py <= b[4]);
     if (spH) { pickSpot(spH[0]); return; }
     if (g) { claimGift(g); return; }
@@ -536,6 +556,7 @@ export function mount(view) {
   const up = e => {
     if (!drag) return;
     if (drag.r && drag.dist < 12 && e.timeStamp - drag.t0 < 500) openCard(drag.r);
+    if (drag.lockI != null && drag.dist < 12) lockToast(drag.lockI);
     if (e.timeStamp - drag.lt > 80) vel = 0;
     drag = null;
   };

@@ -16,6 +16,8 @@ export function devPanel() {
     h('h4', {}, '解鎖'),
     h('div', { class: 'row wrap' },
       act('全部動物底稿', () => { S.meta.unlocks = 99; S.meta.devAll = 1; }),
+      act('全部生態區', () => { S.meta.devAll = 1; }),
+      act('生態區照動物數量重算', () => { S.meta.devAll = 0; delete S.meta.bopen; }),
       act('全部合成圖紙', () => { S.meta.bps = RECIPES.filter(r => r.bp).map(r => r.out); }),
       act('全部飾品', () => { S.meta.owned = [...ACC_ORDER]; }),
       act('每種道具＋5', () => { for (const k of Object.keys(FOODS)) give(k, 5); }),

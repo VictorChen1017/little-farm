@@ -31,7 +31,7 @@ export function mount(view, focusId) {
   function detail(c) {
     const b = BASES[c.base] || BASES.blank;
     const name = h('input', { class: 'input', value: c.name, maxlength: 12, onchange: () => { c.name = name.value.trim() || c.name; saveC(c); render(); } });
-    const hab = h('select', { class: 'input', onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
+    const hab = h('select', { class: 'input', onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.filter(x => bOpen(x.id) || x.id === c.habitat).map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
     const mv = h('select', { class: 'input', onchange: () => { c.move = mv.value; saveC(c); } }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
     const s = sheet(h('div', { class: 'detail' },
       h('div', { class: 'center' }, thumb(c, 170)),

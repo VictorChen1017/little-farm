@@ -2,7 +2,7 @@ import { S, uid, saveC, saveD, saveMeta, diary, checkBadges, deleteCreature, del
 import { h, go, sheet, toast } from './ui.js';
 import { BASES, BIOMES, MOVES, TRAITS, NAMES, pick, BASE_ORDER } from './bases.js';
 import { thumb } from './acc.js';
-import { openList } from './unlock.js';
+import { openList, syncBiomes, bOpen } from './unlock.js';
 import { el as artEl } from './art.js';
 
 export async function newCreature(base) {
@@ -35,7 +35,7 @@ export function nameSheet(c) {
   go('draw');
   const name = h('input', { class: 'input', maxlength: 12, placeholder: '幫牠取個名字', value: c.name || '' });
   const isBlank = c.base === 'blank';
-  const hab = h('select', { class: 'input' }, ...BIOMES.map(b => h('option', { value: b.id, selected: b.id === c.habitat }, b.name)));
+  const hab = h('select', { class: 'input' }, ...BIOMES.filter(b => bOpen(b.id) || b.id === c.habitat).map(b => h('option', { value: b.id, selected: b.id === c.habitat }, b.name)));
   const mv = h('select', { class: 'input' }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
   const s = sheet(h('div', { class: 'namebox' },
     thumb(c, 140),
@@ -56,6 +56,7 @@ export function nameSheet(c) {
         if (nb.length) setTimeout(() => toast(`解鎖新底稿：${nb.map(id => BASES[id].name).join('、')}！`), 900);
         if (nb.includes('salmon')) award('salmon');
       }
+      const nbm = syncBiomes(); if (nbm.length) { setTimeout(() => toast(`新地圖打開了：${nbm.map(b => b.name).join('、')}！`), 1600); }
       const farm = await import('./farm.js'); farm.focus(c.id); go('farm');
     } }, '放進農場')));
   name.focus();
