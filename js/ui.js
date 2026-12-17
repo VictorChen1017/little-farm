@@ -24,11 +24,18 @@ export function go(name, arg) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
   cur = pages[name].mount(view, arg) || {};
 }
+// 提示排隊：一個顯示完才換下一個（同樣的訊息連發只顯示一次）；排比較多時每則短一點
+const tq = []; let tBusy = false;
 export function toast(msg) {
-  const t = h('div', { class: 'toast' }, msg);
+  if (tq.includes(msg)) return;
+  tq.push(msg); if (!tBusy) nextToast();
+}
+function nextToast() {
+  const msg = tq.shift(); if (msg == null) { tBusy = false; return; }
+  tBusy = true; const t = h('div', { class: 'toast' }, msg), dur = tq.length ? 1600 : 2000;
   document.body.append(t);
-  setTimeout(() => t.classList.add('out'), 2000);
-  setTimeout(() => t.remove(), 2500);
+  setTimeout(() => t.classList.add('out'), dur);
+  setTimeout(() => { t.remove(); nextToast(); }, dur + 450);
 }
 export function sheet(content, { onClose } = {}) {
   const back = h('div', { class: 'sheet-back' });
