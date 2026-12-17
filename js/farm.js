@@ -217,18 +217,22 @@ export function mount(view) {
       h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
   }
   const stars = h('span', { class: 'stars' });
-  // 拍貼機按鈕：一直在右上角，還能免費試用時掛「試用」小標籤
-  const boothBtn = h('button', { class: 'btn round booth-btn', title: '拍貼機', onclick: () => {
-    const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
-    if (S.meta.booth || trial) return openBooth({ bgShot: () => cv });
-    boothInfo();
-  } }, art.el('booth', 28));
+  // 拍貼機入口（相機選單、玩耍選單）：沒買時顯示鎖頭，點了先問要不要免費試用（共 2 次）
+  const boothLocked = () => !S.meta.booth;
+  const boothLabel = () => boothLocked() ? ib('lock', '拍貼機') : ib('booth', '拍貼機');
+  function enterBooth(opts) {
+    if (S.meta.booth) return openBooth(opts);
+    const left = 2 - (S.meta.boothTrial || 0);
+    if (left <= 0) return boothInfo();
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `可以挑幾隻動物一起拍拍貼照、加字和貼紙。還沒買之前可以免費試用 ${left} 次，試完到雜貨攤用 30★ 買一台就能一直拍。`),
+      h('div', { class: 'row' }, h('button', { class: 'btn grow', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤'),
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `免費試用（剩 ${left} 次）`))));
+  }
   function boothInfo() {
     const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '免費試用已經用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 3★）就能繼續拍。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
   }
-  const syncBooth = () => { const t = !S.meta.booth && (S.meta.boothTrial || 0) < 2; boothBtn.dataset.tag = t ? '試用' : ''; };
-  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, boothBtn, h('button', { class: 'btn round', onclick: photo, title: '拍照' }, art.el('camera', 28))));
+  const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
   const resting = h('div', { class: 'resting' });
   wrap.append(cv, top, resting); view.append(wrap);
   const x = cv.getContext('2d');
@@ -494,7 +498,7 @@ export function mount(view) {
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
     const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
-    stars.textContent = `★ ${S.meta.stars}`; syncBooth();
+    stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -634,7 +638,7 @@ export function mount(view) {
     function playMenu() {
       s.box.lastChild.replaceChildren(h('h3', {}, `要和 ${c.name} 玩什麼？`), h('div', { class: 'row' },
         h('button', { class: 'btn grow', onclick: play }, ...ib('ball', '互動')),
-        h('button', { class: 'btn primary grow', onclick: () => { s.close(); if (S.meta.booth || (S.meta.boothTrial || 0) < 2) openBooth({ withId: c.id, bgShot: () => cv }); else boothInfo(); } }, ...ib('booth', '拍貼機'))));
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, bgShot: () => cv }); } }, ...boothLabel())));
     }
     function play() {
       s.close(); const i = biomeIdx(c), e = pick(TOYS);
@@ -655,11 +659,9 @@ export function mount(view) {
   }
 
   function camMenu() {
-    const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
-    if (!S.meta.booth && !trial) return photo();
     const s = sheet(h('div', {}, h('h3', {}, '要拍什麼呢？'), h('div', { class: 'row' },
       h('button', { class: 'btn grow', onclick: () => { s.close(); setTimeout(photo, 350); } }, ...ib('camera', '拍下這一區')),
-      h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(); } }, ...ib('heartRed', trial ? `拍貼機（免費試用 ${2 - (S.meta.boothTrial || 0)} 次）` : '拍貼機')))));
+      h('button', { class: 'btn grow' + (boothLocked() ? '' : ' primary'), onclick: () => { s.close(); enterBooth({ bgShot: () => cv }); } }, ...boothLabel()))));
   }
   async function photo() {
     const k = Math.min(1, 720 / cv.width), t = document.createElement('canvas');
