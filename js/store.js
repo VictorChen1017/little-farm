@@ -100,7 +100,7 @@ export const HIDDEN = {
   reborn: { name: '輪迴轉生', note: '匯入了存檔', stars: 5, items: { starcandy: 3 } },          // 匯入存檔
   adopt: { name: '領養代替購買', note: '讓一位朋友離開了農場', stars: 5, items: { eggcake: 2 } }, // 刪掉一隻動物
   history: { name: '發現歷史的秘密', note: '翻開了改版紀錄', stars: 5, items: { film_night: 1 } }, // 打開改版紀錄
-  ginkgo: { name: '多吃銀杏', note: '回頭重看了教學', stars: 5, items: { mochi: 2 } },          // 點開重看教學
+  ginkgo: { name: '多吃銀杏', note: '回頭重看了教學', stars: 5, items: { ginkgo: 2 } },          // 點開重看教學
 };
 for (const [k, v] of Object.entries(HIDDEN)) BADGES[k] = v.name;
 export function award(id) {

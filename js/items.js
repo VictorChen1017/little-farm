@@ -6,7 +6,7 @@ import { rollTable } from './loot.js';
 
 export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
   feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'],
-  goldflake: ['goldflake', '砂金'], film_dot: ['film_dot', '粉紅點點相紙'], film_tape: ['film_tape', '和紙膠帶相紙'], film_night: ['film_night', '星空相紙'], nugget: ['nugget', '金塊'] };
+  goldflake: ['goldflake', '砂金'], film_dot: ['film_dot', '粉紅點點相紙'], film_tape: ['film_tape', '和紙膠帶相紙'], film_night: ['film_night', '星空相紙'], nugget: ['nugget', '金塊'], ginkgo: ['ginkgo', '銀杏'] };
 
 // fx：農場裡的反應（全部是整隻動物的動作或疊加效果，任何畫出來的動物都適用）
 export const FOODS = {
@@ -39,6 +39,9 @@ export const FOODS = {
   desertrose: { n: '沙漠玫瑰', i: 'desertrose', aff: 2, full: 0, fx: 'obsess', d: '長得像玫瑰的石頭，亮亮的讓人看到入迷。' },
   abai: { n: '阿拜', i: 'abai', aff: 1, full: 100, fx: 'full', d: '用小米做的原住民傳統食物，一口就飽足感全滿！' },
   snail: { n: '蝸牛肉', i: 'snail', aff: -2, full: 10, fx: 'dizzy', d: '看起來怪怪的…吃了可能會頭暈一下。' },
+  // 記憶藥水／遺忘汁：遺忘汁把和你的回憶（親密度、日記、卡片）暫時藏起來，喝記憶藥水再全部合回來
+  memory: { n: '記憶藥水', i: 'potion', aff: 2, full: 0, fx: 'recall', d: '用銀杏熬的藥水，喝了什麼都想得起來。' },
+  forget: { n: '遺忘汁', i: 'forgetjuice', aff: 0, full: 0, fx: 'forget', d: '一喝就會忘記好多事…別擔心，只是暫時藏起來。' },
   profrec: { n: '楊教授的錄音檔', i: 'headphones', aff: 1, full: 0, fx: 'doze', d: '聽著聽著就…' },
   ticket: { n: '演唱會門票', i: 'ticket', aff: 3, full: 0, fx: 'dance', d: '要去聽演唱會了！' },
   flyer: { n: '地理營傳單', i: 'scroll', aff: 2, full: 0, fx: 'think', d: '好像在哪裡看過…' },
@@ -76,7 +79,7 @@ export const isKeep = id => KEEP_ON && !!FOODS[id]?.keep;
 if (!KEEP_ON) for (const f of Object.values(FOODS)) if (f.keep) f.d = f.d.replace(/用了不會消失。?/, '').trim();
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',
-  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', scared: '嚇一跳' };
+  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', scared: '嚇一跳', forget: '忘記你是誰', recall: '想起一切' };
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
 export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap'];
 
@@ -103,6 +106,8 @@ export const FILMS = ['film_dot', 'film_tape', 'film_night'], FILM_PRICE = 3;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
   { out: 'mochi', n: 2, need: { rice: 2 } },
+  { out: 'memory', need: { ginkgo: 2, honey: 1 } },
+  { out: 'forget', need: { leaf: 2, berry: 1 } },
   { out: 'salad', need: { carrot: 1, veg: 1 } },
   { out: 'skewer', need: { mushroom: 2, twig: 1 } },
   { out: 'jam', n: 2, need: { berry: 2, honey: 1 } },
@@ -131,7 +136,7 @@ export const RECIPES = [
   { out: 'knitcap', bp: 1, late: 1, need: { cloth: 2, pebble: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
-export const MAT_SRC = { twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', film_dot: '雜貨攤（拍貼機用）', film_tape: '雜貨攤（拍貼機用）', film_night: '雜貨攤（拍貼機用）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
+export const MAT_SRC = { ginkgo: '晚上到林間小徑的採集點撿', twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', film_dot: '雜貨攤（拍貼機用）', film_tape: '雜貨攤（拍貼機用）', film_night: '雜貨攤（拍貼機用）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);

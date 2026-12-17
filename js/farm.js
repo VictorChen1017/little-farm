@@ -450,6 +450,7 @@ export function mount(view) {
     pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
     // 晚上才撿得到的東西
     let extra = '';
+    if (isNight() && BIOMES[sp.biome].id === 'forest' && Math.random() < .6) { give('ginkgo', 1); pops.push({ a: 'ginkgo', x: wx + 4, y: wy - 40, l: 1.4 }); extra += '，還有一片銀杏'; }
     if (isNight() && Math.random() < .5) { const [n] = rollTable('night'); give(n.id, n.n); pops.push({ a: food(n.id)?.i || n.id, x: wx - 26, y: wy - 24, l: 1.4 }); extra = `，夜裡還發現了${nameOf(n.id)}`; award('night'); }
     award('spot'); blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}${extra}！`);
   }
@@ -595,6 +596,16 @@ export function mount(view) {
   };
   function react(r, fx, fav) {
     r.fx = fx; r.happy = 4;
+    if (fx === 'forget') { // 遺忘汁：回憶先藏進 c.amn，之後的新回憶照常累積
+      const c = r.c; if (!c.amn) { c.amn = { aff: c.affection, diary: c.diary, letters: c.letters }; c.affection = 0; c.diary = []; c.letters = []; }
+      diary(c, '喝了遺忘汁。咦…你是誰？'); saveC(c); r.dizzyT = 4; r.state = 'act'; r.act = ['wiggle', '咦…你是誰？', 'thought']; r.timer = r.actDur = 3; burst(r, 'thought', 3); blip(300, .4); note(r, `${c.name} 好像忘記你了…`); return;
+    }
+    if (fx === 'recall') { // 記憶藥水：藏起來的回憶和這段期間的回憶合在一起
+      const c = r.c; r.state = 'act'; r.timer = r.actDur = 3;
+      if (c.amn) { c.affection += c.amn.aff; c.diary = [...c.diary, ...c.amn.diary]; c.letters = [...c.letters, ...c.amn.letters]; delete c.amn; diary(c, '喝了記憶藥水，全部都想起來了！'); saveC(c); r.act = ['jump', '想起來了！', 'heartRed']; burst(r, 'heartRed', 8); note(r, `${c.name} 全部都想起來了！`); }
+      else { r.act = ['jump', '腦袋好清楚！', 'sparkle']; burst(r, 'sparkle', 4); }
+      blip(1040); return;
+    }
     if (fx === 'doze') { r.state = 'sleep'; r.timer = 9; r.doze = 1; note(r, `${r.c.name} 聽著聽著就打起瞌睡了`); blip(300, .3); return; }
     if (fx === 'faint') { r.state = 'sleep'; r.timer = 12; r.doze = 1; note(r, `${r.c.name} 等下課等到昏睡過去了…`); blip(260, .4); return; }
     if (fx === 'drunk') { r.dizzyT = 4; r.state = 'sleep'; r.timer = 10; r.doze = 1; note(r, `${r.c.name} 醉倒了…嗝～`); blip(240, .4); return; }
@@ -609,7 +620,7 @@ export function mount(view) {
     if (fx === 'dig') { const dl = daily(r.c); if (!dl.dug) { dl.dug = 1; const m = pick(['pebble', 'clay', 'pebble']); give(m); note(r, `${r.c.name} 挖到了${MATS[m][1]}！`); } else toast('今天已經挖過囉'); }
   }
   let giveTab = 'all';
-  const QUIRK_FX = ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
+  const QUIRK_FX = ['forget', 'recall', 'doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
   function openCard(r) {
     const c = r.c, b = BASES[c.base] || BASES.blank, lv = levelOf(c.affection), fl = curFull(c);
     const s = sheet(h('div', { class: 'card-c' },
