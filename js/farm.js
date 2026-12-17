@@ -3,6 +3,7 @@ import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, S
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
 import { fishReady, openFish } from './fish.js';
 import { goldReady, openGold } from './gold.js';
+import { biomeReady } from './games.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
@@ -208,7 +209,7 @@ export function mount(view) {
   function openMap() {
     const ci = curB();
     const s = sheet(h('div', {}, h('h3', {}, '農場地圖'), h('p', { class: 'muted small' }, '由左到右，從寒冷走到溫暖。點一下就能過去。'),
-      h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (i === FI && readyCount() > 0 ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
+      h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (biomeReady(b.id) ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
         art.el(ICONS[i], 30), h('span', {}, b.name)))),
       h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
   }
@@ -443,7 +444,7 @@ export function mount(view) {
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }
-    const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', readyCount() > 0 && ci !== FI);
+    const ci = curB(); if (ci !== lastCi || hereName.textContent !== BIOMES[ci].name) { lastCi = ci; hereIco.replaceChildren(art.el(ICONS[ci], 22)); hereName.textContent = BIOMES[ci].name; prev.disabled = ci === 0; next.disabled = ci === NB - 1; } here.classList.toggle('alert', BIOMES.some((b, i) => i !== ci && biomeReady(b.id)));
     stars.textContent = `★ ${S.meta.stars}`;
     requestAnimationFrame(frame);
   }

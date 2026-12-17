@@ -178,3 +178,5 @@ table.loot { width: 100%; font-size: 14px; border-collapse: collapse; } table.lo
 .map-cell.on { background: var(--yellow); border-color: var(--ink); }
 .map-cell.alert::after { content: '❗'; position: absolute; top: -6px; right: -4px; font-size: 13px; animation: bob 1s infinite; }
 @media (max-width: 360px) { .nav-map { display: none; } .nav-arrow { width: 28px; height: 28px; flex-basis: 28px; font-size: 19px; } .nav-here { font-size: 14px; padding-right: 9px; gap: 4px; } .farm-top { gap: 4px; } .farm-top .stars { padding: 4px 7px; } }
+
+.hunt-card .game-row { margin: 0 0 6px; gap: 10px; } .hunt-card .game-row.off { opacity: .6; }
