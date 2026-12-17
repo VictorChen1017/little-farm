@@ -1,7 +1,7 @@
 // 拍貼機：挑 1~4 隻動物一起拍一張拍貼，存進相簿也可以下載。
 import { S, saveMeta, visible, uid, award } from './store.js';
 import * as db from './db.js';
-import { h, sheet, toast, blip, dlName, saveImage, confirmSheet } from './ui.js';
+import { h, sheet, toast, blip, dlName, saveImage, confirmSheet, fontReady } from './ui.js';
 import { thumb, ACC, drawItem } from './acc.js';
 import { el } from './art.js';
 import { BIOMES } from './bases.js';
@@ -54,8 +54,9 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
   const s = sheet(body);
   body.append(h('h3', {}, '拍貼機'), h('p', { class: 'muted small' }, trial ? `免費試用（還剩 ${2 - (S.meta.boothTrial || 0)} 次），不用相紙，三種外框都可以試試看。` : '選 1 到 4 隻動物，挑一種相紙當外框，再選背景。拍一次用掉一張相紙，相紙在雜貨攤買。'), grid, frames, bgRow,
     h('button', { class: 'btn primary wide', onclick: shoot }, ...[el('camera', 22), ' 喀嚓！']));
-  function shoot() {
+  async function shoot() {
     const cs = all.filter(c => pick.includes(c.id)); if (!cs.length) return toast('先選至少一隻動物');
+    await fontReady(cs.map(c => c.name).join('、') + (S.meta.owner || '') + '的小屋　0123456789.');
     if (!trial && !count(fr)) return toast(`${nameOf(fr)}用完了，去雜貨攤買幾張吧`); // 按「完成」才會用掉相紙／試用次數
     const f = FRAMES[fr], W = 600, H = 760, [ix, iy, iw, ih] = IN;
     const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
@@ -113,7 +114,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
       document.head.append(h('link', { id, rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=${encodeURIComponent(all)}&display=swap` }));
       setTimeout(() => document.fonts.load(`bold 40px "LXGW WenKai TC"`, all).then(draw, draw), 50);
     }
-    function add(str) { if (!str) return; texts.push({ s: str, x: W / 2, y: 120 + (texts.length % 4) * 90, size: 56, font, r: (Math.random() - .5) * .25 }); sel = texts.length - 1; if (font === 'brush') loadBrush(str); draw(); sizer.value = 56; }
+    function add(str) { if (!str) return; texts.push({ s: str, x: W / 2, y: 120 + (texts.length % 4) * 90, size: 56, font, r: (Math.random() - .5) * .25 }); sel = texts.length - 1; if (font === 'brush') loadBrush(str); draw(); fontReady(str).then(draw); sizer.value = 56; }
     let rect = null; const pos = e => { const b = rect || cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H]; };
     // 選到東西時，在它上方浮出小選單：縮小、放大、往前、往後、刪掉
     const scale = k => { if (sel < 0) return; const t = texts[sel]; t.size = Math.max(24, Math.min(420, Math.round(t.size * k))); draw(); };

@@ -8,7 +8,7 @@ import { bRange, bOpenIdx, bHint, bNeed } from './unlock.js';
 import { spriteOf } from './render.js';
 import { drawCreature, thumb } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
-import { h, sheet, toast, blip, go, ib } from './ui.js';
+import { h, sheet, toast, blip, go, ib, fontReady } from './ui.js';
 import { applyBiomeNames } from './store.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
@@ -252,6 +252,7 @@ export function mount(view) {
     cam = clampCam(cam);
   }
   resize();
+  fontReady(BIOMES.map(b => b.name).join('') + '新地圖再畫隻0123456789', '20px Iansui').then(() => { bgs = []; });
   if (lastCam == null) cam = BIOMES.findIndex(b => b.id === 'house') * BW + BW / 2 - W / 2;
   const ro = new ResizeObserver(() => { const ow = W, oh = H; resize(); if (ow !== W || oh !== H) placeAll(); }); ro.observe(wrap);
 
