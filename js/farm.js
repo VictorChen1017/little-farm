@@ -233,12 +233,12 @@ export function mount(view) {
     if (S.meta.booth) return openBooth(opts);
     const left = 2 - (S.meta.boothTrial || 0);
     if (left <= 0) return boothInfo();
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `可以挑幾隻動物一起拍拍貼照、加字和貼紙。還沒買之前可以免費試用 ${left} 次，試完到雜貨攤用 30★ 買一台就能一直拍。`),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `可以挑幾隻動物一起拍拍貼照、加字和貼紙。還沒買之前可以先試拍 ${left} 次，試完到雜貨攤用 30★ 買一台就能一直拍。`),
       h('div', { class: 'row' }, h('button', { class: 'btn grow', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤'),
-        h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `免費試用（剩 ${left} 次）`))));
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `要試試看嗎！（還剩 ${left} 次）`))));
   }
   function boothInfo() {
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '免費試用已經用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 10★）就能繼續拍。'),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '試拍的次數用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 10★）就能繼續拍。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
   }
   const top = h('div', { class: 'farm-top' }, h('div', { class: 'nav' }, prev, here, next), h('div', { class: 'farm-right' }, stars, h('button', { class: 'btn round', onclick: camMenu, title: '拍照' }, art.el('camera', 28))));
