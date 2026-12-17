@@ -52,16 +52,17 @@ export const HUNT_ONLY = ['feather', 'cloth'];
 export const SHOP = [{ id: 'honey', p: 6 }, { id: 'bean', p: 6 }, { id: 'rice', p: 2 }, { id: 'clay', p: 2 }];
 export const SHOP_DAILY = 3;
 export const RECIPES = [
-  { out: 'starcandy', n: 2, need: { petal: 2, honey: 1 } },
-  { out: 'redturtle', need: { rice: 2, bean: 1 } },
-  { out: 'eggcake', need: { rice: 2, honey: 1 } },
-  { out: 'hammer', bp: 1, need: { twig: 2, pebble: 2 } },
-  { out: 'vine', bp: 1, need: { leaf: 3, twig: 1 } },
-  { out: 'pottery', bp: 1, need: { clay: 3, pebble: 1, honey: 1 } },
-  { out: 'torch', bp: 1, late: 1, need: { twig: 2, leaf: 1, feather: 1 } },
-  { out: 'mic', bp: 1, late: 1, need: { pebble: 2, twig: 1, cloth: 1 } },
-  { out: 'gradcap', bp: 1, late: 1, need: { petal: 2, cloth: 1, feather: 1 } },
+  { out: 'redturtle', need: { rice: 1, bean: 1 } },
+  { out: 'eggcake', need: { rice: 1, honey: 1 } },
+  { out: 'hammer', bp: 1, need: { twig: 1, pebble: 1 } },
+  { out: 'vine', bp: 1, need: { leaf: 2, twig: 1 } },
+  { out: 'pottery', bp: 1, need: { clay: 2 } },
+  { out: 'torch', bp: 1, late: 1, need: { twig: 1, feather: 1 } },
+  { out: 'mic', bp: 1, late: 1, need: { pebble: 1, cloth: 1 } },
+  { out: 'gradcap', bp: 1, late: 1, need: { petal: 1, cloth: 1 } },
 ];
+// 每種材料去哪拿（顯示在材料頁和合成頁）
+export const MAT_SRC = { twig: '林間小徑、花草原、沙石園的採集點', pebble: '河川、沙石園的採集點', clay: '河川、池塘、沙石園的採集點', leaf: '林間小徑、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤、打獵', bean: '雜貨攤、打獵', feather: '打獵限定', cloth: '打獵限定' };
 const FOOD_DROPS = ['fish', 'bone', 'carrot', 'veg', 'bug', 'shrimp', 'berry', 'lotusroot', 'waterlettuce', 'abai', 'snail', 'starcandy'];
 const ODD_DROPS = ['profrec', 'ticket', 'flyer', 'chip', 'island', 'offer', 'gradvid'];
 
@@ -113,8 +114,8 @@ export function drawIcon(x, ic, cx, cy, s) {
 
 // 場景裡可以撿東西的地方（每 10 分鐘可以撿一次）
 export const SPOTS = [
-  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', drops: ['eggcake', 'redturtle', 'starcandy', 'fish', 'bone'], mats: ['rice', 'rice', 'petal'], area: [.5, .9, .15, .5] },
-  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', drops: ['snail', 'snail', 'carrot', 'berry'], mats: ['petal', 'leaf', 'rice'], area: [.1, .9, .2, .9] },
+  { id: 'jar', biome: 0, fx: .78, fy: .22, art: 'jar', name: '點心罐', drops: ['eggcake', 'redturtle', 'starcandy', 'fish', 'bone'], mats: ['rice', 'petal', 'rice'], area: [.5, .9, .15, .5] },
+  { id: 'clover', biome: 1, fx: .4, fy: .75, art: 'snail', name: '草地', drops: ['snail', 'snail', 'carrot', 'berry'], mats: ['petal', 'leaf', 'twig'], area: [.1, .9, .2, .9] },
   { id: 'shroom', biome: 2, fx: .65, fy: .55, art: 'mushroom', name: '蘑菇叢', drops: ['mushroom', 'mushroom', 'magicmush'], mats: ['twig', 'leaf', 'twig'], area: [.1, .9, .3, .9] },
   { id: 'creek', biome: 3, fx: .78, fy: .7, art: 'shrimp', name: '溪邊石縫', drops: ['shrimp', 'shrimp', 'waterlettuce'], mats: ['pebble', 'clay', 'pebble'], area: 'bank' },
   { id: 'lotus', biome: 4, fx: .38, fy: .5, art: 'lotus', name: '荷花', drops: ['lotusroot', 'waterlettuce', 'lotus'], mats: ['clay', 'leaf', 'petal'], area: [.36, .64, .44, .62] },

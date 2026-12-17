@@ -341,7 +341,7 @@ export function mount(view) {
   }
   function pickSpot(sp) {
     if (!spotReady(sp)) return;
-    const [wx, wy] = spotPos(sp), id = pick(sp.drops), m = pick(sp.mats), mn = 1 + (Math.random() < .5); S.meta.picks[sp.id] = netNow(); give(id, 1); give(m, mn);
+    const [wx, wy] = spotPos(sp), id = pick(sp.drops), m = pick(sp.mats), mn = 2; S.meta.picks[sp.id] = netNow(); give(id, 1); give(m, mn);
     pops.push({ a: food(id)?.i || id, x: wx, y: wy - 30, l: 1.2 }, { a: MATS[m][0], x: wx + 26, y: wy - 20, l: 1.2 });
     blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}！`);
   }
