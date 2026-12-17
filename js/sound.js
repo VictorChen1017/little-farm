@@ -163,7 +163,7 @@ export function soft(kind) { // 輕音樂：相簿＝鋼琴、日記＝吉他
 // ── 環境音：每個生態區一組配方（風、水、溪、雨 是持續的；鳥、蟲、蛙 是隨機冒出來的） ──
 const MIX = {
   snow: { wind: .9 }, taiga: { wind: .55, bird: .3 }, house: { wind: .12, bird: .35 },
-  meadow: { wind: .22, bird: .6, bug: .3 }, forest: { wind: .35, bird: .9 }, swamp: { water: .35, frog: .7 },
+  meadow: { wind: .22, bird: .4, bug: .4 }, forest: { wind: .35, bird: .9 }, swamp: { water: .35, frog: .7 },
   river: { stream: .9, bird: .25 }, pond: { water: .55, frog: .35, bird: .2 }, savanna: { wind: .5, bug: .55 }, desert: { wind: .65 },
 };
 let layers = null, want = { id: null, night: false, rain: false }, cur = '', timer = null, lastPiano = 0;
@@ -182,10 +182,13 @@ function buildLayers() {
     rain: noiseLayer('highpass', 2600, .3, .05, .1),
   };
 }
-function chirp(t, v) { const f = 2600 + Math.random() * 1400, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; for (let k = 0; k < 2 + (Math.random() * 3 | 0); k++) { const s = t + k * .11; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(f * 1.35, s + .07); } env(g, t, .01, .05 * v, .4); o.connect(g).connect(amb); o.start(t); o.stop(t + .5); }
-function cricket(t, v) { const o = ac.createOscillator(), g = ac.createGain(), am = ac.createOscillator(), ag = ac.createGain(); o.frequency.value = 4400; am.frequency.value = 28; ag.gain.value = .5; am.connect(ag).connect(g.gain); env(g, t, .02, .03 * v, .35); o.connect(g).connect(amb); o.start(t); am.start(t); o.stop(t + .4); am.stop(t + .4); }
+// 鳥叫：低一點、柔一點的「啾—啾」，沒有尖銳的高頻
+function chirp(t, v) { const f = 1500 + Math.random() * 700, o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); o.type = 'sine'; lp.type = 'lowpass'; lp.frequency.value = 2600; const n = 1 + (Math.random() * 2 | 0); for (let k = 0; k < n; k++) { const s = t + k * .32; o.frequency.setValueAtTime(f, s); o.frequency.linearRampToValueAtTime(f * 1.18, s + .12); o.frequency.linearRampToValueAtTime(f * 1.05, s + .22); g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(.022 * v, s + .05); g.gain.linearRampToValueAtTime(0.0001, s + .24); } o.connect(lp).connect(g).connect(amb); o.start(t); o.stop(t + n * .32 + .1); }
+// 蟋蟀：用帶通的雜訊做沙沙的「唧唧」，不是純音
+function cricket(t, v) { const n = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 6; g.gain.value = 0; for (let k = 0; k < 3; k++) { const s = t + k * .09; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.05 * v, s + .02); g.gain.linearRampToValueAtTime(0, s + .06); } n.connect(bp).connect(g).connect(amb); n.start(t, Math.random()); n.stop(t + .35); }
 function frog(t, v) { const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(110, t + .18); lp.type = 'lowpass'; lp.frequency.value = 600; env(g, t, .01, .09 * v, .2); o.connect(lp).connect(g).connect(amb); o.start(t); o.stop(t + .25); if (Math.random() < .5) frog(t + .28, v * .8); }
-function bug(t, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 6200 + Math.random() * 800; env(g, t, .3, .012 * v, 1.2); o.connect(g).connect(amb); o.start(t); o.stop(t + 1.6); }
+// 草叢：原本的高音「嗶—」換成輕輕的草葉沙沙聲
+function bug(t, v) { const n = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 800; bp.Q.value = .9; env(g, t, .35, .05 * v, 1); n.connect(bp).connect(g).connect(amb); n.start(t, Math.random()); n.stop(t + 1.5); }
 function applyScene() {
   if (!ac || ac.state !== 'running' || !on()) return;
   if (!want.id) { if (layers) for (const k in layers) layers[k].g.gain.setTargetAtTime(0, ac.currentTime, .5); return; }
