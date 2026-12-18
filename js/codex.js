@@ -51,7 +51,7 @@ export function mount(view, focusId) {
         h('tr', {}, h('th', {}, '住在'), h('td', {}, hab)),
         h('tr', {}, h('th', {}, '移動'), h('td', {}, mv)),
         h('tr', {}, h('th', {}, '生日'), h('td', {}, `${fmtDate(c.arrivedAt)}（來到農場那天）`)),
-        h('tr', {}, h('th', {}, '個性'), h('td', {}, c.traits.join('、')))),
+        h('tr', {}, h('th', {}, '個性'), h('td', {}, (c.traits || []).join('、')))),
       h('div', { class: 'grid4 two' },
         h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),

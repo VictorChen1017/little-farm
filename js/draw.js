@@ -29,7 +29,7 @@ export function mount(view) {
     h('div', { class: 'tree-row' }, h('div', { class: 'tree-name muted small' }, '自由'), h('div', { class: 'grid3' }, h('button', { class: 'card pick', onclick: () => newCreature('blank') }, h('i', { class: 'tape t3' }), preview('blank'), h('b', {}, '自由創作'), h('span', { class: 'muted small' }, '想畫什麼都可以')))),
     drafts.length ? h('h3', {}, '還沒畫完的草稿') : null,
     h('div', { class: 'list' }, ...drafts.map(c => h('div', { class: 'card row' },
-      thumb(c, 64), h('div', { class: 'grow' }, h('b', {}, BASES[c.base].name + '草稿'), h('div', { class: 'muted small' }, new Date(c.createdAt).toLocaleDateString())),
+      thumb(c, 64), h('div', { class: 'grow' }, h('b', {}, (BASES[c.base] || BASES.blank).name + '草稿'), h('div', { class: 'muted small' }, c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '')),
       h('button', { class: 'btn primary', onclick: () => editCreature(c) }, '繼續畫'),
       h('button', { class: 'btn ghost', onclick: () => confirmSheet('要丟掉這張草稿嗎？', '丟掉', async () => { await deleteCreature(c); go('draw'); }) }, artEl('trash', 24)))))));
 }

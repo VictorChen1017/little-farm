@@ -21,7 +21,7 @@ export function editCreature(c, backTo) {
   const back = () => backTo ? go(...backTo) : go(c.isDraft ? 'draw' : 'codex', c.isDraft ? undefined : c.id);
   go('editor', {
     drawingId: c.drawingId,
-    title: c.isDraft ? `畫一隻${BASES[c.base].name}` : `修改 ${c.name}`,
+    title: c.isDraft ? `畫一隻${(BASES[c.base] || BASES.blank).name}` : `修改 ${c.name}`,
     back,
     // 全新（還沒放進農場）而且一筆都沒畫 → 當作取消，不留下空白動物；已經存在的動物絕不在這裡刪除
     done: async () => {
@@ -44,7 +44,7 @@ export function nameSheet(c) {
     h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); } }, artEl('dice', 26))),
     h('label', {}, '住在', hab),
     isBlank ? h('label', {}, '移動方式', mv) : null,
-    h('p', { class: 'muted' }, `個性：${c.traits.join('、')}`),
+    h('p', { class: 'muted' }, `個性：${(c.traits || []).join('、')}`),
     h('button', { class: 'btn primary wide', onclick: async () => {
       c.name = name.value.trim() || pick(NAMES);
       c.habitat = hab.value; if (isBlank) c.move = mv.value;

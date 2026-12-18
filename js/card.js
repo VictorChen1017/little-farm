@@ -32,7 +32,7 @@ export async function makeCard(c) {
   const lv = levelOf(c.affection);
   for (let i = 0; i < 5; i++) art(x, i < lv ? 'heartRed' : 'heart', -70 + i * 35, 140, 28);
   x.textAlign = 'left'; x.font = '24px Iansui, sans-serif';
-  const rows = [['種類', b.name], ['住在', bm.name], ['生日', fmtDate(c.arrivedAt || Date.now())], ['個性', c.traits.join('、')]];
+  const rows = [['種類', b.name], ['住在', bm.name], ['生日', fmtDate(c.arrivedAt || Date.now())], ['個性', (c.traits || []).join('、')]];
   rows.forEach(([k2, v], i) => { const y = 200 + i * 42; x.fillStyle = '#8c7a6b'; x.fillText(k2, -190, y); x.fillStyle = '#4a3b32'; x.fillText(v, -110, y); });
   x.strokeStyle = '#d9c7ad'; x.setLineDash([6, 6]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(-210, 352); x.lineTo(210, 352); x.stroke(); x.setLineDash([]);
   x.textAlign = 'center'; x.fillStyle = '#8c7a6b'; x.font = '20px Iansui, sans-serif'; x.fillText(`${S.meta.owner || ''} 的小農場`, 0, 372);

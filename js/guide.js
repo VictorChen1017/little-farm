@@ -97,6 +97,7 @@ function tick() {
   if (S.meta.guide == null) { S.meta.guide = live() ? 'done' : 0; saveMeta(); }
   if (S.meta.guide === 'done') { if (bar) { bar.remove(); bar = null; if (!qbar) document.body.classList.remove('guiding'); } return; }
   let g = GUIDE[S.meta.guide];
+  if (!g) { S.meta.guide = 'done'; saveMeta(); return; } // 進度超出任務表（例如任務改短了）就當作完成
   // 已經做過的步驟直接跳過（一次跳一步，提示會一則一則出現）
   if (g.done()) return advance();
   renderBar();

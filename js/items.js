@@ -165,7 +165,7 @@ for (const id of ['quartz', 'mica', 'feldspar', 'calcite']) MAT_SRC[id] = '清�
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
-export const nameOf = id => id === 'meat' ? '任何肉' : FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || DECOR[id]?.n || food(id)?.n || id;
+export const nameOf = id => id === 'meat' ? '任何肉' : FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || DECOR[id]?.n || food(id)?.n || (id ?? '');
 // 'meat' 是配方用的萬用材料：任何陸地肉都算
 export const count = id => id === 'meat' ? MEATS.reduce((t, m) => t + (S.meta.inv[m] || 0), 0) : S.meta.inv[id] || 0;
 export function give(id, n = 1) {

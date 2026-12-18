@@ -86,7 +86,9 @@ export function mount(view) {
   }
   const row = (id, sub, btn) => h('div', { class: 'card row' }, iconEl(id, 40), h('div', { class: 'grow' }, h('b', {}, nameOf(id)), h('div', { class: 'muted small' }, sub)), btn);
   function special() {
-    const sh = S.meta.shop, id = SPECIAL[Math.floor(Date.parse(sh.d) / 864e5) % SPECIAL.length], done = sh.sp;
+    // 日期自己拆開算：iPhone 的 Safari 看不懂 2027-1-5 這種沒補零的日期，Date.parse 會變成 NaN，特價就變成 undefined
+    const sh = S.meta.shop, [y, mo, da] = String(sh.d).split('-').map(Number), day = Math.floor(Date.UTC(y, mo - 1, da) / 864e5),
+      id = SPECIAL[(Number.isFinite(day) ? day : 0) % SPECIAL.length] || SPECIAL[0], done = sh.sp;
     return [h('h3', {}, '今日特價'), row(id, done ? '今天的特價賣完了' : `只有 1 個，明天換別的　背包裡有 ${count(id)} 個`,
       h('button', { class: 'btn small primary', disabled: done || S.meta.stars < SPECIAL_PRICE, onclick: () => {
         S.meta.stars -= SPECIAL_PRICE; sh.sp = 1; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${SPECIAL_PRICE}★ 買`))];

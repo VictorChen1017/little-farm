@@ -5,8 +5,10 @@
 ## 1. 發佈流程
 
 - `main` = 正式版（`/little-farm/`），`dev` = 測試版（`/little-farm/beta/`，存檔用另一個 IndexedDB `little-farm-beta`，設定裡有開發工具）。
-- 每一輪在 `dev`：`js/version.js` 的 `VERSION` +0.1，`sw.js` 的 `V` +1（不加的話玩家會一直用手機裡的舊版），`js/changelog.js` 最上面加一行。
-- 驗收後 `dev` 合併到 `main`，升大版（3.0、4.0…），填 `WHATS_NEW['N.0']`，並留快照分支 `release-N.0`。
+- 版本號三段「主.次.修」（4.2.3 起；之前的 4.1、4.2、4.3 改叫 4.1.1、4.1.2、4.2.0，4.0 以前照舊）。
+- 每一輪在 `dev`：`js/version.js` 的 `VERSION` 修訂號 +1（4.2.3 → 4.2.4），`sw.js` 的 `V` +1（不加的話玩家會一直用手機裡的舊版），`js/changelog.js` 最上面加一行。
+- 開始一批新的動工：次版號 +1、修訂號從 0 開始（4.3.0）；大改版才升主版號（5.0.0）。
+- 驗收後 `dev` 合併到 `main`，要跳更新說明卡就填 `WHATS_NEW['4.3']`（用次版號當 key），並留快照分支 `release-4.3.0`（用三段，避免和舊的 `release-4.3` 撞名；那個分支其實是 4.2.0～4.2.2）。玩家看過哪張卡記在 `S.meta.seenVer`（字串，用 `cmpVer` 比大小）。
 - `.github/workflows/pages.yml`（在 main）同時部署 main 根目錄與 dev 的 `/beta`，最後一步會檢查線上的 `version.js`，綠燈 = 已上線。
 
 ## 2. 遊戲系統關係

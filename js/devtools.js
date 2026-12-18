@@ -5,7 +5,7 @@ import { FOODS, MATS, RECIPES, FILMS, give } from './items.js';
 import { ACC_ORDER } from './acc.js';
 import { el } from './art.js';
 import * as db from './db.js';
-import { VERSION, WHATS_NEW } from './version.js';
+import { VERSION, WHATS_NEW, cmpVer, minorOf } from './version.js';
 import { lootReport } from './loot.js';
 import { nameOf, iconEl } from './items.js';
 
@@ -54,12 +54,12 @@ function lootSheet() {
 }
 const SAMPLE = { title: '示範：這次更新了什麼', items: [{ art: 'sprout', text: '這裡放新功能的說明，一行一項。' }, { art: 'star', text: '大版本合進正式版時，在 js/version.js 的 WHATS_NEW 填內容。' }] };
 export function whatsNew(preview) {
-  // 4.3 起：WHATS_NEW 有這個版本自己的卡（例如 '4.3'）就用它，沒有就用大版本的 'N.0'
-  const major = parseInt(VERSION), key = WHATS_NEW[VERSION] ? VERSION : `${major}.0`, kv = parseFloat(key), note = preview ? SAMPLE : WHATS_NEW[key];
+  // WHATS_NEW 有這個次版號的卡（例如 '4.2'）就用它，沒有就用主版號的 'N.0'
+  const minor = minorOf(VERSION), key = WHATS_NEW[minor] ? minor : `${parseInt(VERSION)}.0`, note = preview ? SAMPLE : WHATS_NEW[key];
   if (!preview) {
-    // 新玩家在新手教學結束時就會記下 seenMajor；這裡是 null 代表 1.0 時代的舊存檔，要看更新說明
-    if (S.meta.seenMajor >= kv) return;
-    S.meta.seenMajor = kv; saveMeta();
+    // 新玩家在新手教學結束時就會記下 seenVer；這裡是 null 代表 1.0 時代的舊存檔，要看更新說明（舊的 seenMajor 在 store.js 載入時轉過來）
+    if (S.meta.seenVer != null && cmpVer(S.meta.seenVer, key) >= 0) return;
+    S.meta.seenVer = key; saveMeta();
     if (!note) return;
   }
   const s = sheet(h('div', {}, h('h3', { class: 'center' }, note.title || `版本 ${key} 更新了什麼`),

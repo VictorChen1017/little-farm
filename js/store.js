@@ -24,6 +24,11 @@ export async function load() {
   S.meta.legacyOpen ??= ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle', 'deer', 'bear', 'polarbear', 'penguin', 'seal'].slice(0, 2 + S.meta.unlocks);
   const OLD = ['🍙', '🍩', '🧋', '🍫', '🍕', '🌶️', '🍄', '💎', '📚', '🧸', '🎁', '🌈'], NEW = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
   for (const c of S.meta.custom) if (OLD.includes(c.i)) c.i = NEW[OLD.indexOf(c.i)];
+  // 舊存檔可能缺的欄位先補上，畫面上就不會出現 undefined、NaN 或 1970 年
+  for (const c of S.creatures) { c.diary ||= []; c.traits ||= []; c.name ??= ''; if (!c.isDraft && !c.arrivedAt) c.arrivedAt = c.createdAt || Date.now(); }
+  for (const k of ['undefined', 'null', '']) delete S.meta.inv[k]; // 4.2.2 以前 iPhone 的今日特價可能買到 undefined
+  // 4.2.3 版本號重編：舊的「4.3」= 現在的 4.2。看過更新說明卡的版本改存成字串 seenVer，比大小用 cmpVer
+  if (S.meta.seenVer == null && S.meta.seenMajor != null) S.meta.seenVer = Math.abs(S.meta.seenMajor - 4.3) < 1e-6 ? '4.2' : String(S.meta.seenMajor);
   for (const c of S.creatures) { c.letters ||= []; c.diet = BASES[c.base]?.diet || 'omni'; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); }
     if (c.base === 'newt' && c.habitat === 'pond') { c.habitat = 'swamp'; c.move = 'crawl'; saveC(c); } }
   if (!S.meta.riverMoved) { S.meta.riverMoved = 1; saveMeta(); }

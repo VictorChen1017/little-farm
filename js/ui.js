@@ -60,7 +60,7 @@ export function confirmSheet(text, okText, onOk) {
       h('button', { class: 'btn warn', onclick: () => { s.close(); onOk(); } }, okText))));
 }
 export { blip } from './sound.js';
-export const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+export const fmtDate = t => { const d = new Date(t); if (t == null || isNaN(d)) return ''; return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
 // 下載圖片：用 blob 連結讓手機也吃到自訂檔名；檔名 = 前綴-日期-當日流水號
 export function dlName(prefix, t = Date.now()) {
