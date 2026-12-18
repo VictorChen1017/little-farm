@@ -217,3 +217,10 @@ export function scene(id, night = false, rain = false) {
   want = { id, night, rain }; applyScene();
 }
 export function stopScene() { scene(null); }
+// 開場動畫用：現在能不能出聲；在點擊當下叫醒聲音（iPhone 要使用者手勢）
+export const audioOn = () => ready();
+export async function wakeAudio() {
+  const c = ctx(); if (!c) return false;
+  if (c.state !== 'running') { try { await c.resume(); } catch { } }
+  return ready();
+}

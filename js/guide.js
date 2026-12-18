@@ -93,7 +93,7 @@ function renderBar() {
   bar.querySelector('.g-txt').textContent = `新手任務 ${S.meta.guide + 1}/${GUIDE.length}：${GUIDE[S.meta.guide].task}`;
 }
 function tick() {
-  if (!S.meta?.tut) return;
+  if (!S.meta?.tut || document.body.classList.contains('opening-on')) return; // 開場動畫播放中先不出提示
   if (S.meta.guide == null) { S.meta.guide = live() ? 'done' : 0; saveMeta(); }
   if (S.meta.guide === 'done') { if (bar) { bar.remove(); bar = null; if (!qbar) document.body.classList.remove('guiding'); } return; }
   let g = GUIDE[S.meta.guide];

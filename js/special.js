@@ -1,13 +1,24 @@
-// 特別的日子：只在指定的兩天、只對拿到專屬連結的那一位玩家出現一次。
+// 特別的日子：只在指定的兩天、只對拿到專屬連結的那一位玩家出現一次（一年一次）。
 // 公開的程式碼裡只放雜湊值，不放日期和連結碼本身。
-import { S, saveMeta, visible } from './store.js';
-import { h, sheet } from './ui.js';
+// 4.3 起：改成打開遊戲時的生日開場動畫（js/opening.js），送一組生日限定飾品，不送星星；新玩家看完才進取名和新手教學。
+import { S, saveMeta } from './store.js';
 import { band } from './sound.js';
-import { el } from './art.js';
-import { thumb } from './acc.js';
+import { ACC, ACC_ORDER } from './acc.js';
+import { IS_BETA } from './version.js';
+import { opening } from './opening.js';
 
 const KEY = '45316ea69aecac7e', DAYS = ['969df1bfc31b761c', '2c110d9e851a9866'];
 async function hs(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16); }
+// 測試版限定：開發者工具裡的「假裝今天是生日」（存在這支手機，清空存檔也不會被洗掉）
+export const FAKE_KEY = 'little-farm-beta:fake-bday';
+export const fakeBday = () => { try { return IS_BETA && localStorage.getItem(FAKE_KEY) === '1'; } catch { return false; } };
+
+export const BDAY_SLIDES = [
+  ['在這個特別的日子裡', '為你獻上誠摯的祝福'],
+  ['這裡是一座屬於你的農場', '來慢慢讓它變得熱鬧起來吧'],
+  ['祝你生日快樂！', { text: '開發者 Victor', small: true }],
+];
+const BDAY_ACC = ACC_ORDER.filter(id => ACC[id].season === 'bday');
 
 // 從專屬連結進來時記住這台裝置（連結碼不會留在網址列）
 export async function claimKey() {
@@ -17,37 +28,27 @@ export async function claimKey() {
     u.searchParams.delete('k'); history.replaceState(null, '', u.pathname + u.search + u.hash);
   } catch { }
 }
-export async function checkSpecial() {
-  try {
-    if (!S.meta.vip || !crypto.subtle) return;
-    const d = new Date(), y = d.getFullYear(), md = String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-    if (S.meta.spSeen === y) return;
-    if (!DAYS.includes(await hs('lf-d:' + md))) return;
-    S.meta.spSeen = y; S.meta.stars += 30; saveMeta(); showSpecial();
-  } catch { }
+async function isToday() {
+  const y = new Date().getFullYear();
+  if (S.meta.spSeen === y) return false;
+  if (fakeBday()) return true;
+  if (!S.meta.vip || !crypto.subtle) return false;
+  const d = new Date(), md = String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  return DAYS.includes(await hs('lf-d:' + md));
 }
-export function showSpecial(preview) {
-  const W = 320, H = 200, cv = h('canvas', { class: 'hunt-cv', style: 'aspect-ratio: 320 / 200' }); cv.width = W * 2; cv.height = H * 2;
-  const x = cv.getContext('2d'); x.scale(2, 2);
-  const cs = visible().slice(0, 8).map(c => { try { return thumb(c, 80); } catch { return null; } }).filter(Boolean);
-  const bits = Array.from({ length: 50 }, () => ({ x: Math.random() * W, y: -Math.random() * H, v: 30 + Math.random() * 50, r: Math.random() * 6, c: ['#f4a7b9', '#f3d36b', '#9bb7e8', '#9ed39b'][Math.random() * 4 | 0] }));
-  let alive = true, t = 0, last = performance.now();
-  function frame(now) {
-    if (!alive) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
-    x.fillStyle = '#fff6e6'; x.fillRect(0, 0, W, H);
-    // 蛋糕
-    x.save(); x.translate(W / 2, H - 70); x.scale(1.6, 1.6);
-    x.fillStyle = '#f6d6a8'; x.strokeStyle = '#4a3b32'; x.lineWidth = 2; x.beginPath(); x.roundRect(-30, -10, 60, 30, 4); x.fill(); x.stroke();
-    x.fillStyle = '#fffaf0'; x.beginPath(); x.roundRect(-32, -16, 64, 10, 5); x.fill(); x.stroke();
-    for (const cx of [-14, 0, 14]) { x.fillStyle = '#9bb7e8'; x.fillRect(cx - 2, -30, 4, 14); x.strokeRect(cx - 2, -30, 4, 14); x.fillStyle = '#f3c24a'; x.beginPath(); x.ellipse(cx, -34 + Math.sin(t * 12 + cx) * .8, 3, 5, 0, 0, 7); x.fill(); }
-    x.restore();
-    cs.forEach((c, i) => { const n = cs.length, a = Math.PI * (i + .5) / n, px = W / 2 - Math.cos(a) * 130, py = H - 40 - Math.sin(a) * 60 - Math.abs(Math.sin(t * 5 + i)) * 10; x.drawImage(c, px - 22, py - 22, 44, 44); });
-    for (const b of bits) { b.y += b.v * dt; b.r += dt * 4; if (b.y > H) b.y = -10; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-4, -2, 8, 4); x.restore(); }
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame); band('birthday');
-  const s = sheet(h('div', { class: 'center' }, h('h3', {}, '生日快樂！'), cv,
-    h('p', {}, `${S.meta.owner || '農場主人'}，今天是特別的日子。農場裡的大家偷偷準備了蛋糕，想跟你說：謝謝你畫出了我們，生日快樂！`),
-    h('p', { class: 'muted small' }, preview ? '（預覽：不會送星星，也不會記錄已看過）' : '大家湊了 30 顆小星星送給你 ★'),
-    h('button', { class: 'btn primary wide', onclick: () => s.close() }, '謝謝大家！')), { onClose: () => { alive = false; } });
+// 打開遊戲時先問這個：今天是壽星的日子就先播生日開場，播完（或不是今天）再呼叫 next
+export async function checkSpecial(next) {
+  let ok = false;
+  try { ok = await isToday(); } catch { }
+  if (!ok) return next?.();
+  S.meta.spSeen = new Date().getFullYear();
+  const got = BDAY_ACC.filter(id => !S.meta.owned.includes(id)); S.meta.owned.push(...got); saveMeta();
+  showSpecial(false, next);
+}
+export function showSpecial(preview, onEnd) {
+  const names = BDAY_ACC.map(id => ACC[id].name).join('、');
+  opening({
+    slides: BDAY_SLIDES, music: () => band('birthday'), onEnd,
+    note: preview ? '（預覽：不會送飾品，也不會記錄已看過）' : `生日禮物：一組生日限定飾品（${names}），可以幫朋友戴上`,
+  });
 }

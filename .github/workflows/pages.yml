@@ -28,6 +28,10 @@ jobs:
         with: { ref: dev, path: site/beta }
         continue-on-error: true
       - run: rm -rf site/.git site/.github site/beta/.git site/beta/.github
+      # 推 main 時 GitHub 還會自己跑一次「pages build and deployment」（只含正式版、沒有 /beta/），
+      # 它比較晚完成就會蓋掉這裡、讓測試版 404（2026-12-18 發生過）。先等它跑完再部署。
+      - if: github.event_name == 'push'
+        run: sleep 75
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
@@ -46,4 +50,11 @@ jobs:
               echo "$p waiting: live=[$got] want=[$want]"; sleep 15
             done
             [ "$got" = "$want" ] || { echo "::error::$p is not live"; exit 1; }
+          done
+          # 過一分鐘再看一次，確認沒被別的部署蓋掉
+          sleep 60
+          for p in "js/version.js" "beta/js/version.js"; do
+            [ -f "site/$p" ] || continue
+            curl -fsSL "${base}${p}?t=$(date +%s%N)" | grep -q "VERSION = " || { echo "::error::$p disappeared after deploy"; exit 1; }
+            echo "$p still live"
           done

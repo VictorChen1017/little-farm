@@ -37,7 +37,8 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  if (!S.meta.owner || !S.meta.tut) intro(() => { go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw'); checkSpecial(); }); else { whatsNew(); setTimeout(checkSpecial, 400); }
+  // 生日開場（壽星的日子才有）放在最前面，播完才是取名、新手教學或更新說明卡
+  checkSpecial(() => { if (!S.meta.owner || !S.meta.tut) intro(() => go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw')); else whatsNew(); });
   if (IS_BETA) document.body.classList.add('beta');
   syncTime(); startGuide();
 })();

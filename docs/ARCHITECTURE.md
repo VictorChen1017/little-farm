@@ -66,6 +66,7 @@
 | `guide.js` | 新手主線 15 步（S.meta.guide，舊存檔視為完成）、上方任務紙條、成就章目標提示（2 分鐘） |
 | `devtools.js` | 測試版開發工具、更新通知卡 |
 | `special.js` | 內部用 |
+| `opening.js` | 開場動畫（可重用）：`opening({ slides, music, note, reveal, onEnd })`，米白遮罩上兩行一組文字自動輪播、點畫面快轉，最後遮罩變透明浮現農場，再點一下結束；音樂要等玩家點過畫面才能出聲（iPhone） |
 | `sound.js` | 所有聲音（Web Audio 合成，無音檔）：`blip()` 對到五聲音階的音樂盒；`chime` 成就、`fanfare` 新地圖/階段完成（小號）、`flutePhrase` 親密度/新朋友（長笛）、`band` 生日/跳舞（管樂團）、`soft` 相簿/日記（鋼琴/吉他）；`scene()` 每區環境音（`MIX` 配方）＋夜晚蟋蟀與鋼琴；第一次點擊解鎖 iOS，切背景暫停；設定 `S.meta.sound/amb/vol` |
 | `art.js` | 所有手繪小圖（-20..20 座標的向量繪圖） |
 
