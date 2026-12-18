@@ -85,6 +85,8 @@ img.full { width: 100%; border-radius: 6px; }
 .ed-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ed-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qbtn { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #c9b597; background: var(--card); color: var(--muted); font-size: 14px; line-height: 1; padding: 0; }
+/* 圖層那一排：按鈕平均分滿整列（放不下時才各自用需要的寬度、可左右滑） */
+.layers .chip { flex: 1 1 0; min-width: max-content; padding: 4px 8px; text-align: center; }
 .stage.hand { cursor: grab; } .stage.grabbing { cursor: grabbing; }
 .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
 .paper { width: min(100%, 100cqh); max-width: 100%; max-height: 100%; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 2px 10px rgba(74,59,50,.2); transform-origin: 0 0; touch-action: none; background: #fffdf7; }

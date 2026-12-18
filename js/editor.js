@@ -201,7 +201,7 @@ export function mount(view, opts) {
 
   const layerBtns = {};
   const setLayer = l => { layer = l; for (const k in layerBtns) layerBtns[k].classList.toggle('on', k === l); redraw(); };
-  const layerRow = isAcc ? null : h('div', { class: 'row scroll' },
+  const layerRow = isAcc ? null : h('div', { class: 'row scroll layers' },
     ...['limb', 'body', 'pat'].map(l => layerBtns[l] = h('button', { class: 'chip', onclick: () => setLayer(l) }, LAYER_NAMES[l])),
     BASES[d.base]?.shapes.length ? h('button', { class: 'chip', onclick: e => { guideOn = !guideOn; e.currentTarget.classList.toggle('on', guideOn); redraw(); } }, '底稿') : null,
     d.history?.length ? h('button', { class: 'chip', onclick: rollback }, '回到上一版') : null);
