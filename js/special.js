@@ -15,7 +15,7 @@ export const fakeBday = () => { try { return IS_BETA && localStorage.getItem(FAK
 
 export const BDAY_SLIDES = [
   ['在這個特別的日子裡', '為你獻上誠摯的祝福'],
-  ['這裡是一座屬於你的農場', '慢慢讓他變得熱鬧吧！'],
+  ['這裡是一座屬於你的農場', '慢慢讓它變得熱鬧吧！'],
   ['祝你生日快樂！', { text: '開發者 Victor', small: true }],
 ];
 const BDAY_ACC = ACC_ORDER.filter(id => ACC[id].season === 'bday');
