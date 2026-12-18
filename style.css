@@ -282,7 +282,7 @@ body.guiding .farm { top: calc(env(safe-area-inset-top) + 36px); }
 .op-txt { opacity: 0; transform: translateY(8px); transition: opacity 1.1s ease, transform 1.1s ease; }
 .op-txt.on { opacity: 1; transform: none; }
 .op-txt.quick { transition-duration: .3s; }
-.op-txt p { margin: .35em 0; font-size: 23px; letter-spacing: .08em; line-height: 1.5; }
+.op-txt p { margin: .35em 0; font-size: min(23px, 5.6vw); letter-spacing: .08em; line-height: 1.5; }
 .op-txt p.small { font-size: 17px; color: var(--muted); margin-top: .9em; }
 .op-note { font-size: 14px; color: var(--muted); max-width: 18em; margin: 0 auto; }
 .op-note:not(:empty) { margin-top: 10px; animation: fade .8s; }
