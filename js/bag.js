@@ -42,7 +42,7 @@ export function mount(view) {
   }
   function info(id) {
     const f = food(id);
-    sheet(h('div', { class: 'center' }, iconEl(id, 64), h('h3', {}, f.n), h('p', {}, f.d || '自己發明的東西。'), h('p', { class: 'muted small' }, `反應：${FX_LABEL[f.fx]}`)));
+    sheet(h('div', { class: 'center' }, iconEl(id, 64), h('h3', {}, f.n), h('p', {}, f.d || '自己發明的東西。'), FX_LABEL[f.fx] ? h('p', { class: 'muted small' }, `反應：${FX_LABEL[f.fx]}`) : null));
   }
   function mats() {
     return h('div', {}, h('p', { class: 'muted small' }, '樹枝、石頭、黏土、葉子、花瓣、糯米在各區採集點撿；蜂蜜、紅豆可以在雜貨攤買，打獵也有機會拿到；羽毛、布料只有打獵才找得到。'),
@@ -151,7 +151,7 @@ export function mount(view) {
     const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => pickI(e, ev.currentTarget) }, el(e, 28))),
       cuDraw ? h('button', { class: 'chip' + (icon === cuDraw ? ' on' : ''), onclick: ev => pickI(cuDraw, ev.currentTarget) }, iconEl(cuDraw, 28)) : null,
       h('button', { class: 'chip', onclick: drawBtn }, el('pencil', 22), ' 自己畫'));
-    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'full', 'forget', 'recall'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
+    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'pond', 'full', 'forget', 'recall'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
     return h('div', {},
       h('p', { class: 'muted small' }, '發明你自己的「飼料」，想得到的都可以，用了不會消失。'),
       h('div', { class: 'card' }, h('div', { class: 'row' }, name), icons, h('label', { class: 'row' }, '動物的反應', fxs),
@@ -160,7 +160,7 @@ export function mount(view) {
           if (icon === cuDraw) cuDraw = null; cuIcon = null; cuName = '';
           S.meta.custom.push({ id: 'cu_' + uid(), n, i: icon, fx, aff: 2, full: ['yum', 'sparkle'].includes(fx) ? 20 : 0 }); saveMeta(); award('custom'); toast(`發明了「${n}」`); render();
         } }, '發明！')),
-      h('div', { class: 'list' }, ...S.meta.custom.map(c => h('div', { class: 'card row' }, iconEl(c.id, 36), h('div', { class: 'grow' }, c.n, h('div', { class: 'muted small' }, FX_LABEL[c.fx])),
+      h('div', { class: 'list' }, ...S.meta.custom.map(c => h('div', { class: 'card row' }, iconEl(c.id, 36), h('div', { class: 'grow' }, c.n, h('div', { class: 'muted small' }, FX_LABEL[c.fx] || '')),
         h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); dropDraw(c.i); render(); }) }, el('trash', 24))))));
   }
   render();

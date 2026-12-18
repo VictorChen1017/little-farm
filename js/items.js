@@ -90,7 +90,7 @@ if (!KEEP_ON) for (const f of Object.values(FOODS)) if (f.keep) f.d = f.d.replac
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',
   eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', onsen: '泡溫泉', credit: '拿到學分', scared: '嚇一跳', forget: '忘記你是誰', recall: '想起一切',
-  sneeze: '打噴嚏', grow: '變大', tiny: '變小', blush: '害羞臉紅', twirl: '原地轉圈圈', hop: '跳高高', vanish: '隱形', rainbow: '變彩虹色', sing: '唱歌', burp: '打嗝冒泡泡', fire: '噴小火', float: '飄起來' };
+  sneeze: '打噴嚏', grow: '變大', tiny: '變小', blush: '害羞臉紅', twirl: '原地轉圈圈', hop: '跳高高', vanish: '隱形', rainbow: '變彩虹色', sing: '唱歌', burp: '打嗝冒泡泡', fire: '噴小火', float: '飄起來', pond: '池塘的朋友最愛吃', dig: '敲敲挖到東西' };
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
 export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap', 'loupe', 'crystalneck', 'amberpend', 'fossilpin', 'obsglasses', 'gemclip'];
 
