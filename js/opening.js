@@ -19,17 +19,17 @@ export async function opening({ slides, intro, music, musicAt = slides.length, n
   document.body.append(root); document.body.classList.add('opening-on');
   // 等字型（新文字可能要從網路補字），最多等 2 秒
   try { const all = slides.flat().map(l => typeof l === 'string' ? l : l.text).join(''); await Promise.race([document.fonts.load('24px Iansui', all), new Promise(r => setTimeout(r, 2000))]); } catch { }
-  let i = -1, timer = 0, phase = 'wait', introDone = !intro, musicDone = !music, asked = false;
+  let i = -1, timer = 0, shownAt = 0, phase = 'wait', introDone = !intro, musicDone = !music, asked = false;
   const later = (fn, ms) => { clearTimeout(timer); timer = setTimeout(fn, ms); };
   const locked = () => !!(intro || music) && soundWanted() && !audioOn();
   // 看現在播到哪一張，決定放前奏還是主旋律；還不能出聲就先不放，等點一下再補
   function sound() {
     if (!audioOn()) return;
     if (phase === 'reveal' || phase === 'end' || i >= musicAt) { if (!musicDone) { musicDone = introDone = true; try { music(); } catch { } } }
-    else if (!introDone && i >= 0) { introDone = true; try { intro(); } catch { } }
+    else if (!introDone && i >= 0) { introDone = true; try { intro((performance.now() - shownAt) / 1000); } catch { } } // 晚解鎖就從前奏的同一個位置接著放
   }
   function show(k) {
-    i = k; const last = i === slides.length - 1;
+    i = k; shownAt = performance.now(); const last = i === slides.length - 1;
     txt.replaceChildren(...slides[i].map(l => typeof l === 'string' ? h('p', {}, l) : h('p', { class: l.small ? 'small' : '' }, l.text)));
     txt.classList.remove('on'); void txt.offsetWidth; txt.classList.add('on'); phase = 'in'; sound();
     if (locked() && !asked) { hint.textContent = '點一下畫面，打開音樂 ♪'; hint.classList.add('on'); }

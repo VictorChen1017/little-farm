@@ -19,7 +19,7 @@ function ctx() {
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
   master.connect(comp).connect(ac.destination);
   sfx = ac.createGain(); sfx.connect(master);
-  amb = ac.createGain(); amb.connect(master);
+  amb = ac.createGain(); amb.gain.value = 0; amb.connect(master); // 從 0 開始，再慢慢調到該有的音量
   // 小小的回音，讓音樂盒有一點空間感
   wet = ac.createGain(); wet.gain.value = .22;
   const dl = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
@@ -99,8 +99,8 @@ function bell(m, t, v = 1, dest = sfx) {
   tone('sine', f, t, .002, .12 * v, 1.7, dest); tone('sine', f * 2, t, .002, .045 * v, .9, dest);
   tone('sine', f * 2.76, t, .001, .03 * v, .45, dest); tone('sine', f * 5.4, t, .001, .018 * v, .18, dest);
 }
-// 雪橇鈴：幾個很高的小鈴一起抖一下（用純音，不用雜訊，才不會變成沙沙聲）
-function jingle(t, v = 1) { for (let k = 0; k < 5; k++) tone('sine', 4800 + Math.random() * 2600, t + Math.random() * .035, .001, .011 * v, .1 + Math.random() * .12); }
+// 雪橇鈴：三個固定的高音同時輕輕「鈴」一下（固定音高、不隨機，聽起來才乾淨，不會變成一團亂）
+function jingle(t, v = 1) { [5600, 6720, 7900].forEach((f, k) => tone('sine', f, t + k * .012, .001, .008 * v, .12)); }
 // 依拍子播一串音：[音高, 第幾拍, 長幾拍]
 function seq(inst, notes, bpm, t0, v) { const b = 60 / bpm; for (const [m, at, len = 1] of notes) if (m) inst(m, t0 + at * b, len * b, v); }
 
@@ -154,32 +154,60 @@ export function band(kind = 'dance') { // 整個管樂團：跳舞（'birthday' 
   for (let k = 0; k < 8; k++) { drum(t + k * b, k % 2 ? 'snare' : 'kick', .3); drum(t + (k + .5) * b, 'hat', .25); }
 }
 // ── 生日開場：聖誕風的鈴鐺 ──
-// 前奏（第一張字卡）：雪橇鈴慢慢變大聲，鈴鐺往上爬，大約 4 秒，剛好接到第二張卡的主旋律
-export function bdayIntro() {
-  if (!ready()) return; const t = ac.currentTime + .05;
-  for (let k = 0; k < 16; k++) jingle(t + k * .25, .25 + k * .05);
-  [[72, .2], [76, .7], [79, 1.2], [84, 1.7], [79, 2.4], [83, 2.9], [86, 3.4]].forEach(([m, at]) => bell(m + 12, t + at, .55));
-  piano(48, t + .2, .5); piano(43, t + 2.4, .5);
+// 不一次把整首歌排進聲音時鐘：iPhone 剛解鎖時時鐘會突然往前跳，一次排好的音符就會全部擠在同一瞬間響（一陣很亂的聲音）。
+// 改成「邊播邊排」：用畫面的時鐘對時，每 0.09 秒只排接下來 0.35 秒的音；已經來不及的音直接跳過，不補播。
+// 同一時間只會有一條生日音軌：開始新的就先停掉舊的（前奏不會疊到主旋律上）。
+let track = null;
+function playTrack(evs, from = 0) {
+  stopTrack(); evs.sort((a, b) => a[0] - b[0]);
+  const t0 = performance.now() - from * 1000 + 100, me = { i: 0, id: 0 };
+  const step = () => {
+    if (track !== me) return;
+    if (ready()) {
+      const now = performance.now(), ct = ac.currentTime;
+      while (me.i < evs.length) {
+        const [at, fn] = evs[me.i], d = (t0 + at * 1000 - now) / 1000;
+        if (d > .35) break;
+        me.i++;
+        if (d > -.08) fn(ct + Math.max(.03, d));
+      }
+    }
+    if (me.i < evs.length) me.id = setTimeout(step, 90); else track = null;
+  };
+  track = me; step();
+}
+export function stopTrack() { if (track) clearTimeout(track.id); track = null; }
+// 前奏（第一張字卡）：鈴鐺一拍一個音往上爬、雪橇鈴輕輕跟著拍子，大約 3 秒，留一點餘音接到第二張卡的主旋律。
+// from：第一張卡已經出現幾秒了（晚一點才解鎖聲音時，從同一個位置接著放，不會拖到主旋律）
+export function bdayIntro(from = 0) {
+  if (!ready()) return; const ev = [], b = .5; // 和主旋律同一個速度（每拍 0.5 秒）
+  // 鈴鐺慢慢往上爬：Do Mi Sol Do，再 Si Re，停在 Sol 前面等主旋律進來
+  [[72, 1], [76, 2], [79, 3], [84, 4], [83, 5.5], [86, 6]].forEach(([m, at]) => ev.push([at * b, t => bell(m + 12, t, .6)]));
+  ev.push([1 * b, t => piano(48, t, .45)], [5.5 * b, t => piano(43, t, .45)]);
+  for (let k = 2; k <= 7; k++) { const v = .3 + k * .06; ev.push([k * b, t => jingle(t, v)]); }
+  playTrack(ev, from);
 }
 // 生日快樂歌（公版旋律），3/4 拍、每分鐘 120 拍，大約 13 秒：鈴鐺唱主旋律，音樂盒和鋼琴墊華爾滋伴奏，每拍搖雪橇鈴
 export function bdaySong() {
-  if (!ready()) return; const t = ac.currentTime + .05, b = 60 / 120;
+  if (!ready()) return; const b = 60 / 120, ev = [];
   const mel = [[67, 0, .75], [67, .75, .25], [69, 1], [67, 2], [72, 3], [71, 4, 2],
     [67, 6, .75], [67, 6.75, .25], [69, 7], [67, 8], [74, 9], [72, 10, 2],
     [67, 12, .75], [67, 12.75, .25], [79, 13], [76, 14], [72, 15], [71, 16], [69, 17, 2],
     [77, 19, .75], [77, 19.75, .25], [76, 20], [72, 21], [74, 22], [72, 23, 3]];
-  for (const [m, at] of mel) { bell(m + 12, t + at * b, .9); box(m, t + at * b, .35); }
+  for (const [m, at] of mel) ev.push([at * b, t => { bell(m + 12, t, .9); box(m, t, .35); }]);
   // 每小節：第一拍低音，第二、三拍和弦（C / G / F）
   const C = [60, 64, 67], G = [59, 62, 67], F = [60, 65, 69];
   const bars = [[1, 48, C], [4, 43, G], [7, 43, G], [10, 48, C], [13, 48, C], [16, 41, F], [20, 48, C], [22, 43, G]];
   for (const [at, root, ch] of bars) {
-    piano(root, t + at * b, .55);
+    ev.push([at * b, t => piano(root, t, .55)]);
     const n = at === 20 || at === 22 ? 2 : 3;
-    for (let k = 1; k < n; k++) ch.forEach(m => box(m, t + (at + k) * b, .16));
+    for (let k = 1; k < n; k++) ev.push([(at + k) * b, t => ch.forEach(m => box(m, t, .16))]);
   }
-  piano(48, t + 23 * b, .6); [72, 76, 79, 84].forEach((m, i) => bell(m + 12, t + (23 + i * .12) * b, .45));
+  ev.push([23 * b, t => piano(48, t, .6)]);
+  [72, 76, 79, 84].forEach((m, i) => ev.push([(23 + i * .12) * b, t => bell(m + 12, t, .45)]));
   const down = [1, 4, 7, 10, 13, 16, 20, 23];
-  for (let k = 1; k <= 25; k++) jingle(t + k * b, down.includes(k) ? .9 : .45);
+  for (let k = 1; k <= 25; k++) { const v = down.includes(k) ? .9 : .45; ev.push([k * b, t => jingle(t, v)]); }
+  playTrack(ev);
 }
 export function soft(kind) { // 輕音樂：相簿＝鋼琴、日記＝吉他
   if (!ready()) return; const t = ac.currentTime + .03;
@@ -249,6 +277,9 @@ export const audioOn = () => ready();
 export async function wakeAudio() {
   const c = ctx(); if (!c) return false;
   if (c.state !== 'running') { try { await c.resume(); } catch { } }
+  // iPhone 剛恢復時，聲音的時鐘可能還停著；等它真的開始走（最多 0.3 秒）再放音樂
+  const t0 = c.currentTime;
+  for (let k = 0; k < 10 && c.state === 'running' && c.currentTime === t0; k++) await new Promise(r => setTimeout(r, 30));
   return ready();
 }
 // 開場時把環境音（風、水、蟲）先關小，結束再放回來；使用者自己有沒有開聲音
