@@ -2,7 +2,7 @@
 // 公開的程式碼裡只放雜湊值，不放日期和連結碼本身。
 // 4.3 起：改成打開遊戲時的生日開場動畫（js/opening.js），送一組生日限定飾品，不送星星；新玩家看完才進取名和新手教學。
 import { S, saveMeta } from './store.js';
-import { band } from './sound.js';
+import { bdayIntro, bdaySong } from './sound.js';
 import { ACC, ACC_ORDER } from './acc.js';
 import { IS_BETA } from './version.js';
 import { opening } from './opening.js';
@@ -48,7 +48,7 @@ export async function checkSpecial(next) {
 export function showSpecial(preview, onEnd) {
   const names = BDAY_ACC.map(id => ACC[id].name).join('、');
   opening({
-    slides: BDAY_SLIDES, music: () => band('birthday'), onEnd,
+    slides: BDAY_SLIDES, intro: bdayIntro, music: bdaySong, musicAt: 1, onEnd, // 第一張卡放鈴鐺前奏，第二張卡進生日快樂歌
     note: preview ? '（預覽：不會送飾品，也不會記錄已看過）' : `生日禮物：一組生日限定飾品（${names}），可以幫朋友戴上`,
   });
 }

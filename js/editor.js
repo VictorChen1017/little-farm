@@ -193,7 +193,6 @@ export function mount(view, opts) {
   const layerRow = isAcc ? null : h('div', { class: 'row scroll' },
     ...['limb', 'body', 'pat'].map(l => layerBtns[l] = h('button', { class: 'chip', onclick: () => setLayer(l) }, LAYER_NAMES[l])),
     BASES[d.base]?.shapes.length ? h('button', { class: 'chip', onclick: e => { guideOn = !guideOn; e.currentTarget.classList.toggle('on', guideOn); redraw(); } }, '底稿') : null,
-    BASES[d.base]?.shapes.length ? h('button', { class: 'chip', onclick: applyGuide }, '＋底稿線條') : null,
     d.history?.length ? h('button', { class: 'chip', onclick: rollback }, '回到上一版') : null,
     h('button', { class: 'chip', onclick: help }, '？'));
   if (layerRow) { setLayer('body'); layerRow.querySelectorAll('.chip')[3]?.classList.toggle('on', guideOn); }
@@ -234,7 +233,7 @@ export function mount(view, opts) {
     stage,
     h('div', { class: 'row tools' }, toolBtns.pen, toolBtns.erase, toolBtns.fill, h('span', { class: 'sep' }), ...sizeBtns, h('span', { class: 'sep' }), undoB, redoB),
     h('div', { class: 'row scroll palette' }, ...swatches, picker),
-    h('div', { class: 'row brushbar' }, brushToggle), brushList,
+    h('div', { class: 'row brushbar between' }, brushToggle, !isAcc && BASES[d.base]?.shapes.length ? h('button', { class: 'chip brushtoggle', onclick: applyGuide }, '＋底稿線條') : null), brushList,
     layerRow,
     opts.del ? h('div', { class: 'row end' }, h('button', { class: 'btn small warn', onclick: () => confirmSheet('確定要刪除嗎？刪掉就找不回來囉。', '刪除', async () => { clearTimeout(saveT); dead = true; opts.del(); }) }, artEl('trash', 20), ' 刪除這張')) : null);
   view.append(root);

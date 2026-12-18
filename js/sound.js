@@ -1,11 +1,11 @@
 // 遊戲音效：全部用 Web Audio 即時合成，不載任何音檔。
 // 基調是音樂盒／拇指琴（介面、獎勵、採集）；特別時刻才用管樂與輕音樂：
 //   小號/法國號 = 新地圖、成就階段完成；長笛 = 親密度升級、新朋友放進農場；
-//   整個管樂團 = 生日彩蛋、麥克風/演唱會門票跳舞；鋼琴/吉他 = 夜晚、相簿、日記。
+//   整個管樂團 = 麥克風/演唱會門票跳舞；鈴鐺（聖誕風）= 生日開場；鋼琴/吉他 = 夜晚、相簿、日記。
 // 每個生態區有自己的環境音（風、水、蟲鳥），設定裡可以分開關。
 import { S } from './store.js';
 
-let ac, master, sfx, amb, wet, noiseBuf;
+let ac, master, sfx, amb, wet, noiseBuf, hushed = false;
 const on = () => S.meta?.sound !== false;
 const ambOn = () => S.meta?.amb !== false;
 const vol = () => S.meta?.vol ?? .8;
@@ -35,7 +35,7 @@ export function applyVol() {
   if (!ac) return;
   const t = ac.currentTime;
   master.gain.setTargetAtTime(on() ? vol() : 0, t, .05);
-  amb.gain.setTargetAtTime(ambOn() ? .55 : 0, t, .3);
+  amb.gain.setTargetAtTime(ambOn() && !hushed ? .55 : 0, t, .3);
 }
 const ready = () => on() && ctx() && ac.state === 'running';
 
@@ -93,6 +93,14 @@ function guitar(m, t, v = 1) {
   o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 8, t); lp.frequency.exponentialRampToValueAtTime(f * 1.2, t + .5);
   env(g, t, .003, .1 * v, 1.1); o.connect(lp).connect(g).connect(sfx); o.start(t); o.stop(t + 1.2);
 }
+// 鈴鐺（鐘琴）：亮的基音 + 不和諧的金屬泛音，尾音長長的
+function bell(m, t, v = 1, dest = sfx) {
+  const f = mf(m);
+  tone('sine', f, t, .002, .12 * v, 1.7, dest); tone('sine', f * 2, t, .002, .045 * v, .9, dest);
+  tone('sine', f * 2.76, t, .001, .03 * v, .45, dest); tone('sine', f * 5.4, t, .001, .018 * v, .18, dest);
+}
+// 雪橇鈴：幾個很高的小鈴一起抖一下（用純音，不用雜訊，才不會變成沙沙聲）
+function jingle(t, v = 1) { for (let k = 0; k < 5; k++) tone('sine', 4800 + Math.random() * 2600, t + Math.random() * .035, .001, .011 * v, .1 + Math.random() * .12); }
 // 依拍子播一串音：[音高, 第幾拍, 長幾拍]
 function seq(inst, notes, bpm, t0, v) { const b = 60 / bpm; for (const [m, at, len = 1] of notes) if (m) inst(m, t0 + at * b, len * b, v); }
 
@@ -135,24 +143,43 @@ export function flutePhrase(kind = 'lv') { // 長笛：親密度升級、新朋�
     [60, 64, 67, 72].forEach((m, i) => box(m, t + i * .27, .55));
   }
 }
-export function band(kind = 'dance') { // 整個管樂團：生日彩蛋、跳舞
+export function band(kind = 'dance') { // 整個管樂團：跳舞（'birthday' 轉給鈴鐺版生日快樂歌）
   if (!ready()) return; const t = ac.currentTime + .08;
-  if (kind === 'birthday') { // 生日快樂歌（公版旋律），3/4 拍
-    const mel = [[67, 0, .75], [67, .75, .25], [69, 1], [67, 2], [72, 3], [71, 4, 2],
-      [67, 6, .75], [67, 6.75, .25], [69, 7], [67, 8], [74, 9], [72, 10, 2],
-      [67, 12, .75], [67, 12.75, .25], [79, 13], [76, 14], [72, 15], [71, 16], [69, 17, 2],
-      [77, 19, .75], [77, 19.75, .25], [76, 20], [72, 21], [74, 22], [72, 23, 3]];
-    seq(flute, mel, 132, t, .11); seq(horn, mel.map(([m, a, l]) => [m - 12, a, l]), 132, t, .05);
-    seq(tuba, [[48, 0, 3], [43, 3, 3], [43, 6, 3], [48, 9, 3], [48, 12, 3], [53, 15, 3], [43, 18, 3], [48, 21, 2], [43, 23, 1], [48, 24, 2]], 132, t);
-    const b = 60 / 132; for (let k = 0; k < 26; k++) drum(t + k * b, k % 3 === 0 ? 'kick' : 'hat', .3);
-    return;
-  }
+  if (kind === 'birthday') return bdaySong();
   // 跳舞：輕快的兩小節進行曲，大約 4 秒
   const b = 60 / 150;
   seq(horn, [[72, 0, .5], [76, .5, .5], [79, 1, 1], [76, 2, .5], [79, 2.5, .5], [84, 3, 1], [81, 4, .5], [79, 4.5, .5], [76, 5, .5], [79, 5.5, .5], [84, 6, 2]], 150, t, .07);
   seq(flute, [[84, 0, 1], [88, 1, 1], [91, 3, 1], [88, 6, 2]], 150, t, .06);
   seq(tuba, [[48, 0], [55, 1], [48, 2], [55, 3], [53, 4], [55, 5], [48, 6, 2]], 150, t);
   for (let k = 0; k < 8; k++) { drum(t + k * b, k % 2 ? 'snare' : 'kick', .3); drum(t + (k + .5) * b, 'hat', .25); }
+}
+// ── 生日開場：聖誕風的鈴鐺 ──
+// 前奏（第一張字卡）：雪橇鈴慢慢變大聲，鈴鐺往上爬，大約 4 秒，剛好接到第二張卡的主旋律
+export function bdayIntro() {
+  if (!ready()) return; const t = ac.currentTime + .05;
+  for (let k = 0; k < 16; k++) jingle(t + k * .25, .25 + k * .05);
+  [[72, .2], [76, .7], [79, 1.2], [84, 1.7], [79, 2.4], [83, 2.9], [86, 3.4]].forEach(([m, at]) => bell(m + 12, t + at, .55));
+  piano(48, t + .2, .5); piano(43, t + 2.4, .5);
+}
+// 生日快樂歌（公版旋律），3/4 拍、每分鐘 120 拍，大約 13 秒：鈴鐺唱主旋律，音樂盒和鋼琴墊華爾滋伴奏，每拍搖雪橇鈴
+export function bdaySong() {
+  if (!ready()) return; const t = ac.currentTime + .05, b = 60 / 120;
+  const mel = [[67, 0, .75], [67, .75, .25], [69, 1], [67, 2], [72, 3], [71, 4, 2],
+    [67, 6, .75], [67, 6.75, .25], [69, 7], [67, 8], [74, 9], [72, 10, 2],
+    [67, 12, .75], [67, 12.75, .25], [79, 13], [76, 14], [72, 15], [71, 16], [69, 17, 2],
+    [77, 19, .75], [77, 19.75, .25], [76, 20], [72, 21], [74, 22], [72, 23, 3]];
+  for (const [m, at] of mel) { bell(m + 12, t + at * b, .9); box(m, t + at * b, .35); }
+  // 每小節：第一拍低音，第二、三拍和弦（C / G / F）
+  const C = [60, 64, 67], G = [59, 62, 67], F = [60, 65, 69];
+  const bars = [[1, 48, C], [4, 43, G], [7, 43, G], [10, 48, C], [13, 48, C], [16, 41, F], [20, 48, C], [22, 43, G]];
+  for (const [at, root, ch] of bars) {
+    piano(root, t + at * b, .55);
+    const n = at === 20 || at === 22 ? 2 : 3;
+    for (let k = 1; k < n; k++) ch.forEach(m => box(m, t + (at + k) * b, .16));
+  }
+  piano(48, t + 23 * b, .6); [72, 76, 79, 84].forEach((m, i) => bell(m + 12, t + (23 + i * .12) * b, .45));
+  const down = [1, 4, 7, 10, 13, 16, 20, 23];
+  for (let k = 1; k <= 25; k++) jingle(t + k * b, down.includes(k) ? .9 : .45);
 }
 export function soft(kind) { // 輕音樂：相簿＝鋼琴、日記＝吉他
   if (!ready()) return; const t = ac.currentTime + .03;
@@ -224,3 +251,6 @@ export async function wakeAudio() {
   if (c.state !== 'running') { try { await c.resume(); } catch { } }
   return ready();
 }
+// 開場時把環境音（風、水、蟲）先關小，結束再放回來；使用者自己有沒有開聲音
+export function hush(b) { hushed = b; applyVol(); }
+export const soundWanted = () => on();

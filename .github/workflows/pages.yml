@@ -28,10 +28,8 @@ jobs:
         with: { ref: dev, path: site/beta }
         continue-on-error: true
       - run: rm -rf site/.git site/.github site/beta/.git site/beta/.github
-      # 推 main 時 GitHub 還會自己跑一次「pages build and deployment」（只含正式版、沒有 /beta/），
-      # 它比較晚完成就會蓋掉這裡、讓測試版 404（2026-12-18 發生過）。先等它跑完再部署。
-      - if: github.event_name == 'push'
-        run: sleep 75
+      # Pages 的來源要設成 GitHub Actions（2026-12-18 已改）。如果又改回「從分支部署」，推 main 時 GitHub 會自己
+      # 再跑一次只含正式版的部署，蓋掉這裡、讓測試版 404；最後的複查會抓到並讓這次執行失敗。
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
