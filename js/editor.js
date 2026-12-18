@@ -92,21 +92,24 @@ export function mount(view, opts) {
   stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, view_.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
   const toLocal = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SIZE, (e.clientY - r.top) / r.height * SIZE]; };
 
-  const ptrs = new Map(); let pinch = null;
+  // 單指：依工具畫畫／填色／移動畫布（手）；雙指：任何工具都是縮放＋移動，不會畫到線
+  const ptrs = new Map(); let pinch = null, pan = null, pendFill = null;
   stage.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
     try { stage.setPointerCapture(e.pointerId); } catch {}
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 1) {
+      if (pinch) return; // 雙指放開一根又按回去：還在縮放中，不畫
+      if (tool === 'hand') { pan = { x: e.clientX, y: e.clientY, tx: view_.tx, ty: view_.ty }; stage.classList.add('grabbing'); return; }
       const [x, y] = toLocal(e);
-      if (tool === 'fill') {
-        const op = { t: 'fill', l: isAcc ? 'body' : layer, color, x: Math.round(x), y: Math.round(y) };
-        d.ops.push(op); redo = []; drawOp(L, op); redraw(); changed();
+      if (tool === 'fill') { // 放開時才填，避免雙指縮放時誤填
+        pendFill = { t: 'fill', l: isAcc ? 'body' : layer, color, x: Math.round(x), y: Math.round(y) };
         return;
       }
       stroke = { t: tool === 'erase' ? 'erase' : 'stroke', ...(tool === 'pen' && brush !== 'pen' ? { b: brush } : {}), l: isAcc ? 'body' : layer, color, width: tool === 'erase' ? size * 1.6 : size, points: [[r1(x), r1(y), e.pointerType === 'pen' ? r2(e.pressure || .5) : .8]], lt: e.timeStamp, lp: .8 };
     } else if (ptrs.size === 2) {
       if (stroke) { stroke = null; replay(L, d.ops); redraw(); }
+      pan = null; pendFill = null; stage.classList.remove('grabbing');
       const [a, b] = [...ptrs.values()], [ox, oy] = origin(), m0 = [(a.x + b.x) / 2, (a.y + b.y) / 2];
       pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), m0, ox, oy, l0: [(m0[0] - ox - view_.tx) / view_.s, (m0[1] - oy - view_.ty) / view_.s], s0: view_.s, t0: e.timeStamp, moved: 0 };
     }
@@ -122,6 +125,7 @@ export function mount(view, opts) {
       view_.tx = m[0] - pinch.ox - pinch.l0[0] * view_.s; view_.ty = m[1] - pinch.oy - pinch.l0[1] * view_.s;
       applyView(); return;
     }
+    if (pan) { view_.tx = pan.tx + e.clientX - pan.x; view_.ty = pan.ty + e.clientY - pan.y; applyView(); return; }
     if (!stroke) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     const t = L[stroke.l].x;
@@ -148,6 +152,12 @@ export function mount(view, opts) {
       if (ptrs.size === 0) { if (e.timeStamp - pinch.t0 < 300 && pinch.moved < 20) undo(); pinch = null; }
       return;
     }
+    if (pan) { pan = null; stage.classList.remove('grabbing'); return; }
+    if (pendFill) {
+      const op = pendFill; pendFill = null;
+      if (e.type === 'pointerup') { d.ops.push(op); redo = []; drawOp(L, op); redraw(); changed(); }
+      return;
+    }
     if (stroke) {
       tail(L[stroke.l].x, stroke);
       const { lt, lp, ...op } = stroke; d.ops.push(op); stroke = null; redo = [];
@@ -163,8 +173,8 @@ export function mount(view, opts) {
   const undoB = h('button', { class: 'tool', onclick: undo, title: '復原' }, '↶');
   const redoB = h('button', { class: 'tool', onclick: redoF, title: '重做' }, '↷');
   const toolBtns = {};
-  const setTool = t => { tool = t; for (const k in toolBtns) toolBtns[k].classList.toggle('on', k === t); syncBrushRow(); };
-  const sizeBtns = SIZES.map(sz => h('button', { class: 'tool size' + (sz === size ? ' on' : ''), onclick: ev => { size = lastSize = sz; sizeBtns.forEach(b => b.classList.remove('on')); ev.currentTarget.classList.add('on'); if (tool === 'fill') setTool('pen'); } }, h('i', { style: `width:${4 + sz * .7}px;height:${4 + sz * .7}px` })));
+  const setTool = t => { tool = t; for (const k in toolBtns) toolBtns[k].classList.toggle('on', k === t); stage.classList.toggle('hand', t === 'hand'); syncBrushRow(); };
+  const sizeBtns = SIZES.map(sz => h('button', { class: 'tool size' + (sz === size ? ' on' : ''), onclick: ev => { size = lastSize = sz; sizeBtns.forEach(b => b.classList.remove('on')); ev.currentTarget.classList.add('on'); if (tool === 'fill' || tool === 'hand') setTool('pen'); } }, h('i', { style: `width:${4 + sz * .7}px;height:${4 + sz * .7}px` })));
   toolBtns.pen = h('button', { class: 'tool', onclick: () => setTool('pen') }, artEl('pencil', 28));
   // 進階筆刷：可摺疊的一排
   const brushBtns = {};
@@ -180,10 +190,11 @@ export function mount(view, opts) {
   setBrush(brush);
   toolBtns.erase = h('button', { class: 'tool', onclick: () => setTool('erase') }, artEl('eraser', 28));
   toolBtns.fill = h('button', { class: 'tool', onclick: () => setTool('fill') }, artEl('bucket', 28));
+  toolBtns.hand = h('button', { class: 'tool', title: '移動畫布', onclick: () => setTool('hand') }, artEl('palm', 28));
   setTool('pen');
 
   const swatches = [];
-  const setColor = c => { color = lastColor = c; swatches.forEach(s => s.classList.toggle('on', s.dataset.c === c)); picker.value = c; if (tool === 'erase') setTool('pen'); };
+  const setColor = c => { color = lastColor = c; swatches.forEach(s => s.classList.toggle('on', s.dataset.c === c)); picker.value = c; if (tool === 'erase' || tool === 'hand') setTool('pen'); };
   const picker = h('input', { type: 'color', class: 'picker', value: color, oninput: e => setColor(e.target.value) });
   for (const c of PALETTE) { const s = h('button', { class: 'sw', style: `background:${c}`, 'data-c': c, onclick: () => setColor(c) }); swatches.push(s); }
   setColor(color);
@@ -193,8 +204,7 @@ export function mount(view, opts) {
   const layerRow = isAcc ? null : h('div', { class: 'row scroll' },
     ...['limb', 'body', 'pat'].map(l => layerBtns[l] = h('button', { class: 'chip', onclick: () => setLayer(l) }, LAYER_NAMES[l])),
     BASES[d.base]?.shapes.length ? h('button', { class: 'chip', onclick: e => { guideOn = !guideOn; e.currentTarget.classList.toggle('on', guideOn); redraw(); } }, '底稿') : null,
-    d.history?.length ? h('button', { class: 'chip', onclick: rollback }, '回到上一版') : null,
-    h('button', { class: 'chip', onclick: help }, '？'));
+    d.history?.length ? h('button', { class: 'chip', onclick: rollback }, '回到上一版') : null);
   if (layerRow) { setLayer('body'); layerRow.querySelectorAll('.chip')[3]?.classList.toggle('on', guideOn); }
 
   function applyGuide() {
@@ -209,7 +219,8 @@ export function mount(view, opts) {
   }
   function help() {
     sheet(h('div', { class: 'help' }, h('h3', {}, '小提示'),
-      h('p', {}, '單指畫畫，雙指捏開放大、拖曳移動畫布，雙指點一下＝復原。也可以用畫布角落的 ＋ － ↺。'),
+      h('p', {}, '想畫細節時，用兩根手指捏開放大、兩指一起拖就能移動畫布（任何工具都可以，不會畫到線）；兩指點一下＝復原。'),
+      h('p', {}, '選工具列的「手」，單指拖曳就能移動畫布，不會畫到。畫布角落的 ＋ － ↺ 也能縮放、回到原大小。'),
       h('p', {}, '點「筆刷」可以打開進階筆刷：細線、蠟筆、噴漆、點點、螢光筆、直線、圓圈，放大後配最細的尺寸畫細節。'),
       h('p', {}, '「腳與尾巴」圖層在農場裡會擺動，讓動物走路更生動。'),
       h('p', {}, '油漆桶會填滿線條圍起來的區域。所有東西都隨時存好，之後也能再回來修改。')));
@@ -228,10 +239,10 @@ export function mount(view, opts) {
   const root = h('div', { class: 'editor' },
     h('header', { class: 'ed-head' },
       h('button', { class: 'btn ghost', onclick: () => leave(opts.back) }, '‹ 先存起來'),
-      h('b', {}, opts.title || ''),
+      h('div', { class: 'ed-title' }, h('b', {}, opts.title || ''), h('button', { class: 'qbtn', onclick: help, title: '小提示' }, '?')),
       h('button', { class: 'btn primary', 'data-coach': 'ed-done', onclick: () => leave(opts.done) }, '完成')),
     stage,
-    h('div', { class: 'row tools' }, toolBtns.pen, toolBtns.erase, toolBtns.fill, h('span', { class: 'sep' }), ...sizeBtns, h('span', { class: 'sep' }), undoB, redoB),
+    h('div', { class: 'row tools' }, toolBtns.pen, toolBtns.erase, toolBtns.fill, toolBtns.hand, h('span', { class: 'sep' }), ...sizeBtns, h('span', { class: 'sep' }), undoB, redoB),
     h('div', { class: 'row scroll palette' }, ...swatches, picker),
     h('div', { class: 'row brushbar between' }, brushToggle, !isAcc && BASES[d.base]?.shapes.length ? h('button', { class: 'chip brushtoggle', onclick: applyGuide }, '＋底稿線條') : null), brushList,
     layerRow,

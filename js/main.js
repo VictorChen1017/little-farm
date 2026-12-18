@@ -20,7 +20,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 // 暫時只認一根手指：畫布上第二根以後的觸點全部忽略（避免多指時畫面跳動）
 let activePtr = null;
 const onlyOne = e => {
-  if (e.target?.tagName !== 'CANVAS' || e.target.classList.contains('booth-cv')) return; // 拍貼機可以雙指縮放
+  if (e.target?.tagName !== 'CANVAS' || e.target.classList.contains('booth-cv') || e.target.classList.contains('paper')) return; // 拍貼機、畫畫頁可以雙指縮放
   if (e.type === 'pointerdown') { if (activePtr === null) activePtr = e.pointerId; else if (e.pointerId !== activePtr) { e.stopImmediatePropagation(); e.preventDefault(); } }
   else if (activePtr !== null && e.pointerId !== activePtr) { e.stopImmediatePropagation(); e.preventDefault(); }
 };

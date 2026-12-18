@@ -49,6 +49,10 @@ const A = {
   icefish: x => { x.beginPath(); x.moveTo(-14, 0); x.quadraticCurveTo(0, -11, 12, 0); x.quadraticCurveTo(0, 11, -14, 0); paint(x, '#cfe6f0'); path(x, [[-12, 0], [-20, -7], [-19, 7]], 1); paint(x, '#cfe6f0'); E(x, 6, -2, 1.6, 1.6); paint(x, INK, 1); path(x, [[-4, -5], [-2, 5]]); paint(x, null, 1); path(x, [[1, -6], [3, 5]]); paint(x, null, 1); },
   cactus: x => { x.beginPath(); x.roundRect(-5, -16, 10, 32, 5); paint(x, '#8cc084'); x.beginPath(); x.roundRect(-14, -6, 7, 12, 3.5); paint(x, '#8cc084'); x.beginPath(); x.roundRect(7, -10, 7, 12, 3.5); paint(x, '#8cc084'); },
   camera: x => { x.beginPath(); x.roundRect(-16, -9, 32, 22, 5); paint(x, '#fffaf0'); path(x, [[-6, -9], [-3, -14], [5, -14], [8, -9]]); paint(x, '#fffaf0'); E(x, 0, 2, 7, 7); paint(x, '#9bb7e8'); },
+  palm: x => { // 手工具：張開的手掌
+    for (const [a, top] of [[-9, -15], [-3, -19], [3, -18], [9, -13]]) { x.beginPath(); x.roundRect(a - 2.8, top, 5.6, 20, 2.8); paint(x, '#fbe3cc', 1.6); }
+    x.save(); x.translate(-11, 6); x.rotate(-.9); x.beginPath(); x.roundRect(-3, -11, 6, 14, 3); paint(x, '#fbe3cc', 1.6); x.restore();
+    x.beginPath(); x.roundRect(-12, -2, 24, 19, 8); paint(x, '#fbe3cc', 1.6); },
   hand: x => { x.beginPath(); x.roundRect(-4, -18, 8, 20, 4); paint(x, '#fbe3cc'); x.beginPath(); x.roundRect(-12, -2, 24, 18, 8); paint(x, '#fbe3cc'); },
   bush: x => { for (const [cx, cy, r, c] of [[-9, 4, 11, '#5f9e5c'], [9, 4, 11, '#6fae6a'], [0, -5, 12, '#7fbf78']]) { E(x, cx, cy, r, r * .85); paint(x, c, 1.6); } },
   twig: x => { path(x, [[-16, 10], [14, -8]]); paint(x, null, 5); x.strokeStyle = '#9a7356'; x.lineWidth = 3; x.stroke(); path(x, [[0, 2], [4, -10]]); paint(x, null, 2); },
