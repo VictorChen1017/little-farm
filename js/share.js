@@ -7,7 +7,7 @@
 import { S, uid, saveC, saveD, saveMeta, diary, deleteCreature } from './store.js';
 import { h, sheet, toast, confirmSheet, go, fmtDate, saveImage, dlName, IS_IOS } from './ui.js';
 import { BASES, BIOMES, MOVES } from './bases.js';
-import { ACC } from './acc.js';
+import { ACC, thumb } from './acc.js';
 import { bOpen } from './unlock.js';
 import { makeShareCard, scanCamera, scanImage } from './sharecard.js';
 
@@ -148,7 +148,12 @@ export function payload(c, t, k) {
   const d = S.drawings.get(c.drawingId);
   return { v: 1, t, o: S.meta.owner || '', id: c.id, k, c: { name: c.name, base: c.base, habitat: c.habitat, move: c.move, diet: c.diet, traits: c.traits || [], affection: t === 'l' ? c.affection || 0 : 0, outfits: builtinOutfits(c), outfit: c.outfit || 0 }, d: slim(simplify(d?.ops || [], SIMPLIFY)) };
 }
-const linkOf = code => code.length <= LINK_MAX ? location.origin + location.pathname + '#lf=' + code : null;
+// 遊戲網址：用這一頁自己的網址（repo 搬家也不用改程式）；測試版分享出去的連結指回正式版，因為朋友玩的是正式版
+export const gameURL = () => location.origin + location.pathname.replace(/index\.html$/, '').replace(/beta\/$/, '');
+const linkOf = code => code.length <= LINK_MAX ? gameURL() + '#lf=' + code : null;
+// 傳給朋友的整段文字：開頭說明＋遊戲網址＋歡迎詞，最後才是代碼；貼上時只抓 LF 開頭的那段，前面的字不影響
+const OPEN = { a: (n, o) => `${n} 從 ${o} 的小農場來玩囉！`, l: (n, o) => `${n} 從 ${o} 的小農場來你家借住囉！`, r: (n, o) => `${n} 在 ${o} 的小農場玩夠了，要回家囉！` };
+export const shareText = (code, kind = 'a', name = '') => [OPEN[kind]?.(name || '牠', S.meta.owner || '朋友') || '', '打開小農場 → 圖鑑 → 朋友的代碼，把整段貼上就好', gameURL(), '還沒玩過的話，歡迎一起來畫小動物、養農場！', code].join('\n');
 
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast('複製好了，貼給朋友吧'); return; } catch { }
@@ -156,34 +161,35 @@ async function copy(text) {
 }
 // 顯示卡片（5.3.0）：卡片圖＋分享卡片／存到相簿；代碼放在下面「用代碼分享」裡（卡片裝不下代碼時直接打開）
 // card = makeShareCard 的 Promise（回寄卡要在客人離開前先畫好）
-function codeSheet(title, note, code, onClose, card) {
+function codeSheet(title, note, code, onClose, card, { kind = 'a', name = '', preview = null } = {}) {
+  const text = shareText(code, kind, name);
   const link = linkOf(code), ta = h('textarea', { class: 'input codebox', readonly: true, rows: 4 }); ta.value = code;
   ta.addEventListener('focus', () => ta.select());
-  const pic = h('div', { class: 'share-card center' }, h('p', { class: 'muted small' }, '卡片畫畫中…'));
+  // 預覽只放角色畫像（比例正常）；完整的卡片在背景先畫好，按「分享卡片」「存到相簿」才用到（iPhone 的分享要在按下的當下叫出來）
+  const pic = h('div', { class: 'share-card center' }, preview);
   const tip = h('p', { class: 'muted small' });
   const codeArea = h('details', { class: 'drawer' }, h('summary', {}, h('b', {}, '用代碼分享'), h('span', { class: 'muted small' }, ' 掃不到卡片時用')), ta,
     link ? null : h('p', { class: 'muted small' }, '這隻畫得很細，代碼比較長，就不做成連結了，請複製代碼給朋友。'),
     h('div', { class: 'row wrap' },
-      h('button', { class: 'btn', onclick: () => copy(code) }, '複製代碼'),
+      h('button', { class: 'btn', onclick: () => copy(text) }, '複製代碼'),
       link ? h('button', { class: 'btn', onclick: () => copy(link) }, '複製連結') : null,
-      navigator.share ? h('button', { class: 'btn', onclick: () => navigator.share({ text: link || code }).catch(() => { }) }, '分享…') : null));
+      navigator.share ? h('button', { class: 'btn', onclick: () => navigator.share({ text }).catch(() => { }) }, '分享…') : null));
   const btns = h('div', { class: 'row wrap' });
   const s = sheet(h('div', {}, h('h3', {}, title), h('p', { class: 'muted small' }, note), pic, tip, btns, codeArea), { onClose });
   (card || Promise.resolve(null)).then(cd => {
-    if (!cd) { pic.remove(); codeArea.open = true; return; }
+    if (!cd) { codeArea.open = true; return; }
     const name = dlName(`${S.meta.owner || '我'}的小農場-${title}`);
-    pic.replaceChildren(h('img', { src: cd.url, class: 'full cardimg', alt: title }));
     tip.textContent = cd.qr ? '把卡片傳給朋友，朋友在「圖鑑 → 朋友的代碼」按「掃描卡片」或「從相簿選卡片」就能收下。'
-      : '這隻畫得很細，卡片裝不下代碼。傳卡片時，再按「複製代碼」把代碼一起貼給朋友。';
+      : '這隻畫得很細，卡片裝不下代碼。傳卡片時，再按「複製代碼」把整段文字一起貼給朋友。';
     if (!cd.qr) codeArea.open = true;
     const file = cd.blob && typeof File === 'function' ? new File([cd.blob], name + '.png', { type: 'image/png' }) : null;
     const canFiles = file && navigator.canShare?.({ files: [file] });
     btns.replaceChildren(
       canFiles ? h('button', { class: 'btn primary', onclick: () => navigator.share({ files: [file] }).catch(() => { }) }, '分享卡片') : null,
       h('button', { class: 'btn' + (canFiles ? '' : ' primary'), onclick: () => saveImage(cd.url, name) }, '存到相簿'),
-      cd.qr ? null : h('button', { class: 'btn', onclick: () => copy(code) }, '複製代碼'));
+      cd.qr ? null : h('button', { class: 'btn', onclick: () => copy(text) }, '複製代碼'));
     if (IS_IOS) btns.after(h('p', { class: 'muted small' }, 'iPhone 也可以長按卡片「加入照片」'));
-  }).catch(() => { pic.remove(); codeArea.open = true; });
+  }).catch(() => { codeArea.open = true; });
   return s;
 }
 
@@ -192,12 +198,12 @@ export function shareMenu(c, after) {
   if (c.guest) return toast('牠是借住在這裡的客人，不能再分享出去喔');
   const s = sheet(h('div', {}, h('h3', {}, `分享 ${c.name}`),
     h('div', { class: 'card' }, h('b', {}, '送朋友一份複本'), h('p', { class: 'muted small' }, '朋友貼上代碼就會收養一隻一模一樣的，牠還是會留在你的農場。'),
-      h('button', { class: 'btn primary', onclick: async () => { s.close(); const code = await pack(payload(c, 'a')); codeSheet('分享卡片', `朋友收下卡片就會收養一隻 ${c.name} 的複本，牠還是會留在你的農場。`, code, null, makeShareCard(c, 'a', code)); } }, '產生分享代碼')),
+      h('button', { class: 'btn primary', onclick: async () => { s.close(); const code = await pack(payload(c, 'a')); codeSheet('分享卡片', `朋友收下卡片就會收養一隻 ${c.name} 的複本，牠還是會留在你的農場。`, code, null, makeShareCard(c, 'a', code), { kind: 'a', name: c.name, preview: thumb(c, 150) }); } }, '產生分享代碼')),
     h('div', { class: 'card' }, h('b', {}, '借住到朋友家'), h('p', { class: 'muted small' }, `${c.name} 會去朋友的農場住一陣子，這段時間不在你的農場。朋友送牠回家時會給你一組回寄碼，貼上就會帶著日記和親密度回來。`),
       h('button', { class: 'btn', onclick: () => confirmSheet(`讓 ${c.name} 去朋友家住一陣子？`, '出發', async () => {
         const k = uid(); c.away = { k, at: Date.now() }; diary(c, '出發去朋友的農場住一陣子'); await saveC(c);
         const code = await pack(payload(c, 'l', k));
-        codeSheet('借住卡片', `朋友收下卡片，${c.name} 就會住過去。想反悔也可以在圖鑑叫牠回來。`, code, after, makeShareCard(c, 'l', code));
+        codeSheet('借住卡片', `朋友收下卡片，${c.name} 就會住過去。想反悔也可以在圖鑑叫牠回來。`, code, after, makeShareCard(c, 'l', code), { kind: 'l', name: c.name, preview: thumb(c, 150) });
       }) }, '產生借住代碼'))));
 }
 // 借住中：叫牠回來（沒有回寄碼也行，只是借住期間的日記和親密度就不會帶回來）
@@ -258,10 +264,10 @@ export function returnCode(c) {
 // 客人回家：產生回寄碼，客人離開這座農場
 export function sendHome(c, after) {
   confirmSheet(`送 ${c.name} 回家？會產生一組回寄碼，傳給${c.guest.from || '朋友'}就好。`, '送牠回家', async () => {
-    const g = c.guest, code = await returnCode(c), card = makeShareCard(c, 'r', code); await card.catch(() => { }); // 客人離開前先把卡片畫好
+    const g = c.guest, code = await returnCode(c), card = makeShareCard(c, 'r', code), pv = thumb(c, 150); await card.catch(() => { }); // 客人離開前先把卡片和畫像畫好
     S.meta.sentHome = [{ k: g.k, name: c.name, code, at: Date.now() }, ...(S.meta.sentHome || [])].slice(0, 5); await saveMeta();
     await deleteCreature(c); after?.();
-    codeSheet('回寄卡片', `${c.name} 出發回家了。把卡片傳給${g.from || '朋友'}，對方收下就會拿到牠在這裡的日記和親密度。之後也可以在「朋友的代碼」再複製一次回寄碼。`, code, null, card);
+    codeSheet('回寄卡片', `${c.name} 出發回家了。把卡片傳給${g.from || '朋友'}，對方收下就會拿到牠在這裡的日記和親密度。之後也可以在「朋友的代碼」再複製一次回寄碼。`, code, null, card, { kind: 'r', name: c.name, preview: pv });
   });
 }
 // 圖鑑上的「朋友的代碼」：貼上代碼收養、接客人、收回寄碼
@@ -287,7 +293,7 @@ export function pasteSheet(prefill = '', after) {
   const s = sheet(h('div', {}, h('h3', {}, '朋友的代碼'), h('p', { class: 'muted small' }, '朋友傳來的卡片或代碼都可以：分享卡會收養一份複本，借住卡讓朋友的動物來住一陣子，回寄卡讓你借出去的動物回家。'), scanRow, ta, msg,
     h('button', { class: 'btn primary wide', onclick: () => go2() }, '貼上'),
     recent.length ? h('h4', {}, '最近送回家的客人（回寄碼）') : null,
-    ...recent.map(r => h('div', { class: 'row' }, h('span', { class: 'grow small' }, `${r.name}・${fmtDate(r.at)}`), h('button', { class: 'btn small', onclick: () => copy(r.code) }, '複製回寄碼')))));
+    ...recent.map(r => h('div', { class: 'row' }, h('span', { class: 'grow small' }, `${r.name}・${fmtDate(r.at)}`), h('button', { class: 'btn small', onclick: () => copy(shareText(r.code, 'r', r.name)) }, '複製回寄碼')))));
 }
 // 打開帶 #lf= 的連結：先把網址裡的代碼拿掉，再問要不要收下
 export function fromLink() {

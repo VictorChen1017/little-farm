@@ -27,6 +27,8 @@ ok(share.startsWith('LF2.'), `分享代碼長度 ${share.length}`);
   const hj = Buffer.from(JSON.stringify({ v: 1, t: 'a', id: 'Q', c: { name: 'q' }, dn: 1e9 }));
   B(); await expectErr(sh.receive('LF2.' + zl.deflateRawSync(Buffer.concat([Buffer.from([hj.length]), hj, Buffer.from([0, 1, 2, 3, 255, 255, 255, 255, 15])])).toString('base64url')), 'LF2 筆劃數亂寫、資料不夠');
 }
+{ const t = sh.shareText(share, 'a', '咪咪'); ok(t.startsWith('咪咪 從 ') && t.includes('https://x/little-farm/') && !t.includes('/beta/') && t.endsWith(share), '複製的整段文字：開頭說明＋正式版網址＋代碼');
+  B(); const rt = await sh.receive(t); ok(rt.c.name === '咪咪', '整段文字貼上也收得到（前面的字略過）'); }
 B(); const before = drawnCount(); const r1 = await sh.receive('朋友傳來：' + share + ' 收下吧');
 const b = r1.c, bd = S.drawings.get(b.drawingId);
 ok(b.name === '咪咪' && b.base === 'cat' && b.id !== 'cA' && b.adopted?.src === 'cA', '收養到同名、同種、不同 id 的複本');

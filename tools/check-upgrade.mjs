@@ -86,8 +86,8 @@ for (const [label, rows] of Object.entries(FIX)) {
     [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('分享'))?.click(); await tick(); scan(`圖鑑 ${c.name} 分享選單`);
     // 5.3.0 分享卡片：按「產生分享代碼」，等卡片畫好
     const gen = [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('產生分享代碼'));
-    if (gen) { gen.click(); for (let i = 0; i < 60 && !document.querySelector('.share-card img') && !document.querySelector('details.drawer[open]'); i++) await tick();
-      scan(`圖鑑 ${c.name} 分享卡片`); cardsMade++; if (!document.querySelector('.share-card img')) fail(`圖鑑 ${c.name} 分享卡片沒畫出來`); } } catch (e) { fail(`圖鑑 ${c.name} 出錯：${e.message}`); } }
+    if (gen) { gen.click(); for (let i = 0; i < 60 && ![...document.querySelectorAll('.sheet button')].some(b => b.textContent === '存到相簿') && !document.querySelector('details.drawer[open]'); i++) await tick();
+      scan(`圖鑑 ${c.name} 分享卡片`); cardsMade++; if (![...document.querySelectorAll('.sheet button')].some(b => b.textContent === '存到相簿')) fail(`圖鑑 ${c.name} 分享卡片沒畫出來`); if (!document.querySelector('.share-card canvas')) fail(`圖鑑 ${c.name} 分享畫面沒有角色預覽`); } } catch (e) { fail(`圖鑑 ${c.name} 出錯：${e.message}`); } }
   document.querySelectorAll('.sheet-back').forEach(e => e.remove());
   [...document.querySelectorAll('button')].find(b => b.textContent.includes('朋友的代碼'))?.click(); await tick(); scan('朋友的代碼');
   if (!['掃描卡片', '從相簿選卡片'].every(t => [...document.querySelectorAll('.sheet button')].some(b => b.textContent.includes(t)))) fail('朋友的代碼沒有掃描按鈕');

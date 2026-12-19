@@ -68,6 +68,14 @@ export function dlName(prefix, t = Date.now()) {
   const m = (window.__S?.meta) || {}; const q = m.dlSeq && m.dlSeq.d === ds ? m.dlSeq : { d: ds, n: 0 }; q.n++; m.dlSeq = q; window.__saveMeta?.();
   return `${prefix}-${ds}-${String(q.n).padStart(2, '0')}`.replace(/[\\/:*?"<>|\s]+/g, '');
 }
+// 分享圖片：叫出手機的分享選單（iPhone 可以直接傳 LINE、存照片）；不支援分享檔案的瀏覽器就改成下載
+export async function shareImage(dataUrl, name) {
+  try {
+    const blob = await (await fetch(dataUrl)).blob(), file = new File([blob], `${name}.png`, { type: blob.type || 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  return saveImage(dataUrl, name);
+}
 export async function saveImage(dataUrl, name) {
   const blob = await (await fetch(dataUrl)).blob(), ext = blob.type.includes('png') ? 'png' : blob.type.includes('gif') ? 'gif' : 'jpg';
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}.${ext}`;

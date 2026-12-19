@@ -11,6 +11,8 @@ import qrcode from './vendor/qrcode.js';
 
 // 一張 QR 最多約 2900 字；卡片傳 LINE 會被縮小壓縮，實測縮成 1280 高的 JPEG 還讀得到的大約到 1250 字，留一點餘裕取 1200
 export const QR_MAX = 1200;
+// 容錯等級：中間放了小房子 logo，要比最低的 L 高（Victor 12-19 同意）
+export const QR_EC = 'M';
 const KIND = {
   a: { stamp: '分享卡', line: o => `來自 ${o} 的農場` },
   l: { stamp: '借住卡', line: o => `從 ${o} 的農場來借住` },
@@ -21,7 +23,7 @@ export const CARD_TEXT = '小農場分享卡借住卡回寄卡來自從的農場
 export function makeQR(code) {
   if (!code || code.length > QR_MAX) return null;
   // 第 23 版（109 格）的 QR，遊戲用的 jsQR 讀不出來（實測每次都失敗），遇到就改用第 24 版
-  const mk = v => { const q = qrcode(v, 'L'); q.addData(code, 'Byte'); q.make(); return q; };
+  const mk = v => { const q = qrcode(v, QR_EC); q.addData(code, 'Byte'); q.make(); return q; };
   try { const q = mk(0); return q.getModuleCount() === 23 * 4 + 17 ? mk(24) : q; } catch { return null; }
 }
 
@@ -54,10 +56,9 @@ export function drawShareCard(x, c, kind, code) {
   x.fillStyle = '#8c7a6b'; x.font = '24px Iansui, sans-serif'; x.fillText(K.line(owner), 0, 452);
   x.strokeStyle = '#d9c7ad'; x.setLineDash([6, 6]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(-230, 478); x.lineTo(230, 478); x.stroke(); x.setLineDash([]);
   if (q) {
-    const n = q.getModuleCount(), box = 470, y0 = 494, cell = (box - 24) / n;
+    const box = 470, y0 = 494;
     x.fillStyle = '#ffffff'; x.fillRect(-box / 2, y0, box, box); x.strokeStyle = '#d9c7ad'; x.lineWidth = 1.5; x.strokeRect(-box / 2, y0, box, box);
-    x.fillStyle = '#2b211b';
-    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(-box / 2 + 12 + k * cell, y0 + 12 + r * cell, cell + .3, cell + .3);
+    drawQR(x, q, -box / 2 + 12, y0 + 12, box - 24);
     x.fillStyle = '#4a3b32'; x.font = '21px Iansui, sans-serif'; x.fillText('打開小農場 → 圖鑑 → 朋友的代碼 → 掃描卡片', 0, 1000);
     x.fillStyle = '#8c7a6b'; x.font = '17px Iansui, sans-serif'; x.fillText('請用遊戲裡的掃描，不要用相機 App', 0, 1030);
   } else {
@@ -67,6 +68,29 @@ export function drawShareCard(x, c, kind, code) {
   }
   x.restore();
   return !!q;
+}
+
+// 好看一點的 QR：深咖啡圓點、三個角的定位框用主題色圓角方框、中間小房子 logo（遮住的點靠容錯補回來）
+// 實測（tools/render-sharecard.mjs）：點的半徑要 0.55 格（相鄰的點連在一起）jsQR 才讀得穩，0.46 格的小圓點一張都讀不到；
+// 容錯 Q 版本變大反而更難讀，用 M。QR 裡只放代碼（LF2.…），不放網址
+export const QR_INK = '#3b2a20', QR_CORNER = '#c0613f', LOGO = .2;
+export function drawQR(x, q, ox, oy, size) {
+  const n = q.getModuleCount(), cell = size / n, lg = Math.max(5, Math.round(n * LOGO) | 1), l0 = (n - lg) / 2;
+  const finder = (r, k) => (r < 7 || r >= n - 7) && (k < 7 || k >= n - 7) && !(r >= n - 7 && k >= n - 7);
+  const inLogo = (r, k) => r >= l0 && r < l0 + lg && k >= l0 && k < l0 + lg;
+  x.fillStyle = QR_INK;
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) {
+    if (!q.isDark(r, k) || finder(r, k) || inLogo(r, k)) continue;
+    x.beginPath(); x.arc(ox + (k + .5) * cell, oy + (r + .5) * cell, cell * .55, 0, Math.PI * 2); x.fill();
+  }
+  const rr = (px, py, w, rad, col) => { x.fillStyle = col; x.beginPath(); x.roundRect(px, py, w, w, rad); x.fill(); };
+  for (const [r, k] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+    const px = ox + k * cell, py = oy + r * cell;
+    rr(px, py, 7 * cell, 2.2 * cell, QR_CORNER); rr(px + cell, py + cell, 5 * cell, 1.5 * cell, '#ffffff'); rr(px + 2 * cell, py + 2 * cell, 3 * cell, cell, QR_INK);
+  }
+  const lx = ox + l0 * cell, ly = oy + l0 * cell, lw = lg * cell;
+  rr(lx + cell * .3, ly + cell * .3, lw - cell * .6, lw * .28, '#fffaf0'); x.strokeStyle = '#d9c7ad'; x.lineWidth = 1.2; x.stroke();
+  art(x, 'house', lx + lw / 2, ly + lw / 2 + lw * .02, lw * .62);
 }
 
 // 做成圖片：{ url（PNG）, qr（有沒有印 QR）, blob }

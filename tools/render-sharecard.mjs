@@ -16,7 +16,7 @@ globalThis.location = { pathname: '/little-farm/beta/', hostname: 'localhost', h
 const J = new URL('../js/', import.meta.url).href;
 const { S } = await import(J + 'store.js');
 const sh = await import(J + 'share.js');
-const { drawShareCard, makeQR, QR_MAX } = await import(J + 'sharecard.js');
+const { drawShareCard, makeQR, drawQR, QR_MAX } = await import(J + 'sharecard.js');
 const { guideOps } = await import(J + 'bases.js');
 const jsQR = (await import(J + 'vendor/jsqr.js')).default;
 // 簡單的貓（照底稿描）和畫很細的貓（每段描三次、很多花紋）
@@ -49,14 +49,18 @@ await one('card-simple', cat(6, 1), 'a', '小明');
 for (const st of (process.env.PROBE ? [1.8, 1.7, 1.6, 1.5, 1.4, 1.3, 1.2] : [2.4, 1.9])) await one('card-step' + st, cat(st, 1), 'a', '小明');
 await one('card-long', cat(1.2, 3), 'l', '小明');
 await one('card-return', cat(6, 1), 'r', '小華');
-// 每種長度的 QR 都要讀得到（qrcode-generator 第 23 版 jsQR 讀不出來，makeQR 會跳過）
-{ const miss = [];
-  for (let len = 100; len <= QR_MAX; len += 23) {
+// 每種長度的 QR 都要讀得到：和卡片一樣的畫法（圓點、主題色角、中間 logo），原尺寸和縮成 LINE 大小的 JPEG 各讀一次
+// （qrcode-generator 第 23 版 jsQR 讀不出來，makeQR 會跳過）
+{ const miss = [], { loadImage } = require(process.env.NAPI_CANVAS || '/opt/node-tools/node_modules/@napi-rs/canvas');
+  const read = c2 => jsQR(c2.getContext('2d').getImageData(0, 0, c2.width, c2.height).data, c2.width, c2.height)?.data;
+  for (let len = 100; len <= QR_MAX; len += 37) {
     let code = 'LF2.'; for (let i = 0; i < len - 4; i++) code += 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[(i * 7919 + len * 31) % 64];
-    const q = makeQR(code), n = q.getModuleCount(), m = 4, cv = createCanvas((n + 8) * m, (n + 8) * m), x = cv.getContext('2d');
-    x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
-    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 4) * m, (r + 4) * m, m, m);
-    if (jsQR(x.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.data !== code) miss.push(`${len} 字（第 ${(n - 17) / 4} 版）`);
+    const q = makeQR(code), cv = createCanvas(1000, 1000), x = cv.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 1000, 1000); drawQR(x, q, 30, 30, 940);
+    const sm = createCanvas(590, 590); sm.getContext('2d').drawImage(cv, 0, 0, 590, 590);
+    const im = await loadImage(sm.toBuffer('image/jpeg', 70)), back = createCanvas(590, 590); back.getContext('2d').drawImage(im, 0, 0);
+    const a = read(cv) === code, b = read(back) === code;
+    if (!a || !b) miss.push(`${len} 字（第 ${(q.getModuleCount() - 17) / 4} 版${a ? '' : '、原圖'}${b ? '' : '、縮小'}讀不到）`);
   }
   console.log(miss.length ? '✗' : '✓', `100～${QR_MAX} 字的 QR 都讀得到`, miss.join('、')); if (miss.length) bad++; }
 console.log(bad ? `有 ${bad} 張沒過` : '卡片全部通過', '→', out); process.exit(bad ? 1 : 0);

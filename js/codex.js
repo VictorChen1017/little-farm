@@ -3,7 +3,7 @@ import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, HIDDEN, award,
 import { give, nameOf, iconEl, FX_LABEL, FOODS, RECIPES } from './items.js';
 import { MINERALS, TIER_NAME, BOOKS } from './minerals.js';
 import { checkBooks } from './rock.js';
-import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, dlName, IS_IOS } from './ui.js';
+import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, shareImage, dlName, IS_IOS } from './ui.js';
 import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
 import { thumb } from './acc.js';
@@ -76,7 +76,9 @@ export function mount(view, focusId) {
     const url = await makeCard(c);
     sheet(h('div', { class: 'center' }, h('h3', {}, `${c.name} 的小卡片`), h('img', { src: url, class: 'full cardimg' }),
       IS_IOS ? h('p', { class: 'muted small' }, 'iPhone 也可以長按圖片「加入照片」') : null,
-      h('button', { class: 'btn primary wide', onclick: () => saveImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '下載圖片')));
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary grow', onclick: () => shareImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '分享'),
+        h('button', { class: 'btn grow', onclick: () => saveImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '下載圖片'))));
   }
   // 成就章：四個階段，前一階段全部完成才看得到下一階段；完成一階段可以領獎勵
   function badges() {
