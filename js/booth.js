@@ -18,9 +18,9 @@ const FRAMES = { // 相紙 = 外框的樣子；裡面的背景另外選
   // 5.1 新相紙（日系為主、韓系為輔）。under：挖空前畫在外框上；over：挖空後蓋在照片邊緣；caption：自己畫下面的字
   film_id: { frame: '#eef3f8', tape: null, ink: '#3d4a5c', sub: '#6a7a8c', // 證件照：上方藍色抬頭、下方欄位和條碼
     over(x, W, H, [ix, iy, iw]) { x.fillStyle = 'rgba(91,127,168,.94)'; x.beginPath(); x.roundRect(ix, iy, iw, 58, [18, 18, 0, 0]); x.fill(); x.fillStyle = '#fffaf0'; x.textAlign = 'left'; x.font = 'bold 24px sans-serif'; x.fillText('PET ID', ix + 22, iy + 38); x.font = '24px Iansui, sans-serif'; x.textAlign = 'right'; x.fillText('寵物證件照', ix + iw - 22, iy + 38); },
-    caption(x, W, H, names, owner, ds) { x.textAlign = 'left'; x.fillStyle = '#3d4a5c'; x.font = '34px Iansui, sans-serif'; x.fillText(`姓名　${names}`, 44, H - 86, W - 210); x.font = '22px Iansui, sans-serif'; x.fillStyle = '#6a7a8c'; x.fillText(`住址　${owner}的小屋`, 44, H - 50, W - 210); x.fillText(`發證　${ds}`, 44, H - 20, W - 210);
+    caption(x, W, H, names, owner, ds) { x.textAlign = 'left'; x.fillStyle = '#3d4a5c'; x.font = '34px Iansui, sans-serif'; x.fillText(`姓名　${names}`, 44, H - 86, W - 210); x.font = '22px Iansui, sans-serif'; x.fillStyle = '#6a7a8c'; x.fillText(`住址　${owner}的小屋`, 44, H - 50, W - 240); x.fillText(`發證　${ds}`, 44, H - 20, W - 240);
       x.fillStyle = '#3d4a5c'; let bx = W - 150; for (let k = 0; k < 34; k++) { const w = 1 + (k * 7 % 3); x.fillRect(bx, H - 104, w, 70); bx += w + 1.6; }
-      x.strokeStyle = '#d96c6c'; x.lineWidth = 3; x.beginPath(); x.arc(W - 70, H - 124, 19, 0, 7); x.stroke(); x.fillStyle = '#d96c6c'; x.font = '15px Iansui, sans-serif'; x.textAlign = 'center'; x.fillText('認證', W - 70, H - 119); } },
+      x.save(); x.translate(W - 154, H - 30); x.rotate(-.18); x.globalAlpha = .85; x.strokeStyle = '#d96c6c'; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 19, 0, 7); x.stroke(); x.fillStyle = '#d96c6c'; x.font = '15px Iansui, sans-serif'; x.textAlign = 'center'; x.fillText('認證', 0, 5); x.restore(); } }, // 5.2：認證章蓋在條碼左下角
   film_y2k: { frame: '#e6d8f5', tape: '#c4ecf0', ink: '#5a4a8a', sub: '#7a6aa8', // Y2K：彩虹鐳射漸層＋四角星＋像素愛心
     under(x, W, H) { const g = x.createLinearGradient(0, 0, W, H); for (const [p, c] of [[0, '#f7c6e8'], [.35, '#d8ccf7'], [.65, '#c4ecf0'], [1, '#fbe7c6']]) g.addColorStop(p, c); x.fillStyle = g; x.fillRect(0, 0, W, H);
       const spark = (sx, sy, r) => { x.beginPath(); x.moveTo(sx, sy - r); x.quadraticCurveTo(sx, sy, sx + r, sy); x.quadraticCurveTo(sx, sy, sx, sy + r); x.quadraticCurveTo(sx, sy, sx - r, sy); x.quadraticCurveTo(sx, sy, sx, sy - r); x.fill(); };
@@ -40,6 +40,20 @@ const FRAMES = { // 相紙 = 外框的樣子；裡面的背景另外選
       x.fillStyle = '#f4a7b9'; const ht = (cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy + r); x.bezierCurveTo(cx - r * 1.6, cy - r * .2, cx - r * .8, cy - r * 1.4, cx, cy - r * .5); x.bezierCurveTo(cx + r * .8, cy - r * 1.4, cx + r * 1.6, cy - r * .2, cx, cy + r); x.fill(); };
       for (const [cx, cy, r] of [[20, 200, 10], [580, 300, 12], [22, 560, 9], [578, 640, 10]]) ht(cx, cy, r); } },
 };
+// 5.2：連拍相紙的範例小圖（2×2 四格，每格動物跳的高度不一樣），拍貼機和雜貨攤都用
+export function gridSample(c, size = 64) {
+  const W = size, H = Math.round(size * 1.25), dpr = Math.min(2, devicePixelRatio || 1), cv = document.createElement('canvas');
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.className = 'grid-sample';
+  const x = cv.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = '#e4f3e2'; x.beginPath(); x.roundRect(0, 0, W, H, 6); x.fill();
+  const g = W * .06, cw = (W - g * 3) / 2, pic = c ? thumb(c, 48) : null;
+  for (let k = 0; k < 4; k++) { const cx = g + (k % 2) * (cw + g), cy = g + Math.floor(k / 2) * (cw + g);
+    x.fillStyle = '#fffaf0'; x.beginPath(); x.roundRect(cx, cy, cw, cw, 3); x.fill();
+    const hop = [0, .16, .24, .1][k] * cw, s = cw * .78;
+    if (pic) x.drawImage(pic, cx + (cw - s) / 2, cy + (cw - s) / 2 + cw * .08 - hop, s, s);
+    else { x.fillStyle = '#f4a7b9'; x.beginPath(); x.arc(cx + cw / 2, cy + cw * .58 - hop, cw * .22, 0, 7); x.fill(); } }
+  x.fillStyle = '#7a8a6a'; x.fillRect(W * .25, H - H * .1, W * .5, 2);
+  return cv;
+}
 const GRIDS = [2]; // 連拍相紙：5.1 起只留 2×2（3×3、4×4 每格太小）
 export const IN = [30, 30, 540, 590]; // 背景照片的範圍
 const STAMPS = ['heartRed', 'star', 'sparkle', 'note'];
@@ -72,7 +86,7 @@ export function frameCanvas(fr, names, owner, ds) {
   if (f.star) { for (let i = 0; i < 90; i++) { x.globalAlpha = .4 + Math.random() * .6; x.fillStyle = f.star; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 0, 7); x.fill(); } x.globalAlpha = 1; x.save(); x.beginPath(); x.arc(W - 62, H - 70, 26, 0, 7); x.arc(W - 50, H - 80, 23, 0, 7, true); x.fillStyle = f.star; x.fill('evenodd'); x.restore(); }
   if (f.holes) { x.fillStyle = f.holes; for (let yy = 14; yy < H - 10; yy += 34) for (const xx of [6, W - 18]) { x.beginPath(); x.roundRect(xx, yy, 12, 16, 3); x.fill(); } }
   f.under?.(x, W, H, IN);
-  x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.roundRect(ix, iy, iw, ih, 18); x.fill(); x.restore();
+  x.save(); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 1; x.fillStyle = '#000'; x.beginPath(); x.roundRect(ix, iy, iw, ih, 18); x.fill(); x.restore(); // 5.2：先換成不透明色，不然 under() 留下的半透明色只挖掉一部分，照片會霧霧的
   x.strokeStyle = f.star ? 'rgba(255,250,240,.6)' : '#fffaf0'; x.lineWidth = 5; x.beginPath(); x.roundRect(ix - 2, iy - 2, iw + 4, ih + 4, 20); x.stroke();
   const tp = (tx, ty, r, c, w = 120) => { x.save(); x.translate(tx, ty); x.rotate(r); x.globalAlpha = .88; x.fillStyle = c; x.fillRect(-w / 2, -15, w, 30); x.restore(); };
   if (f.tapes) { tp(70, 34, -.35, f.tapes[0]); tp(W - 70, 34, .35, f.tapes[1]); tp(40, H - 190, .5, f.tapes[2], 100); tp(W - 40, H - 200, -.45, f.tapes[3], 100); tp(W / 2, 22, .03, f.tapes[3], 90); }
@@ -94,11 +108,12 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
       if (pick.includes(c.id)) pick = pick.filter(x => x !== c.id); else if (pick.length < 4) pick.push(c.id); else return toast('一次最多 4 隻擠進去');
       renderPick(); } }, thumb(c, 48), h('span', {}, c.name))));
     const opts = [['here', '目前所在的地方'], ['solid', '純色'], ['city', '城市'], ['biome', '其他生態區']];
+    if (fr === 'film_id' && !trial) bgRow.replaceChildren(h('span', { class: 'small' }, '背景'), h('span', { class: 'muted small' }, '證件照固定用藍白漸層底')); else
     bgRow.replaceChildren(h('span', { class: 'small' }, '背景'), ...opts.map(([v, n]) => h('button', { class: 'chip' + (bgKind === v ? ' on' : ''), onclick: () => { bgKind = v; renderPick(); } }, n)),
       bgKind === 'solid' ? h('div', { class: 'row wrap' }, ...SOLIDS.map(c => h('button', { class: 'chip swatch' + (c === solid ? ' on' : ''), style: `background:${c}`, onclick: () => { solid = c; renderPick(); } }, ' '))) : null,
       bgKind === 'biome' ? h('div', { class: 'row wrap' }, ...BIOMES.map((b, i) => h('button', { class: 'chip' + (i === bIdx ? ' on' : ''), onclick: () => { bIdx = i; renderPick(); } }, b.name))) : null);
     frames.replaceChildren(h('span', { class: 'small' }, '相紙（外框）'), ...films.map(f => h('button', { class: 'chip' + (f === fr ? ' on' : ''), onclick: () => { fr = f; renderPick(); } }, iconEl(f, 22), trial ? ` ${nameOf(f).replace('相紙', '')}` : ` ${nameOf(f).replace('相紙', '')} ×${count(f)}`)),
-      fr === 'film_grid' ? h('span', { class: 'muted small' }, '連拍是 2×2 四格，每格是動物下一瞬間的樣子') : null,
+      fr === 'film_grid' ? h('div', { class: 'row grid-hint' }, gridSample(all.find(c => pick.includes(c.id)) || all[0], 56), h('span', { class: 'muted small' }, '拍出來會像這樣：一張切成 2×2 四格，每格是動物下一瞬間的樣子')) : null,
       fr === 'film_gif' ? h('span', { class: 'muted small' }, '拍好後動物會在照片裡動起來') : null);
   }
   renderPick();
@@ -114,8 +129,9 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
     // 背景（只在照片範圍裡）
     const [bgc, b] = mk(); b.save(); b.beginPath(); b.roundRect(ix, iy, iw, ih, 18); b.clip();
-    const shot = bgKind === 'here' ? biomeImg?.(cur, iw, ih) : bgKind === 'city' ? cityImage() : bgKind === 'biome' ? biomeImg?.(bIdx, iw, ih) : null;
-    b.fillStyle = solid; b.fillRect(ix, iy, iw, ih);
+    const idCard = fr === 'film_id' && !trial; // 5.2：證件照專屬的藍白漸層底
+    const shot = idCard ? null : bgKind === 'here' ? biomeImg?.(cur, iw, ih) : bgKind === 'city' ? cityImage() : bgKind === 'biome' ? biomeImg?.(bIdx, iw, ih) : null;
+    if (idCard) { const gr = b.createLinearGradient(0, iy, 0, iy + ih); gr.addColorStop(0, '#9fc3e6'); gr.addColorStop(.55, '#d6e7f6'); gr.addColorStop(1, '#ffffff'); b.fillStyle = gr; } else b.fillStyle = solid; b.fillRect(ix, iy, iw, ih);
     if (shot) { const k = Math.max(iw / shot.width, ih / shot.height), sw = iw / k, sh = ih / k; b.drawImage(shot, (shot.width - sw) / 2, (shot.height - sh) / 2, sw, sh, ix, iy, iw, ih); b.fillStyle = 'rgba(255,250,240,.18)'; b.fillRect(ix, iy, iw, ih); }
     b.restore();
     // 外框（中間挖空），永遠蓋在最上面
@@ -123,7 +139,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     const n = cs.length, sz = n === 1 ? 380 : n === 2 ? 280 : 240;
     const pos = n === 1 ? [[W / 2, 330]] : n === 2 ? [[190, 330], [410, 330]] : n === 3 ? [[170, 250], [430, 250], [300, 450]] : [[175, 220], [425, 220], [175, 450], [425, 450]];
     const layers = cs.map((c, i) => ({ img: thumb(c, 200), pet: 1, ph: i * 1.7, x: pos[i][0], y: pos[i][1], size: sz, r: (Math.random() - .5) * .16 }));
-    for (let i = 0; i < 4; i++) layers.unshift({ st: STAMPS[i], s: '', x: 70 + Math.random() * (iw - 80), y: 70 + Math.random() * (ih - 120), size: 44, r: 0 });
+    if (!idCard) for (let i = 0; i < 4; i++) layers.unshift({ st: STAMPS[i], s: '', x: 70 + Math.random() * (iw - 80), y: 70 + Math.random() * (ih - 120), size: 44, r: 0 });
     blip(1200, .08, 'square');
     decorate(bgc, frm, layers);
   }

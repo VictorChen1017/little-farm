@@ -113,10 +113,12 @@ export const BARTER_DAILY = 3;
 // 每日特價：羽毛、布料輪流，每天 1 個
 export const SPECIAL = ['feather', 'cloth'], SPECIAL_PRICE = 10;
 // 拍貼機相紙：一般每張 10★，不限次數；特殊相紙（連拍、會動）比較貴
-export const FILMS = ['film_dot', 'film_tape', 'film_night', 'film_grid', 'film_gif', 'film_id', 'film_y2k', 'film_kraft', 'film_lace', 'film_gingham'], FILM_PRICE = 10; // 5.1：最多 10 種
+// 5.2 照 Victor 的價格排：基本款 5★、花樣款 10★、證件照和連拍 15★、會動 30★（雜貨攤也照這個順序排）
+export const FILMS = ['film_dot', 'film_tape', 'film_night', 'film_y2k', 'film_kraft', 'film_lace', 'film_gingham', 'film_id', 'film_grid', 'film_gif'];
+export const FILM_PRICES = { film_dot: 5, film_tape: 5, film_night: 5, film_y2k: 10, film_kraft: 10, film_lace: 10, film_gingham: 10, film_id: 15, film_grid: 15, film_gif: 30 }, FILM_PRICE = 10;
 export const SPECIAL_FILMS = { film_grid: 15, film_gif: 30 };
 export const TRIAL_FILMS = ['film_dot', 'film_tape', 'film_night']; // 拍貼機試用可以挑的外框
-export const filmPrice = id => SPECIAL_FILMS[id] ?? FILM_PRICE;
+export const filmPrice = id => FILM_PRICES[id] ?? FILM_PRICE;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
   { out: 'mochi', n: 2, need: { rice: 2 } },

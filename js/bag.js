@@ -1,4 +1,4 @@
-import { S, saveMeta, uid, award, todayStr } from './store.js';
+import { S, saveMeta, uid, award, todayStr, visible } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
 import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, filmPrice } from './items.js';
 import { fmtLeft } from './hunt.js';
@@ -9,11 +9,16 @@ import { coachOnce } from './coach.js';
 import { ACC, ACC_ORDER, SEASONS, drawItem } from './acc.js';
 import { seasonNow, inSeason, seasonLabel } from './season.js';
 import { DECOR, DECOR_IDS } from './decor.js';
+import { gridSample } from './booth.js';
 
 let tab = 'items';
+// 5.2：雜貨攤每一類可以收合（記住開關），背包上面的小遊戲提示平常收成一行
+const shopOpen = new Set(['daily']); let tipsOpen = false;
+const sec = (key, title, desc, ...kids) => h('details', { class: 'shop-sec', open: shopOpen.has(key), ontoggle: e => { if (e.currentTarget.open) shopOpen.add(key); else shopOpen.delete(key); } },
+  h('summary', {}, h('h3', {}, title), h('div', { class: 'muted small sec-desc' }, desc)), ...kids);
 // 買下拍貼機而且手上有相紙 → 成就「買下拍貼機與相紙」
 const buyBooth = () => { if (S.meta.booth && FILMS.some(f => count(f) > 0)) award('buybooth'); };
-export const setTab = t => { tab = t; };
+export const setTab = t => { tab = t; if (t === 'shop') shopOpen.add('daily'); }; // 教學導覽要看得到每日進貨
 // 自創道具的草稿（去畫圖再回來時保留）
 let cuIcon = null, cuDraw = null, cuName = ''; // 目前選的圖示、自己畫的圖、還沒按發明的名字
 // 自創道具自己畫的圖（kind 'item'）：沒用到就刪掉，不留在存檔裡
@@ -25,10 +30,13 @@ export function mount(view) {
   const page = h('div', { class: 'page' }); view.append(page);
   let tm;
   function render() {
-    const hunt = h('div', { class: 'card hunt-card' }, ...GAMES.filter(g => bOpen(g.biome)).map(g => { const on = g.ready();
+    const gs = GAMES.filter(g => bOpen(g.biome)), nNew = gs.filter(g => g.ready()).length;
+    const hunt = h('details', { class: 'card hunt-card', open: tipsOpen, ontoggle: e => { tipsOpen = e.currentTarget.open; } },
+      h('summary', {}, h('b', {}, nNew ? `你有 ${nNew} 個新提示` : '目前沒有新提示'), h('span', { class: 'muted small refresh' }, `下次刷新 ${fmtLeft()}`)),
+      ...gs.map(g => { const on = g.ready();
       return h('div', { class: 'row game-row' + (on ? '' : ' off') }, el(g.icon, 32), h('div', { class: 'grow' }, on ? g.on() : g.off),
         h('button', { class: 'btn small' + (on ? ' primary' : ''), onclick: async () => { const f = await import('./farm.js'); f.focusBiome(g.biome); go('farm'); } }, '去看看')); }),
-      h('div', { class: 'muted small' }, `下次刷新 ${fmtLeft()}`));
+    );
     const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['shop', '雜貨攤'], ['custom', '自創']].map(([k, n]) =>
       h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
     page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, shop, custom })[tab]());
@@ -68,21 +76,20 @@ export function mount(view) {
   function shop() {
     const d = todayStr(); if (S.meta.shop?.d !== d) S.meta.shop = { d, n: 0 };
     const left = SHOP_DAILY - S.meta.shop.n, sleft = SELL_DAILY - (S.meta.shop.sold || 0);
-    return h('div', {}, h('p', { class: 'muted small' }, `小雜貨攤每天只進一點貨，今天還能買 ${left} 次。　★ ${S.meta.stars}`),
-      h('div', { class: 'list', 'data-coach': 'shop-buy' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+    return h('div', {}, h('p', { class: 'muted small' }, `★ ${S.meta.stars}　點分類名稱可以打開或收起來`),
+      sec('daily', '每日進貨', `每天只進一點貨，今天還能買 ${left} 次`, h('div', { class: 'list', 'data-coach': 'shop-buy' }, ...SHOP.map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small primary', disabled: left <= 0 || S.meta.stars < it.p, onclick: () => {
           S.meta.stars -= it.p; S.meta.shop.n++; give(it.id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(it.id)}！`); render();
         } }, `${it.p}★ 買`)))),
-      left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null,
+      left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null),
       ...special(), ...tools(), ...decor(), ...barter(),
       ...accShop(),
-      h('h3', {}, '收購'), h('p', { class: 'muted small' }, `老闆今天還收 ${sleft} 個。`),
-      h('div', { class: 'list' }, ...SELL.filter(it => !it.mineral || count(it.id) > 0).map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+      sec('sell', '收購', `賣淘到的金子和礦物換星星，今天還收 ${sleft} 個`, h('div', { class: 'list' }, ...SELL.filter(it => !it.mineral || count(it.id) > 0).map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small', disabled: sleft <= 0 || count(it.id) <= 0, onclick: () => {
           if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sellgold'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
-        } }, `賣 ${it.p}★`)))),
+        } }, `賣 ${it.p}★`))))),
       ...sellMats());
   }
   const row = (id, sub, btn) => h('div', { class: 'card row' }, iconEl(id, 40), h('div', { class: 'grow' }, h('b', {}, nameOf(id)), h('div', { class: 'muted small' }, sub)), btn);
@@ -90,41 +97,41 @@ export function mount(view) {
     // 日期自己拆開算：iPhone 的 Safari 看不懂 2027-1-5 這種沒補零的日期，Date.parse 會變成 NaN，特價就變成 undefined
     const sh = S.meta.shop, [y, mo, da] = String(sh.d).split('-').map(Number), day = Math.floor(Date.UTC(y, mo - 1, da) / 864e5),
       id = SPECIAL[(Number.isFinite(day) ? day : 0) % SPECIAL.length] || SPECIAL[0], done = sh.sp;
-    return [h('h3', {}, '今日特價'), row(id, done ? '今天的特價賣完了' : `只有 1 個，明天換別的　背包裡有 ${count(id)} 個`,
+    return [sec('special', '今日特價', done ? '今天的特價賣完了，明天換別的' : '每天換一樣，只有 1 個', row(id, done ? '今天的特價賣完了' : `只有 1 個，明天換別的　背包裡有 ${count(id)} 個`,
       h('button', { class: 'btn small primary', disabled: done || S.meta.stars < SPECIAL_PRICE, onclick: () => {
-        S.meta.stars -= SPECIAL_PRICE; sh.sp = 1; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${SPECIAL_PRICE}★ 買`))];
+        S.meta.stars -= SPECIAL_PRICE; sh.sp = 1; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${SPECIAL_PRICE}★ 買`)))];
   }
   function tools() {
     const own = S.meta.booth;
-    return [h('h3', {}, '特別道具'), h('div', { class: 'card row' }, el('camera', 40), h('div', { class: 'grow' }, h('b', {}, '拍貼機'), h('div', { class: 'muted small' }, own ? '已經有了：按農場右上角的相機就能用，每拍一次用一張相紙' : '挑幾隻動物一起拍拍貼照')),
+    return [sec('tools', '特別道具', '拍貼機和相紙', h('div', { class: 'card row' }, el('camera', 40), h('div', { class: 'grow' }, h('b', {}, '拍貼機'), h('div', { class: 'muted small' }, own ? '已經有了：按農場右上角的相機就能用，每拍一次用一張相紙' : '挑幾隻動物一起拍拍貼照')),
       h('button', { class: 'btn small primary', disabled: own || S.meta.stars < 30, onclick: () => confirmSheet('用 30★ 買拍貼機？', '買！', () => { S.meta.stars -= 30; S.meta.booth = 1; saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast('買了拍貼機！記得也買幾張相紙'); render(); }) }, own ? '已擁有' : '30★ 買')),
-      h('div', { class: 'list' }, ...FILMS.map(id => { const pr = filmPrice(id), note = { film_grid: '一張照片拍出 2×2 四格連拍　', film_gif: '拍出來動物會動（GIF）　', film_id: '藍色抬頭、姓名欄和條碼的證件照　', film_y2k: '彩虹鐳射和亮晶晶的星星　', film_kraft: '牛皮紙和細線框，簡單乾淨　', film_lace: '照片四周一圈蕾絲和蝴蝶結　', film_gingham: '藍白格子和小愛心　' }[id] || '';
-        return row(id, `${note}拍一次用一張　背包裡有 ${count(id)} 張`,
-        h('button', { class: 'btn small primary', disabled: S.meta.stars < pr, onclick: () => { S.meta.stars -= pr; give(id, 1); saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${pr}★ 買`)); }))];
+      h('div', { class: 'list' }, ...FILMS.map(id => { const pr = filmPrice(id), note = { film_grid: '一張照片拍出 2×2 四格連拍　', film_gif: '拍出來動物會動（GIF）　', film_id: '藍白漸層底、姓名欄和條碼的證件照　', film_y2k: '彩虹鐳射和亮晶晶的星星　', film_kraft: '牛皮紙和細線框，簡單乾淨　', film_lace: '照片四周一圈蕾絲和蝴蝶結　', film_gingham: '藍白格子和小愛心　' }[id] || '';
+        const sub = `${note}拍一次用一張　背包裡有 ${count(id)} 張`;
+        return row(id, id === 'film_grid' ? [sub, h('div', { class: 'row grid-hint' }, gridSample(visible()[0], 44), h('span', {}, '拍出來像這樣'))] : sub,
+        h('button', { class: 'btn small primary', disabled: S.meta.stars < pr, onclick: () => { S.meta.stars -= pr; give(id, 1); saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！`); render(); } }, `${pr}★ 買`)); })))];
   }
   // 布置小物：用小星星買（不算每日進貨次數），買了到農場按「布置」擺出來
   function decor() {
     const placed = id => (S.meta.decor || []).filter(d => d.id === id).length;
-    return [h('h3', {}, '布置小物'), h('p', { class: 'muted small' }, '買了以後按農場右下角的「布置」就能擺出來。柵欄、石板路、花圃、盆栽也能在「合成」用材料做。'),
-      h('div', { class: 'list' }, ...DECOR_IDS.map(id => { const p = DECOR[id].p, n = count(id), m = placed(id);
+    return [sec('decor', '布置小物', '買了到農場按右下角「布置」擺出來', h('div', { class: 'list' }, ...DECOR_IDS.map(id => { const p = DECOR[id].p, n = count(id), m = placed(id);
         return row(id, `背包裡有 ${n} 個${m ? `，農場上擺了 ${m} 個` : ''}`,
-          h('button', { class: 'btn small primary', disabled: S.meta.stars < p, onclick: () => { S.meta.stars -= p; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！到農場按「布置」擺出來`); render(); } }, `${p}★ 買`)); }))];
+          h('button', { class: 'btn small primary', disabled: S.meta.stars < p, onclick: () => { S.meta.stars -= p; give(id, 1); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${nameOf(id)}！到農場按「布置」擺出來`); render(); } }, `${p}★ 買`)); })),
+      h('p', { class: 'muted small' }, '柵欄、石板路、花圃、盆栽也能在「合成」用材料做。'))];
   }
   const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
   function barter() {
     const sh = S.meta.shop, bl = BARTER_DAILY - (sh.tr || 0);
-    return [h('h3', {}, '以物易物'), h('p', { class: 'muted small' }, `用常見材料（小樹枝、小石頭、黏土、葉子、花瓣、糯米）交換，會從你最多的那種開始扣。今天還能換 ${bl} 次。`),
+    return [sec('barter', '以物易物', `用多的常見材料換稀有的，今天還能換 ${bl} 次`, h('p', { class: 'muted small' }, '常見材料：小樹枝、小石頭、黏土、葉子、花瓣、糯米，從你最多的那種開始扣。'),
       h('div', { class: 'list' }, ...BARTER.map(b => row(b.id, `${b.n} 個常見材料換 1 個　背包裡有 ${count(b.id)} 個`,
         h('button', { class: 'btn small primary', disabled: bl <= 0 || commonTotal() < b.n, onclick: () => {
           for (let k = 0; k < b.n; k++) { const m = COMMON.filter(m => count(m)).sort((p, q) => count(q) - count(p))[0]; take(m, 1); }
-          give(b.id, 1); sh.tr = (sh.tr || 0) + 1; saveMeta(); award('barter'); blip(990, .12, 'triangle'); award('shop'); toast(`換到${nameOf(b.id)}！`); render(); } }, '換'))))];
+          give(b.id, 1); sh.tr = (sh.tr || 0) + 1; saveMeta(); award('barter'); blip(990, .12, 'triangle'); award('shop'); toast(`換到${nameOf(b.id)}！`); render(); } }, '換')))))];
   }
   function sellMats() {
     const sh = S.meta.shop, ml = SELL_MAT_DAILY - (sh.sm || 0);
-    return [h('h3', {}, '收購材料'), h('p', { class: 'muted small' }, `常見材料 1 個 1★，老闆今天還收 ${ml} 個。`),
-      h('div', { class: 'list' }, ...SELL_MATS.map(id => row(id, `背包裡有 ${count(id)} 個`,
+    return [sec('sellmat', '收購材料', `常見材料 1 個 1★，今天還收 ${ml} 個`, h('div', { class: 'list' }, ...SELL_MATS.map(id => row(id, `背包裡有 ${count(id)} 個`,
         h('button', { class: 'btn small', disabled: ml <= 0 || count(id) <= 0, onclick: () => {
-          take(id, 1); S.meta.stars += 1; sh.sm = (sh.sm || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sell'); toast(`賣掉${nameOf(id)}，拿到 1★`); render(); } }, '賣 1★'))))];
+          take(id, 1); S.meta.stars += 1; sh.sm = (sh.sm || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sell'); toast(`賣掉${nameOf(id)}，拿到 1★`); render(); } }, '賣 1★')))))];
   }
   // 飾品櫃：用小星星買飾品（不算在每日進貨次數裡），買了到衣櫃就能幫動物戴上
   let season = null; // 5.1：預設打開當季（有節日先開節日）
@@ -133,13 +140,12 @@ export function mount(view) {
     const ids = ACC_ORDER.filter(id => ACC[id].price != null && (season === 'basic' ? !ACC[id].season : ACC[id].season === season));
     const icon = id => { const c = h('canvas', { width: 80, height: 80, style: 'width:40px;height:40px' }), x = c.getContext('2d'); x.translate(40, 40); x.scale(.62, .62); drawItem(x, { a: id, x: 0, y: 0, s: 1 }); return c; };
     const open = inSeason(season === 'basic' ? null : season);
-    return [h('h3', {}, '飾品櫃'), h('p', { class: 'muted small' }, `現在是${seasonLabel()}，季節飾品只在當季上架。買了以後到「衣櫃」就能幫動物戴上。`),
-      h('div', { class: 'row wrap' }, ...[...Object.entries(SEASONS), ['basic', '經典']].map(([k, n]) => h('button', { class: 'chip' + (season === k ? ' on' : ''), onclick: () => { season = k; render(); } }, n + (k !== 'basic' && k !== 'bday' && inSeason(k) ? '・當季' : '')))),
+    return [sec('acc', '飾品櫃', `現在是${seasonLabel()}，季節飾品當季才上架`, h('div', { class: 'row wrap' }, ...[...Object.entries(SEASONS), ['basic', '經典']].map(([k, n]) => h('button', { class: 'chip' + (season === k ? ' on' : ''), onclick: () => { season = k; render(); } }, n + (k !== 'basic' && k !== 'bday' && inSeason(k) ? '・當季' : '')))),
       open ? null : h('p', { class: 'muted small' }, `「${SEASONS[season]}」的飾品還沒上架，到了那個季節再來看看。`),
       h('div', { class: 'list' }, ...ids.map(id => { const a = ACC[id], own = S.meta.owned.includes(id);
         return h('div', { class: 'card row' }, icon(id), h('div', { class: 'grow' }, h('b', {}, a.name), h('div', { class: 'muted small' }, own ? '已經有了' : `${a.price}★`)),
           h('button', { class: 'btn small primary', disabled: own || !open || S.meta.stars < a.price, onclick: () => confirmSheet(`用 ${a.price}★ 買「${a.name}」？`, '買！', () => {
-            S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : open ? '買' : '未上架')); }))];
+            S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : open ? '買' : '未上架')); })))];
   }
   function custom() {
     let icon = cuIcon || CUSTOM_ICONS[0], fx = 'yum';
@@ -170,6 +176,6 @@ export function mount(view) {
         h('button', { class: 'btn ghost', onclick: () => confirmSheet(`刪除「${c.n}」？`, '刪除', () => { S.meta.custom = S.meta.custom.filter(x => x !== c); saveMeta(); dropDraw(c.i); render(); }) }, el('trash', 24))))));
   }
   render();
-  tm = setInterval(() => { const m = page.querySelector('.hunt-card .muted'); if (m) m.textContent = `下次刷新 ${fmtLeft()}`; }, 1000);
+  tm = setInterval(() => { const m = page.querySelector('.hunt-card .refresh'); if (m) m.textContent = `下次刷新 ${fmtLeft()}`; }, 1000);
   return { unmount() { clearInterval(tm); } };
 }

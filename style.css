@@ -295,3 +295,14 @@ body.guiding .farm { top: calc(env(safe-area-inset-top) + 36px); }
 .op-note:not(:empty) { margin-top: 10px; animation: fade .8s; }
 .op-hint { position: absolute; left: 0; right: 0; bottom: calc(var(--tabs) + 24px); width: fit-content; margin: 0 auto; padding: 4px 14px; border-radius: 14px; background: rgba(255,250,240,.9); text-align: center; font-size: 15px; color: var(--ink); opacity: 0; transition: opacity .8s; pointer-events: none; }
 .op-hint.on { opacity: .85; animation: bob 1.6s ease-in-out infinite; }
+/* 5.2 雜貨攤分類收合、背包提示收合 */
+.shop-sec { border-bottom: 1.5px dashed #d8c7ab; margin: 4px 0; padding-bottom: 4px; }
+.shop-sec > summary { list-style: none; cursor: pointer; padding: 6px 0 4px; }
+.shop-sec > summary::-webkit-details-marker, .hunt-card > summary::-webkit-details-marker { display: none; }
+.shop-sec > summary h3 { display: inline; margin: 0; }
+.shop-sec > summary h3::before { content: '▸ '; color: #a8957a; } .shop-sec[open] > summary h3::before { content: '▾ '; }
+.shop-sec .sec-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.hunt-card > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.hunt-card > summary b::before { content: '▸ '; color: #a8957a; } .hunt-card[open] > summary b::before { content: '▾ '; }
+.hunt-card[open] > summary { margin-bottom: 8px; }
+.grid-hint { gap: 10px; align-items: center; margin-top: 4px; } .grid-sample { flex: none; }
