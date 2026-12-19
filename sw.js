@@ -48,6 +48,7 @@ const FILES = [
   'js/version.js',
   'js/wardrobe.js',
   'js/weather.js',
+  'js/season.js',
   'js/vendor/gifenc.js',
   'js/zip.js'
 ];

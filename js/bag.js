@@ -7,6 +7,7 @@ import { bOpen } from './unlock.js';
 import { el } from './art.js';
 import { coachOnce } from './coach.js';
 import { ACC, ACC_ORDER, SEASONS, drawItem } from './acc.js';
+import { seasonNow, inSeason, seasonLabel } from './season.js';
 import { DECOR, DECOR_IDS } from './decor.js';
 
 let tab = 'items';
@@ -126,16 +127,19 @@ export function mount(view) {
           take(id, 1); S.meta.stars += 1; sh.sm = (sh.sm || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sell'); toast(`賣掉${nameOf(id)}，拿到 1★`); render(); } }, '賣 1★'))))];
   }
   // 飾品櫃：用小星星買飾品（不算在每日進貨次數裡），買了到衣櫃就能幫動物戴上
-  let season = 'xmas';
+  let season = null; // 5.1：預設打開當季（有節日先開節日）
   function accShop() {
+    season ??= seasonNow().fest || seasonNow().season;
     const ids = ACC_ORDER.filter(id => ACC[id].price != null && (season === 'basic' ? !ACC[id].season : ACC[id].season === season));
     const icon = id => { const c = h('canvas', { width: 80, height: 80, style: 'width:40px;height:40px' }), x = c.getContext('2d'); x.translate(40, 40); x.scale(.62, .62); drawItem(x, { a: id, x: 0, y: 0, s: 1 }); return c; };
-    return [h('h3', {}, '飾品櫃'), h('p', { class: 'muted small' }, '買了以後到「衣櫃」就能幫動物戴上。'),
-      h('div', { class: 'row wrap' }, ...[...Object.entries(SEASONS), ['basic', '經典']].map(([k, n]) => h('button', { class: 'chip' + (season === k ? ' on' : ''), onclick: () => { season = k; render(); } }, n))),
+    const open = inSeason(season === 'basic' ? null : season);
+    return [h('h3', {}, '飾品櫃'), h('p', { class: 'muted small' }, `現在是${seasonLabel()}，季節飾品只在當季上架。買了以後到「衣櫃」就能幫動物戴上。`),
+      h('div', { class: 'row wrap' }, ...[...Object.entries(SEASONS), ['basic', '經典']].map(([k, n]) => h('button', { class: 'chip' + (season === k ? ' on' : ''), onclick: () => { season = k; render(); } }, n + (k !== 'basic' && k !== 'bday' && inSeason(k) ? '・當季' : '')))),
+      open ? null : h('p', { class: 'muted small' }, `「${SEASONS[season]}」的飾品還沒上架，到了那個季節再來看看。`),
       h('div', { class: 'list' }, ...ids.map(id => { const a = ACC[id], own = S.meta.owned.includes(id);
         return h('div', { class: 'card row' }, icon(id), h('div', { class: 'grow' }, h('b', {}, a.name), h('div', { class: 'muted small' }, own ? '已經有了' : `${a.price}★`)),
-          h('button', { class: 'btn small primary', disabled: own || S.meta.stars < a.price, onclick: () => confirmSheet(`用 ${a.price}★ 買「${a.name}」？`, '買！', () => {
-            S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : '買')); }))];
+          h('button', { class: 'btn small primary', disabled: own || !open || S.meta.stars < a.price, onclick: () => confirmSheet(`用 ${a.price}★ 買「${a.name}」？`, '買！', () => {
+            S.meta.stars -= a.price; S.meta.owned.push(id); saveMeta(); blip(990, .12, 'triangle'); award('shop'); toast(`買了${a.name}！到衣櫃幫動物戴上吧`); render(); }) }, own ? '已擁有' : open ? '買' : '未上架')); }))];
   }
   function custom() {
     let icon = cuIcon || CUSTOM_ICONS[0], fx = 'yum';

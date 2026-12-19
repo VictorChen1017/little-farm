@@ -18,6 +18,7 @@ import * as db from './db.js';
 import * as art from './art.js';
 import { openBooth } from './booth.js';
 import { isNight, weatherOf } from './weather.js';
+import { seasonNow } from './season.js';
 import { rollTable } from './loot.js';
 import { farmAPI, coachOnce, coachBusy, hintOnce } from './coach.js';
 import { DECOR, DECOR_IDS, DECOR_MAX } from './decor.js';
@@ -190,6 +191,7 @@ function buildBiome(i, BW, H, GT, dpr) {
     },
   };
   D[b.id]();
+  seasonDeco(x, b.id, BW, H, GT, gy, rng(i * 131 + 7));
   // 告示牌（紙卡＋紙膠帶）
   x.font = '20px Iansui, "PingFang TC", sans-serif'; const sw = Math.max(108, x.measureText(b.name).width + 32), sx = BW * .5, sy = Math.max(70, GT * .3);
   x.save(); x.translate(sx + sw / 2, sy + 22); x.rotate(-0.04);
@@ -199,6 +201,32 @@ function buildBiome(i, BW, H, GT, dpr) {
   tape(x, sx + 6, sy + 6, 40, -0.6, ['#f4a7b9', '#9bb7e8', '#f3e27a', '#9ed39b', '#f2b880', '#c99be0'][i % 6]);
   x.fillStyle = x.createPattern(paper(), 'repeat'); x.fillRect(0, 0, BW, H);
   return c;
+}
+
+// 5.1 四季：在生態區背景上加季節裝飾（另用一組亂數，不影響原本的擺設）
+const TEMPERATE = ['house', 'meadow', 'forest', 'river', 'pond', 'swamp'];
+function seasonDeco(x, id, BW, H, GT, gy, rnd) {
+  const { season, fest } = seasonNow(), inX = (m = 70) => m + rnd() * (BW - 2 * m), cold = ['snow', 'taiga'].includes(id), dry = ['desert', 'savanna'].includes(id);
+  const tree = (tx, cols) => { wrect(x, tx - 6, GT - 48, 12, 58, '#9a7356', rnd); blob(x, tx, GT - 66, 34, 26, cols[0], rnd); blob(x, tx - 22, GT - 50, 20, 16, cols[1], rnd); blob(x, tx + 22, GT - 52, 20, 16, cols[0], rnd); };
+  if (season === 'spring' && !cold && !dry) {
+    if (TEMPERATE.includes(id)) tree(BW * (.86 - rnd() * .06), ['#f7c6d6', '#f4a7b9']);
+    for (let k = 0; k < 26; k++) blob(x, inX(), gy(.05 + rnd() * .92), 3.2, 2.2, pick(['#f7c6d6', '#f4a7b9', '#fff3f6']), rnd, 0, 8);
+  } else if (season === 'summer' && !cold) {
+    const sx = BW * .14, sy = GT * .22; const g = x.createRadialGradient(sx, sy, 4, sx, sy, 70); g.addColorStop(0, 'rgba(255,236,160,.85)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(sx - 70, sy - 70, 140, 140);
+    if (['house', 'meadow', 'savanna'].includes(id)) for (let k = 0; k < 3; k++) { const fx = BW * (.62 + k * .1), fy = GT + 8 + k * 4; wline(x, [[fx, fy], [fx, fy - 40]], rnd, 2.5, '#6fae6a'); blob(x, fx, fy - 46, 12, 12, '#f3c94b', rnd, 1.6, 12); blob(x, fx, fy - 46, 5, 5, '#8a6a4f', rnd, 0, 8); }
+  } else if (season === 'autumn' && !cold && !dry) {
+    x.fillStyle = 'rgba(232,149,107,.10)'; x.fillRect(0, GT, BW, H - GT);
+    if (TEMPERATE.includes(id)) tree(BW * (.86 - rnd() * .06), ['#e8956b', '#d96c6c']);
+    for (let k = 0; k < 30; k++) blob(x, inX(), gy(.05 + rnd() * .92), 4, 2.6, pick(['#e8956b', '#d96c6c', '#f3c94b', '#c9a27e']), rnd, 0, 8);
+  } else if (season === 'winter' && !cold && !dry) {
+    x.fillStyle = 'rgba(214,230,244,.18)'; x.fillRect(0, GT, BW, H - GT);
+    if (!['river', 'pond'].includes(id)) for (let k = 0; k < 8; k++) blob(x, inX(), gy(.1 + rnd() * .85), 18 + rnd() * 18, 6 + rnd() * 5, 'rgba(251,253,255,.9)', rnd, 1.2);
+  }
+  // 節日：告示牌上方掛一串燈泡（聖誕）或兩盞紅燈籠（新年）
+  const sx = BW * .5, sy = Math.max(70, GT * .3);
+  if (fest === 'xmas') { wline(x, [[sx - 70, sy - 8], [sx, sy + 2], [sx + 70, sy - 8]], rnd, 1.6, '#5d9a55'); for (let k = 0; k < 7; k++) { const t = k / 6, lx = sx - 70 + 140 * t, ly = sy - 8 + Math.sin(t * Math.PI) * 10; blob(x, lx, ly + 5, 4, 5, ['#d9534f', '#f3d36b', '#9bb7e8', '#9ed39b'][k % 4], rnd, 1.2, 8); }
+    if (id === 'house') { const tx = BW * .9, ty = GT + 6; x.beginPath(); x.moveTo(tx, ty - 90); x.lineTo(tx - 30, ty - 10); x.lineTo(tx + 30, ty - 10); x.closePath(); x.fillStyle = '#5d9a55'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); wrect(x, tx - 5, ty - 10, 10, 12, '#9a7356', rnd); blob(x, tx, ty - 92, 6, 6, '#f3d36b', rnd, 1.4, 8); for (const [ox, oy, c] of [[-10, -40, '#d9534f'], [10, -55, '#9bb7e8'], [-14, -22, '#f3d36b'], [14, -24, '#d9534f']]) blob(x, tx + ox, ty + oy, 4, 4, c, rnd, 1, 8); } }
+  if (fest === 'ny') for (const d of [-1, 1]) { const lx = sx + d * 92, ly = sy - 6; wline(x, [[lx, ly - 30], [lx, ly - 14]], rnd, 1.6); blob(x, lx, ly, 15, 13, '#e0544c', rnd, 1.6, 14); x.fillStyle = '#f3d36b'; x.fillRect(lx - 6, ly - 15, 12, 3); x.fillRect(lx - 6, ly + 12, 12, 3); wline(x, [[lx, ly + 15], [lx, ly + 26]], rnd, 1.6, '#e0544c'); }
 }
 
 export function renameBiome(i, after) {
@@ -542,6 +570,10 @@ export function mount(view) {
           x.globalAlpha = .4 + .6 * Math.abs(Math.sin(T * 2.4 + k)); const g = x.createRadialGradient(fx, fy, 0, fx, fy, 9); g.addColorStop(0, 'rgba(255,250,170,1)'); g.addColorStop(1, 'rgba(255,250,170,0)'); x.fillStyle = g; x.fillRect(fx - 9, fy - 9, 18, 18); }
         x.globalAlpha = 1; }
     }
+    { const se = seasonNow().season; if (se === 'spring' || se === 'autumn') for (let i = i0; i <= i1; i++) { if (['snow', 'taiga', 'desert'].includes(BIOMES[i].id)) continue; // 5.1 春天飄花瓣、秋天飄落葉
+      const bx = i * BW - cam; x.fillStyle = se === 'spring' ? 'rgba(244,167,185,.85)' : 'rgba(232,149,107,.85)';
+      for (let k = 0; k < 10; k++) { const px = bx + ((k * 151 + T * 18 + Math.sin(T * .8 + k) * 30) % BW + BW) % BW, py = ((k * 71 + T * (22 + k % 3 * 6)) % (H + 20)) - 10;
+        x.save(); x.translate(px, py); x.rotate(T * 1.3 + k); x.beginPath(); x.ellipse(0, 0, se === 'spring' ? 4 : 5, se === 'spring' ? 2.6 : 3, 0, 0, 7); x.fill(); x.restore(); } } }
     for (let i = i0; i <= i1; i++) { const w = weatherOf(BIOMES[i].id); if (w === 'clear') continue;
       const bx = Math.max(0, i * BW - cam), ex = Math.min(W, (i + 1) * BW - cam), n = w === 'rain' ? 70 : 45;
       for (let k = 0; k < n; k++) { const sx = bx + ((k * 173.3 + (w === 'snow' ? Math.sin(T + k) * 20 : 0)) % Math.max(1, ex - bx)), sp = w === 'rain' ? 420 : 40, sy = ((k * 89.7 + T * sp) % (H + 20)) - 10;
