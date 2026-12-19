@@ -82,7 +82,7 @@ export function mount(view, cid) {
 }
 
 function chooser(view) {
-  const live = S.creatures.filter(c => !c.isDraft);
+  const live = S.creatures.filter(c => !c.isDraft && !c.away); // 5.1：借住到朋友家的不在
   view.append(h('div', { class: 'page' }, h('h2', {}, '衣櫃'), h('p', { class: 'muted' }, `要幫誰打扮呢？　★ ${S.meta.stars}`),
     live.length ? h('div', { class: 'grid3' }, ...live.map((c, i) => h('button', { class: 'card pick', onclick: () => go('wardrobe', c.id) }, h('i', { class: 'tape t' + (i % 3 + 1) }), thumb(c, 96), h('b', {}, c.name))))
       : h('p', { class: 'muted center' }, '先去畫一位朋友吧！')));

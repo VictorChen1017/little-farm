@@ -14,6 +14,32 @@ const CODE_MAX = 600000;
 const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const pipe = async (bytes, Stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new Stream('deflate-raw'))).arrayBuffer());
+const RAW_MAX = 3e6; // 解壓後最多 3MB（防止特製代碼解壓成好幾百 MB 把手機卡死）
+async function inflate(bytes) {
+  const rd = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > RAW_MAX) { rd.cancel().catch(() => { }); throw bad('這組代碼太大了，可能貼錯了。'); } parts.push(value); }
+  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+const has = (obj, k) => typeof k === 'string' && Object.hasOwn(obj, k); // 不認原型鏈上的 key（__proto__、toString…）
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v).slice(0, n) : '';
+const num = v => typeof v === 'number' && Number.isFinite(v);
+const HEX = /^#[0-9a-fA-F]{6}$/;
+// 圖稿只收這幾種筆劃；格式不對的整筆丟掉，免得收下後圖鑑和農場畫不出來
+function cleanOps(d) {
+  if (!Array.isArray(d)) return null;
+  const out = []; let pts = 0;
+  for (const op of d.slice(0, 3000)) {
+    if (!op || typeof op !== 'object' || !HEX.test(op.color)) continue;
+    const l = has({ limb: 1, body: 1, pat: 1 }, op.l) ? op.l : undefined;
+    if (op.t === 'fill') { if (num(op.x) && num(op.y)) out.push({ t: 'fill', ...(l ? { l } : {}), color: op.color, x: Math.round(op.x), y: Math.round(op.y) }); continue; }
+    if (op.t !== 'stroke' && op.t !== 'erase') continue;
+    if (!num(op.width) || !Array.isArray(op.points)) continue;
+    const p = op.points.filter(q => Array.isArray(q) && num(q[0]) && num(q[1])).slice(0, 4000).map(q => [q[0], q[1], num(q[2]) ? q[2] : .5]);
+    if (!p.length || (pts += p.length) > 200000) continue;
+    out.push({ t: op.t, ...(typeof op.b === 'string' && /^[a-z]{1,12}$/.test(op.b) ? { b: op.b } : {}), ...(l ? { l } : {}), color: op.color, width: Math.max(1, Math.min(200, op.width)), points: p });
+  }
+  return out;
+}
 
 export async function pack(obj) {
   const raw = new TextEncoder().encode(JSON.stringify(obj));
@@ -31,11 +57,17 @@ export async function unpack(text) {
   try { bytes = unb64u(code.slice(4)); } catch { throw bad('代碼裡有看不懂的字，可能少複製了一段。'); }
   if (code[2] === '1') {
     if (typeof DecompressionStream !== 'function') throw bad('這支手機的瀏覽器太舊，打不開這組代碼，更新一下系統再試試。');
-    try { bytes = await pipe(bytes, DecompressionStream); } catch { throw bad('代碼好像不完整，可能少複製了一段。'); }
+    try { bytes = await inflate(bytes); } catch (e) { throw e.friendly ? e : bad('代碼好像不完整，可能少複製了一段。'); }
   }
   let o; try { o = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw bad('代碼好像不完整，可能少複製了一段。'); }
   if (!o || o.v !== 1 || !['a', 'l', 'r'].includes(o.t)) throw bad('這組代碼的版本看不懂，請朋友更新遊戲後再產生一次。');
-  if (o.t !== 'r' && (!o.c || !Array.isArray(o.d))) throw bad('代碼好像不完整，可能少複製了一段。');
+  if (typeof o.id !== 'string' || !o.id) throw bad('代碼好像不完整，可能少複製了一段。');
+  if (o.t !== 'a' && (typeof o.k !== 'string' || !o.k)) throw bad('代碼好像不完整，可能少複製了一段。');
+  o.o = str(o.o, 12);
+  if (o.t !== 'r') {
+    if (!o.c || typeof o.c !== 'object' || Array.isArray(o.c)) throw bad('代碼好像不完整，可能少複製了一段。');
+    o.d = cleanOps(o.d); if (!o.d || !o.d.length) throw bad('這組代碼裡沒有圖畫，請朋友重新產生一次。');
+  }
   return o;
 }
 
@@ -86,10 +118,11 @@ export function callBack(c, after) {
 // ---- 收到代碼 ----
 const habitatFor = id => (BIOMES.some(b => b.id === id) && bOpen(id)) ? id : (BIOMES.find(b => bOpen(b.id))?.id || 'house');
 async function addCreature(o, extra) {
-  const base = BASES[o.c.base] ? o.c.base : 'blank', d = { id: uid(), kind: 'creature', base, ops: o.d, history: [], rev: 1 };
-  const outfits = Array.isArray(o.c.outfits) ? [0, 1, 2].map(i => (o.c.outfits[i] || []).filter(it => it && ACC[it.a])) : [[], [], []];
-  const c = { id: uid(), drawingId: d.id, base, isDraft: false, name: String(o.c.name || '').slice(0, 12) || '小客人', habitat: habitatFor(o.c.habitat), move: MOVES[o.c.move] ? o.c.move : (BASES[base]?.move || 'walk'),
-    diet: BASES[base]?.diet || 'omni', traits: Array.isArray(o.c.traits) ? o.c.traits.slice(0, 2).map(String) : [], affection: 0, full: 70, fullAt: Date.now(), letters: [], createdAt: Date.now(), arrivedAt: Date.now(),
+  const base = has(BASES, o.c.base) ? o.c.base : 'blank', d = { id: uid(), kind: 'creature', base, ops: o.d, history: [], rev: 1 };
+  const outfits = [0, 1, 2].map(i => (Array.isArray(o.c.outfits) && Array.isArray(o.c.outfits[i]) ? o.c.outfits[i] : []).filter(it => it && typeof it === 'object' && has(ACC, it.a)).slice(0, 12)
+    .map(it => ({ a: it.a, x: num(it.x) ? it.x : 0, y: num(it.y) ? it.y : 0, ...(num(it.s) ? { s: it.s } : {}), ...(num(it.r) ? { r: it.r } : {}) })));
+  const c = { id: uid(), drawingId: d.id, base, isDraft: false, name: str(o.c.name, 12) || '小客人', habitat: habitatFor(o.c.habitat), move: has(MOVES, o.c.move) ? o.c.move : (BASES[base]?.move || 'walk'),
+    diet: BASES[base]?.diet || 'omni', traits: Array.isArray(o.c.traits) ? o.c.traits.slice(0, 2).map(t => str(t, 8)).filter(Boolean) : [], affection: 0, full: 70, fullAt: Date.now(), letters: [], createdAt: Date.now(), arrivedAt: Date.now(),
     outfits, outfit: [0, 1, 2].includes(o.c.outfit) ? o.c.outfit : 0, diary: [], daily: null, hidden: false, ...extra };
   S.drawings.set(d.id, d); S.creatures.push(c); await saveD(d); await saveC(c);
   return c;

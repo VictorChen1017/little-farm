@@ -13,7 +13,7 @@ const sh = await import(J + 'share.js');
 const { drawnCount } = await import(J + 'unlock.js');
 let bad = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗', m); if (!c) bad++; };
 const expectErr = async (p, m) => { try { await p; ok(false, m + '（沒有報錯）'); } catch (e) { ok(e.friendly && !/undefined|null|NaN/.test(e.message), `${m}：${e.message}`); } };
-const ops = [{ t: 'pen', color: '#f4a7b9', width: 12.345, layer: 'body', points: [[100.123, 200.987, .5], [110.55, 210.44, .7]] }];
+const ops = [{ t: 'stroke', color: '#f4a7b9', width: 12.345, l: 'body', points: [[100.123, 200.987, .5], [110.55, 210.44, .7]] }];
 const A = () => { S.meta = { owner: '小明', bopen: ['house', 'meadow', 'forest'], badges: [], inv: {} }; S.drawings = new Map([['dA', { id: 'dA', kind: 'creature', base: 'cat', ops }]]);
   S.creatures = [{ id: 'cA', drawingId: 'dA', base: 'cat', isDraft: false, name: '咪咪', habitat: 'meadow', move: 'walk', diet: 'meat', traits: ['愛睡', '貪吃'], affection: 20, diary: [], letters: [], outfits: [[{ a: 'bow', x: 0, y: 0 }, { a: 'd:xx' }], [], []], outfit: 0 }]; return S.creatures[0]; };
 const B = () => { S.meta = { owner: '小華', bopen: ['house', 'meadow', 'forest'], badges: [], inv: {} }; S.drawings = new Map(); S.creatures = []; };
@@ -50,7 +50,23 @@ ok(!back.away && back.affection === 27, `回家：親密度 20 → ${back.affect
 ok(back.diary.some(e => e.text.includes('在花草原打滾') && e.text.includes('小華')), '帶回借住期間的日記');
 ok(visible().length === 1, '回家後出現在農場');
 await expectErr(sh.receive(ret), '回寄碼用第二次');
+// 評估者找到的特製代碼：型別錯、原型鏈 key、缺 k/id、解壓炸彈 → 要友善拒絕，或收下後欄位乾淨、畫得出來
+{ const zlib = await import('zlib');
+  const mk = o => 'LF1.' + zlib.deflateRawSync(Buffer.from(JSON.stringify(o))).toString('base64url');
+  const good = [{ t: 'stroke', color: '#123456', width: 8, points: [[1, 2, .5], [3, 4, .5]] }];
+  B(); await expectErr(sh.receive(mk({ v: 1, t: 'a', id: 'Z1', c: { name: '壞' }, d: [null, 3, { t: 'stroke', color: '#fff', width: 8, points: 'abc' }] })), '圖稿全是壞資料');
+  B(); const r = await sh.receive(mk({ v: 1, t: 'a', id: 'Z2', o: { x: 1 }, c: { name: { a: 1 }, base: '__proto__', move: 'constructor', traits: [{}, null], outfits: [[{ a: 'toString' }, { a: 'bow', x: 'q' }], 5, null] }, d: [null, ...good] }));
+  const z = r.c, zd = S.drawings.get(z.drawingId);
+  ok(z.base === 'blank' && z.move !== 'constructor' && z.name === '小客人' && z.traits.length === 0, `型別錯的欄位被換成預設值（base ${z.base}、move ${z.move}、名字 ${z.name}）`);
+  ok(z.outfits[0].length === 1 && z.outfits[0][0].a === 'bow' && z.outfits[0][0].x === 0 && Array.isArray(z.outfits[1]), '飾品只留內建的、座標補 0');
+  ok(zd.ops.length === 1 && !/object|undefined|null/.test(z.diary[0].text + r.msg), `壞筆劃丟掉、日記乾淨：${z.diary[0].text}`);
+  a = A(); await expectErr(sh.receive(mk({ v: 1, t: 'r', id: 'cA', g: 100, dy: [{ t: 1, text: '假' }] })), '回寄碼沒有 k（以前會對上沒借出去的動物）');
+  ok(a.affection === 20, '沒借出去的動物親密度沒被改');
+  B(); await expectErr(sh.receive(mk({ v: 1, t: 'a', c: { name: 'x' }, d: good })), '分享碼沒有 id');
+  B(); await expectErr(sh.receive(mk({ v: 1, t: 'l', id: 'Z3', c: { name: 'x' }, d: good })), '借住碼沒有 k');
+  B(); await expectErr(sh.receive('LF1.' + zlib.deflateRawSync(Buffer.alloc(8e6, 32)).toString('base64url')), '解壓炸彈（8MB 空白）');
+}
 { let seed = 1; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, big = [];
-  for (let k = 0; k < 40; k++) { let x = 256, y = 256; big.push({ t: 'pen', color: '#4a3b32', width: 10, layer: 'body', points: Array.from({ length: 80 }, () => [x += (r() - .5) * 12, y += (r() - .5) * 12, .3 + r() * .7]) }); }
+  for (let k = 0; k < 40; k++) { let x = 256, y = 256; big.push({ t: 'stroke', color: '#4a3b32', width: 10, l: 'body', points: Array.from({ length: 80 }, () => [x += (r() - .5) * 12, y += (r() - .5) * 12, .3 + r() * .7]) }); }
   a = A(); S.drawings.get('dA').ops = big; const code = await sh.pack(sh.payload(a, 'a')); ok(code.length < 30000, `一般大小的畫（40 筆 × 80 點）代碼長度 ${code.length}，可以做成連結`); }
 console.log(bad ? `有 ${bad} 項沒過` : '分享／借住全部通過'); process.exit(bad ? 1 : 0);

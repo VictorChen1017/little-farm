@@ -92,7 +92,7 @@ export function makeLayers(R) {
 }
 export function replay(L, ops) {
   for (const l of LAYERS) { const { c, x } = L[l]; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, c.width, c.height); x.restore(); }
-  for (const op of ops) drawOp(L, op);
+  for (const op of ops) { try { drawOp(L, op); } catch { } } // 5.1：一筆壞掉的資料（例如朋友傳來的代碼）只跳過那一筆，不拖垮整頁
 }
 export function drawOp(L, op) {
   const t = L[op.l] || L.body;

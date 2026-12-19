@@ -11,7 +11,7 @@
         "用含 vip:1、spSeen 的舊存檔打開：不播開場、不報錯、已有的派對帽/蛋糕還在衣櫃",
         "WHATS_NEW、改版紀錄沒有寫出彩蛋內容"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F2-seasons",
@@ -22,7 +22,7 @@
         "雜貨攤飾品櫃預設打開當季分頁，非當季商品不能買且有說明",
         "node tools/check-data.mjs 全部對得上"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F3-share",
@@ -34,7 +34,7 @@
         "打開帶 #lf= 的連結會跳出收養確認，網址的代碼隨後被清掉",
         "收養後 drawnCount() 不變（地圖不會因收養而打開）"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F4-lend",
@@ -45,7 +45,7 @@
         "A 貼回寄碼 → 動物回到農場，日記多出借住期間的紀錄、親密度增加；再貼一次提示已回家",
         "A 也可以不等回寄碼直接叫牠回來"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F5-films",
@@ -56,7 +56,7 @@
         "S.meta.boothGrid = 4 的舊存檔打開拍貼機，連拍顯示 2×2，拍出四格",
         "node tools/check-data.mjs 全部對得上"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F6-story",
@@ -65,7 +65,7 @@
         "檔案存在，含 2-3 個方向、每個有優點、缺點、接現有系統的方式，最後有推薦",
         "遊戲程式碼沒有因為劇情而改動"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F7-upgrade-safety",
@@ -75,6 +75,17 @@
         "新增的 js 檔都在 sw.js 的 FILES",
         "瀏覽器用缺欄位舊存檔打開：農場、背包、雜貨攤、圖鑑、衣櫃、拍貼機頁面文字沒有 undefined/NaN/null，console 沒有錯誤",
         "程式碼裡沒有新增 Date.parse('YYYY-M-D') 這類 iPhone Safari 會 NaN 的寫法"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F8-pet-stats",
+      "desc": "寵物屬性擴充成四項（Victor 12-19 15:08 批准，排在 F1～F7 之後）：肚子（只管食物，吃飽吃不下但不擋其他道具）、親密度（現有愛心）、心情（新增；玩耍、反應型道具、穿飾品、旁邊有布置會加，不佔肚子，吃飽也能用道具看反應）、精神（新增；白天慢慢降，晚上 0～6 點睡覺或午睡補回，累了會打盹）。不懲罰：數值低只換表情動作，不生病、不跑掉、不掉親密度；心情和精神下限約一半；不加清潔、口渴。存檔只加欄位。",
+      "verify": [
+        "吃飽的動物還能使用反應型道具並看到反應，心情上升、肚子不變",
+        "動物詳情顯示四項（肚子、心情、精神、愛心），舊存檔沒有新欄位時顯示預設值，沒有 undefined/NaN",
+        "模擬好幾天沒上線：心情、精神不低於約一半；親密度不會下降",
+        "check-upgrade.mjs 全部通過"
       ],
       "passes": false
     }

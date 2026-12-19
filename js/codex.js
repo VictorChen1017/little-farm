@@ -29,7 +29,7 @@ export function mount(view, focusId) {
     const shown = live.filter(c => filter === 'all' || c.habitat === filter);
     page.replaceChildren(
       h('div', { class: 'row between' }, h('h2', {}, '圖鑑'), h('button', { class: 'btn round', onclick: settings }, artEl('gear', 26))),
-      h('div', { class: 'stats' }, `朋友 ${live.length} 位・★ ${S.meta.stars}・成就章 ${ALL_B().filter(id => S.meta.badges.includes(id)).length}/${ALL_B().length}`),
+      h('div', { class: 'stats' }, `朋友 ${live.filter(c => !c.guest).length} 位・★ ${S.meta.stars}・成就章 ${ALL_B().filter(id => S.meta.badges.includes(id)).length}/${ALL_B().length}`),
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿')), S.meta.minerals?.length ? h('button', { class: 'btn', onclick: minerals }, ...ib('quartz', '礦物標本')) : null,
         h('button', { class: 'btn', onclick: () => pasteSheet('', () => render()) }, ...ib('letter', '朋友的代碼'))),
       h('div', { class: 'row scroll' }, h('button', { class: 'chip' + (filter === 'all' ? ' on' : ''), onclick: () => { filter = 'all'; render(); } }, '全部'),
@@ -56,7 +56,7 @@ export function mount(view, focusId) {
         h('tr', {}, h('th', {}, '生日'), h('td', {}, `${fmtDate(c.arrivedAt)}（來到農場那天）`)),
         h('tr', {}, h('th', {}, '個性'), h('td', {}, (c.traits || []).join('、')))),
       h('div', { class: 'grid4 two' },
-        c.guest ? null : h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),
+        c.guest || c.away ? null : h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
         c.away ? h('button', { class: 'btn', onclick: () => { s.close(); pasteSheet('', () => render()); } }, ...ib('letter', '貼回寄碼'))
         : c.hidden ? h('button', { class: 'btn', onclick: () => { c.hidden = false; saveC(c); s.close(); render(); toast(`${c.name} 回到農場了`); } }, ...ib('house', '放回農場'))
