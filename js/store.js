@@ -2,6 +2,7 @@ import * as db from './db.js';
 import { toast } from './ui.js';
 import { chime, fanfare, flutePhrase } from './sound.js';
 import { BIOMES, BASES } from './bases.js';
+import { VERSION as GAME_VERSION } from './version.js';
 
 export const S = { meta: null, creatures: [], drawings: new Map() };
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -135,12 +136,25 @@ export function checkBadges() {
   if (new Set(live.map(c => c.habitat)).size >= BIOMES.length) award('five');
 }
 
+// 備份檔（zip 裡的 save.json）格式：{ app: 'little-farm', v: 存檔格式, game: 遊戲版本, at: 匯出時間, rows: [[key, value], …] }
+//   v 是「存檔格式」，只有 rows 的結構改到舊版看不懂時才 +1（遊戲版本照常往上跳，不會動到 v）。詳見 docs/save-format.md
+//   匯入時 v 比這裡新就清楚說「請先更新遊戲」，不會硬匯進去弄壞存檔；沒有 v 的當成 1
+export const SAVE_FORMAT = 1;
 export async function exportSave() {
-  return JSON.stringify({ app: 'little-farm', v: 1, rows: (await db.all()).filter(([k]) => k !== 'tmp') });
+  return JSON.stringify({ app: 'little-farm', v: SAVE_FORMAT, game: GAME_VERSION, at: Date.now(), rows: (await db.all()).filter(([k]) => k !== 'tmp') });
+}
+// 先檢查看不看得懂（匯入前、還沒取代任何資料時就叫），看不懂就丟出給玩家看的說明
+export function checkSave(text) {
+  let o; try { o = typeof text === 'string' ? JSON.parse(text) : text; } catch { throw new Error('這個檔案讀不懂，可能不是小農場的存檔，或檔案壞掉了。'); }
+  if (!o || o.app !== 'little-farm') throw new Error('這不是小農場的存檔。');
+  const v = o.v ?? 1;
+  if (!Number.isInteger(v) || v < 1) throw new Error('這份存檔的格式看不懂，可能是別人改過的小農場做的。');
+  if (v > SAVE_FORMAT) throw new Error(`這份存檔是比較新的小農場${o.game ? `（${o.game} 版）` : ''}做的，這裡的版本還看不懂。請先把遊戲關掉再打開，更新到最新版後再匯入一次。`);
+  if (!Array.isArray(o.rows) || !o.rows.every(r => Array.isArray(r) && r.length === 2)) throw new Error('這份存檔裡少了資料，可能沒有存完整。');
+  return o;
 }
 export async function importSave(text) {
-  const o = JSON.parse(text);
-  if (o.app !== 'little-farm' || !Array.isArray(o.rows)) throw new Error('不是這個遊戲的存檔');
+  const o = checkSave(text);
   await db.replaceAll(o.rows); await load();
 }
 

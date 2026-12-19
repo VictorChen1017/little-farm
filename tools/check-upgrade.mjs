@@ -104,6 +104,54 @@ for (const [label, rows] of Object.entries(FIX)) {
   document.querySelectorAll('.sheet-back').forEach(e => e.remove());
   console.log(`   ${label} 跑完，點了 ${clicks} 個分頁按鈕`);
 }
+// 5.3.3 備份：匯出→匯入來回、舊 zip（沒有 game）、比較新的格式、壞檔、設定那一行、提醒卡
+{
+  console.log('\n== 備份 zip');
+  const bk = await import(J + 'backup.js'), { zip } = await import(J + 'zip.js');
+  const sheetText = () => [...document.querySelectorAll('.sheet')].map(e => e.textContent).join(' ');
+  const clear = () => document.querySelectorAll('.sheet-back').forEach(e => e.remove());
+  DATA.clear(); for (const [k, v] of FIX['4.2.x 存檔（布置、生日彩蛋欄位、3×3 連拍）']) DATA.set(k, v); await store.load();
+  const out = JSON.parse(await store.exportSave());
+  if (out.app !== 'little-farm' || out.v !== store.SAVE_FORMAT || !out.game || !out.at || !Array.isArray(out.rows)) fail('匯出的 save.json 少了 app / v / game / at / rows');
+  const before = JSON.stringify([...DATA.entries()].filter(([k]) => k !== 'tmp').sort());
+  const zipFile = (name, text) => { const b = zip([{ name: 'save.json', data: new TextEncoder().encode(text) }]); return { name, type: 'application/zip', arrayBuffer: () => b.arrayBuffer() }; };
+  const tryImport = async (f, expect) => { clear(); await bk.importBackup(f); await tick(); const t = sheetText();
+    if (expect === 'ok') { const ok = [...document.querySelectorAll('.sheet button')].find(b => b.textContent === '匯入'); if (!ok) return fail(`匯入 ${f.name} 沒有確認畫面：${t.slice(0, 60)}`); ok.click(); for (let i = 0; i < 20; i++) await tick(); }
+    else if (!t.includes('沒辦法匯入') || !t.includes(expect)) fail(`匯入 ${f.name} 應該說「${expect}」，畫面是：${t.slice(0, 80)}`);
+    clear(); };
+  DATA.set('c:junk', { id: 'junk' }); await tryImport(zipFile('new.zip', JSON.stringify(out)), 'ok');
+  const same = () => { const A = JSON.parse(before), m = DATA.get('meta'); return A.every(([k, v]) => k === 'meta' ? v.owner === m.owner && v.stars <= m.stars && JSON.stringify(v.decor) === JSON.stringify(m.decor) : JSON.stringify(v) === JSON.stringify(DATA.get(k))) && !DATA.has('c:junk'); }; // 匯入後拿到 reborn 成章、lastOpen 會變
+  if (!same()) fail('zip 匯出再匯入，資料不一樣'); else console.log('   匯出→匯入 zip 來回一樣');
+  const old = { app: 'little-farm', v: 1, rows: out.rows }; DATA.set('c:junk', { id: 'junk' });
+  await tryImport({ name: 'old.json', type: 'application/json', text: async () => JSON.stringify(old) }, 'ok');
+  if (DATA.has('c:junk')) fail('5.3.2 以前的 v:1 存檔沒有匯入'); else console.log('   舊格式（v:1、沒有 game）匯入 OK');
+  const keep = JSON.stringify([...DATA.entries()].sort());
+  await tryImport(zipFile('future.zip', JSON.stringify({ ...out, v: store.SAVE_FORMAT + 1, game: '9.0.0' })), '請先把遊戲關掉再打開');
+  await tryImport({ name: 'bad.json', type: '', text: async () => '{nope' }, '讀不懂');
+  await tryImport({ name: 'other.json', type: '', text: async () => '{"app":"x","rows":[]}' }, '不是小農場');
+  await tryImport({ name: 'v0.json', type: '', text: async () => JSON.stringify({ ...out, v: 'abc' }) }, '格式看不懂');
+  await tryImport({ name: 'nosave.zip', type: 'application/zip', arrayBuffer: () => zip([{ name: 'x.txt', data: new Uint8Array(1) }]).arrayBuffer() }, '找不到 save.json');
+  if (JSON.stringify([...DATA.entries()].sort()) !== keep) fail('匯入失敗時動到了目前的資料'); else console.log('   看不懂的存檔都有說明，資料沒動');
+  // 設定那一行、提醒間隔、提醒卡
+  await store.load(); const S = store.S;
+  const line = () => bk.backupLine().textContent;
+  delete S.meta.backupAt; if (!line().includes('還沒有備份過')) fail('沒備份過的那一行：' + line());
+  S.meta.backupAt = Date.now() - 3 * 864e5; if (!/3 天前/.test(line())) fail('上次備份 3 天前：' + line());
+  const pk = bk.remindPicker(); if (!/一週/.test(pk.textContent) || !/一個月/.test(pk.textContent) || !/自訂/.test(pk.textContent)) fail('提醒間隔沒有一週／一個月／自訂');
+  const pets = S.creatures.filter(store.mine).length;
+  for (let i = pets; i < 3; i++) S.creatures.push({ ...S.creatures[0], id: 'x' + i });
+  S.meta.firstAt = 1; delete S.meta.backupNagAt; delete S.meta.backupDays; clear();
+  S.meta.backupAt = Date.now() - 6 * 864e5; if (bk.backupNudge()) fail('6 天前備份過（預設一週）就提醒了');
+  S.meta.backupAt = Date.now() - 8 * 864e5; if (!bk.backupNudge() || !sheetText().includes('要不要備份')) fail('8 天沒備份（預設一週）沒有提醒'); else console.log('   超過一週跳出提醒：' + sheetText().replace(/\s+/g, ' ').slice(0, 50));
+  scan('備份提醒卡'); clear();
+  if (bk.backupNudge()) fail('剛提醒過又提醒');
+  S.meta.backupNagAt = 0; S.meta.backupDays = 30; if (bk.backupNudge()) fail('設成一個月，8 天就提醒');
+  S.meta.backupDays = 5; if (!bk.backupNudge()) fail('自訂 5 天，8 天沒提醒'); clear();
+  S.meta.backupNagAt = 0; S.creatures.length = 1; if (bk.backupNudge()) fail('只有 1 隻動物就提醒');
+  clear(); ui.go('codex'); await tick(); document.querySelector('.page .btn.round')?.click(); await tick(); document.querySelector('.sheet details.changelog')?.remove(); scan('設定'); // 改版紀錄本來就寫了「反應：undefined」
+  if (!/上次備份：8 天前/.test(sheetText()) || !/提醒備份：每隔/.test(sheetText())) fail('設定裡沒有上次備份／提醒間隔：' + sheetText().slice(0, 120)); else console.log('   設定：' + (sheetText().match(/上次備份[^。]*/) || [''])[0]);
+  clear();
+}
 const src = fs.readdirSync(new URL('js/', ROOT)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL('js/' + f, ROOT), 'utf8')).join('\n');
 const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').replace(/Date\.parse\(r\.headers\.get\('Date'\)\)/g, ''); // 伺服器時間標頭是標準格式，可以
 if (/Date\.parse\(/.test(code)) fail('程式裡有 Date.parse（iPhone Safari 對 YYYY-M-D 會 NaN）');

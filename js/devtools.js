@@ -72,4 +72,5 @@ export function whatsNew(preview) {
     note.img ? h('img', { src: note.img, class: 'full' }) : null,
     h('div', { class: 'list' }, ...(note.items || []).map(it => h('div', { class: 'card row' }, it.art ? el(it.art, 32) : null, h('div', { class: 'grow' }, it.text)))),
     h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('farm'); } }, '開始玩')));
+  return true; // 有跳卡：同一次打開就不再跳備份提醒
 }

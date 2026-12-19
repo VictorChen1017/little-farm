@@ -1,5 +1,5 @@
 import { CHANGELOG } from './changelog.js';
-import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, HIDDEN, award, exportSave, importSave, checkBadges } from './store.js';
+import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, HIDDEN, award, checkBadges } from './store.js';
 import { give, nameOf, iconEl, FX_LABEL, FOODS, RECIPES } from './items.js';
 import { MINERALS, TIER_NAME, BOOKS } from './minerals.js';
 import { checkBooks } from './rock.js';
@@ -10,7 +10,7 @@ import { thumb } from './acc.js';
 import { makeCard } from './card.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
-import { zip, unzip } from './zip.js';
+import { exportBackup, importBackup, backupLine, remindPicker } from './backup.js';
 import { tutorial, askOwner } from './intro.js';
 import { GROUPS, BADGE_TOUR, replay } from './coach.js';
 import { questHint } from './guide.js';
@@ -145,25 +145,8 @@ export function mount(view, focusId) {
         h('button', { class: 'btn warn', onclick: () => confirmSheet('刪除這張照片？', '刪除', async () => { S.meta.album = S.meta.album.filter(x => x !== p.id); await db.del('p:' + p.id); saveMeta(); v.close(); b.list.splice(i, 1); b.list.length ? openBook(b, Math.min(Math.floor(i / 4), Math.ceil(b.list.length / 4) - 1)) : album(); }) }, '刪除'))));
   }
   function settings() {
-    const file = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden', onchange: () => {
-      const f = file.files[0]; if (!f) return;
-      confirmSheet('匯入會取代目前所有資料，確定嗎？', '匯入', async () => {
-        try {
-          let text;
-          if (/\.zip$/i.test(f.name) || f.type.includes('zip')) {
-            const m = await unzip(new Uint8Array(await f.arrayBuffer())), k = [...m.keys()].find(n => n.endsWith('save.json'));
-            if (!k) throw new Error('zip 裡找不到 save.json'); text = new TextDecoder().decode(m.get(k));
-          } else text = await f.text();
-          await importSave(text); toast('匯入完成'); award('reborn'); go('farm');
-        } catch (e) { toast('匯入失敗：' + e.message); }
-      });
-    } });
-    async function exportZip() {
-      const enc = new TextEncoder(), files = [{ name: 'save.json', data: enc.encode(await exportSave()) }];
-      for (const id of S.meta.album) { const p = await db.get('p:' + id); if (p) files.push({ name: `photos/${fmtDate(p.at).replaceAll('/', '-')}-${id}.${p.data.startsWith('data:image/gif') ? 'gif' : 'jpg'}`, data: Uint8Array.from(atob(p.data.split(',')[1]), ch => ch.charCodeAt(0)) }); }
-      files.push({ name: '讀我.txt', data: enc.encode('這是小農場的存檔。\n在遊戲裡「圖鑑 → 齒輪設定 → 匯入存檔」選這個 zip 就能接著玩。\nphotos 資料夾是你在農場拍的照片。\n') });
-      award('save'); const a = h('a', { href: URL.createObjectURL(zip(files)), download: `little-farm-${fmtDate(Date.now()).replaceAll('/', '')}.zip` }); document.body.append(a); a.click(); a.remove();
-    }
+    const file = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden', onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
+    let line = backupLine();
     const s = sheet(h('div', {}, h('h3', {}, '設定'),
       h('div', { class: 'row wrap sound-row' },
         h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.sound !== false, onchange: e => { S.meta.sound = e.target.checked; saveMeta(); applyVol(); chime(); } }), '聲音'),
@@ -172,8 +155,9 @@ export function mount(view, focusId) {
       h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱'), h('button', { class: 'btn', onclick: () => { s.close(); award('ginkgo'); const t = sheet(h('div', {}, h('h3', {}, '重看教學'), h('div', { class: 'list' }, h('button', { class: 'btn wide', onclick: () => { t.close(); tutorial(); } }, '新手介紹'), ...GROUPS.map(([n], gi) => h('button', { class: 'btn wide', onclick: () => replay(gi) }, n))))); } }, '重看教學')),
       h('h4', {}, '備份'),
       h('p', { class: 'muted small' }, '存檔放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip（含所有畫作、物品和照片），之後再匯入就能接著玩。'),
+      line, remindPicker(),
       h('div', { class: 'row wrap' },
-        h('button', { class: 'btn primary', onclick: exportZip }, '匯出 zip'),
+        h('button', { class: 'btn primary', onclick: async () => { await exportBackup(); const n = backupLine(); line.replaceWith(n); line = n; } }, '匯出 zip'),
         h('button', { class: 'btn', onclick: () => file.click() }, '匯入存檔'), file),
       h('details', { class: 'changelog', ontoggle: e => { if (e.target.open) award('history'); } }, h('summary', { class: 'muted small' }, '改版紀錄'),
         h('div', { class: 'list' }, ...CHANGELOG.map(([v, t]) => h('div', { class: 'cl-row' }, h('b', {}, v), h('span', { class: 'small' }, t))))),

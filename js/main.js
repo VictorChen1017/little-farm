@@ -12,6 +12,7 @@ import { intro } from './intro.js';
 import { startGuide } from './guide.js';
 import { syncTime } from './hunt.js';
 import { whatsNew } from './devtools.js';
+import { backupNudge } from './backup.js';
 import { IS_BETA } from './version.js';
 import { fromLink } from './share.js';
 import { claimKey, checkSpecial } from './special.js';
@@ -41,7 +42,7 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
   // 取名、新手教學或更新說明卡（5.1 起不再有生日開場）
   // 朋友傳來的連結（#lf=代碼）：新玩家取完名、教完再問要不要收下
   // 生日開場（壽星的日子才有）放在最前面，播完才是取名、新手教學、朋友的連結或更新說明卡
-  checkSpecial(() => { if (!S.meta.owner || !S.meta.tut) intro(() => { go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw'); fromLink(); }); else if (!fromLink()) whatsNew(); });
+  checkSpecial(() => { if (!S.meta.owner || !S.meta.tut) intro(() => { go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw'); fromLink(); }); else if (!fromLink() && !whatsNew()) backupNudge(); });
   if (IS_BETA) document.body.classList.add('beta');
   syncTime(); startGuide();
 })();

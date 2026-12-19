@@ -3,7 +3,7 @@
 //   次版號：開始一批新的動工 +1、修訂號從 0 開始（4.3.0）；這一批驗收後合進正式版（main）
 //   主版號：大改版（5.0.0）
 // 4.2.3 起改用三段：原本的 4.1、4.2 改叫 4.1.1、4.1.2；原本的 4.3（布置農場）和之後的修正改叫 4.2.0～4.2.2
-export const VERSION = '5.3.2';
+export const VERSION = '5.3.3';
 // 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'
 export const cmpVer = (a, b) => { const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] || 0) - (q[i] || 0); if (d) return d; } return 0; };
@@ -16,6 +16,7 @@ export const WHATS_NEW = {
   '5.3': { title: '5.3 版更新了！', items: [
     { art: 'letter', text: '分享和借住變成一張寵物卡片了：有畫像、名字、來自誰的農場，傳給朋友試試看！' },
     { art: 'camera', text: '收到卡片的朋友，到「圖鑑 → 朋友的代碼」按「掃描卡片」或「從相簿選卡片」就能收下。' },
+    { art: 'medal', text: '設定裡看得到上次備份是幾天前，也能選多久提醒你備份一次。' },
   ] },
   '5.2': { title: '5.2 版更新了！', items: [
     { art: 'camera', text: '相紙重新定價，從 5★ 起就買得到；證件照改用專屬的藍白漸層底，無印風拍起來不會霧霧的了。' },
