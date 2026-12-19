@@ -176,7 +176,7 @@ export const BIOMES = [
   { id: 'house', name: '溫暖小屋', ground: '#ead2b0', hill: '#e3c9a5' },
   { id: 'meadow', name: '花草原', ground: '#bfe0a2', hill: '#a9d58c' },
   { id: 'forest', name: '林間小徑', ground: '#9fc98f', hill: '#7fb27a' },
-  { id: 'swamp', name: '霧霧沼澤', ground: '#aac79e', hill: '#8fb59a' },
+  { id: 'swamp', name: '霧霧沼澤', ground: '#a3b88c', hill: '#87a88a' },
   { id: 'river', name: '清清河川', ground: '#b5dcc0', hill: '#94c9a8' },
   { id: 'pond', name: '荷花池塘', ground: '#b9dfb8', hill: '#9ccfa6' },
   { id: 'savanna', name: '金黃莽原', ground: '#e3d89c', hill: '#cfc27a' },

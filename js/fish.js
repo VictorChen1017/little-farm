@@ -5,6 +5,7 @@ import { claim, bpLeft, food, MATS, drawIcon } from './items.js';
 import * as art from './art.js';
 import { rollTable } from './loot.js';
 import { slot, fmtLeft } from './hunt.js';
+import { seasonNow } from './season.js';
 
 export const fishReady = () => S.meta.fish?.slot !== slot();
 export function openFish(after) {
@@ -13,13 +14,20 @@ export function openFish(after) {
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const info = h('p', { class: 'muted small' }, '點一下拋竿。浮標「咚」地沉下去的瞬間，馬上再點一下就能釣到！太早點魚會跑掉。可以釣到 2 條，失手 3 次就收竿。');
   let caught = 0, got = [], state = 'idle', t = 0, biteAt = 0, biteT = 0, tries = 3, last = performance.now(), alive = true, ripple = [], flies = [], bagT = 0;
-  const s = sheet(h('div', { class: 'center' }, h('h3', {}, '湖邊釣魚'), cv, info), { onClose: () => { alive = false; } });
+  const SE = seasonNow().season; // 5.1 釣魚畫面跟著荷花池塘換季：冬天湖面結冰、在冰洞釣魚
+  const s = sheet(h('div', { class: 'center' }, h('h3', {}, SE === 'winter' ? '冰上釣魚' : '湖邊釣魚'), cv, info), { onClose: () => { alive = false; } });
   const BX = W * .58, BY = 150;
   function frame(now) {
     if (!alive) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
-    const sky = x.createLinearGradient(0, 0, 0, 70); sky.addColorStop(0, '#d7ecf0'); sky.addColorStop(1, '#eaf4ee'); x.fillStyle = sky; x.fillRect(0, 0, W, 70);
+    const sky = x.createLinearGradient(0, 0, 0, 70); sky.addColorStop(0, SE === 'winter' ? '#e3ecf2' : SE === 'autumn' ? '#f3e9d2' : '#d7ecf0'); sky.addColorStop(1, SE === 'winter' ? '#f2f6f8' : '#eaf4ee'); x.fillStyle = sky; x.fillRect(0, 0, W, 70);
     x.fillStyle = '#9fd3e0'; x.fillRect(0, 70, W, H - 70);
-    for (let k = 0; k < 6; k++) { x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2; x.beginPath(); const wy = 95 + k * 26, wx = (k * 67 + t * 12) % (W + 60) - 30; x.moveTo(wx, wy); x.quadraticCurveTo(wx + 12, wy - 4, wx + 24, wy); x.stroke(); }
+    if (SE === 'winter') { // 整片冰，只在浮標那裡留一個冰洞
+      x.fillStyle = '#e4f1f6'; x.beginPath(); x.rect(0, 70, W, H - 70); x.ellipse(BX, BY + 4, 46, 18, 0, 0, 7); x.fill('evenodd');
+      x.strokeStyle = 'rgba(140,175,195,.75)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(20, 110); x.lineTo(70, 130); x.lineTo(110, 118); x.moveTo(70, 130); x.lineTo(80, 165); x.moveTo(240, 210); x.lineTo(290, 235); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 2.5; for (const [a, b] of [[150, 95], [250, 120], [40, 200]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(a + 22, b); x.stroke(); }
+      x.strokeStyle = '#4a3b32'; x.lineWidth = 2; x.beginPath(); x.ellipse(BX, BY + 4, 46, 18, 0, 0, 7); x.stroke(); }
+    else if (SE !== 'summer') for (let k = 0; k < 5; k++) { const px = (k * 71 + t * 6) % (W + 20) - 10, py = 90 + k * 34; x.fillStyle = SE === 'spring' ? '#f4a7b9' : '#e8b04a'; x.save(); x.translate(px, py); x.rotate(k + t * .3); x.beginPath(); x.ellipse(0, 0, 5, 3, 0, 0, 7); x.fill(); x.restore(); } // 春天漂花瓣、秋天漂落葉
+    for (let k = 0; k < (SE === 'winter' ? 0 : 6); k++) { x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2; x.beginPath(); const wy = 95 + k * 26, wx = (k * 67 + t * 12) % (W + 60) - 30; x.moveTo(wx, wy); x.quadraticCurveTo(wx + 12, wy - 4, wx + 24, wy); x.stroke(); }
     x.fillStyle = '#b08362'; x.fillRect(0, H - 40, 120, 14); x.strokeStyle = '#4a3b32'; x.lineWidth = 2; x.strokeRect(0, H - 40, 120, 14);
     // 釣竿與釣線
     x.strokeStyle = '#8a6a4f'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(40, H - 34); x.lineTo(110, H - 120); x.stroke();

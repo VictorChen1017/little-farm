@@ -1,4 +1,5 @@
 import { S, saveMeta, award } from './store.js';
+import { seasonNow } from './season.js';
 import { h, sheet, toast, blip } from './ui.js';
 import { rollLoot, rollPro, claim } from './items.js';
 import * as art from './art.js';
@@ -43,6 +44,14 @@ export function openHunt(i, after) {
   const BX = W / 2, BY = H - 34, MAXP = 130;
   const tgtAt = tt => pro ? [W / 2 + Math.sin(tt * 2.3) * 112 + Math.sin(tt * 5.1) * 22, 118 + Math.sin(tt * 3.1) * 36] : [W / 2 + Math.sin(tt * 1.2) * 100 + Math.sin(tt * 2.7) * 16, 118 + Math.sin(tt * 1.7) * 26];
   const tgt = () => tgtAt(t);
+  // 5.1 打獵畫面跟著林間小徑換季：春天嫩綠開小白花、夏天照舊、秋天黃葉、冬天積雪的草叢
+  const SE = seasonNow().season, P = {
+    spring: { sky: ['#e3f2d6', '#cde8bd'], top: ['#a3d68c', '#8fca7a'], mid: '#8fca7a', tgt: '#c6e8ad', front: '#7fb86a', ground: '#ece2c8' },
+    summer: { sky: ['#d7ecd0', '#bfe0b4'], top: ['#7fbf78', '#6fae6a'], mid: '#6fae6a', tgt: '#9ed39b', front: '#5f9e5c', ground: '#e9dcc0' },
+    autumn: { sky: ['#f3e9d2', '#ead9b4'], top: ['#e8b04a', '#d9a441'], mid: '#d9a441', tgt: '#f0c96a', front: '#c9973e', ground: '#e9d6b0' },
+    winter: { sky: ['#e3ecf2', '#d4e0e8'], top: ['#f4f8fa', '#e6eef2'], mid: '#dde7ec', tgt: '#c9b48a', front: '#eef3f6', ground: '#f2f6f8' },
+  }[SE] || null, C = P || { sky: ['#d7ecd0', '#bfe0b4'], top: ['#7fbf78', '#6fae6a'], mid: '#6fae6a', tgt: '#9ed39b', front: '#5f9e5c', ground: '#e9dcc0' };
+  const twigs = (lx, ly, r) => { x.strokeStyle = '#7a5c44'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); for (const a of [-2.3, -1.6, -.9]) { x.moveTo(lx, ly - r * .4); x.lineTo(lx + Math.cos(a) * r * .9, ly - r * .4 + Math.sin(a) * r * .9); } x.stroke(); };
   const leaf = (lx, ly, r, c) => { x.fillStyle = c; x.strokeStyle = '#4a3b32'; x.lineWidth = 2; x.beginPath(); x.ellipse(lx, ly, r, r * .8, 0, 0, 7); x.fill(); x.stroke(); };
   const aimOf = () => {
     if (!pull) return { ang: -Math.PI / 2, pw: 0 };
@@ -60,15 +69,15 @@ export function openHunt(i, after) {
   function frame(now) {
     if (!alive) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now; if (!over) t += dt;
-    const sky = x.createLinearGradient(0, 0, 0, 90); sky.addColorStop(0, '#d7ecd0'); sky.addColorStop(1, '#bfe0b4'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
-    for (let k = 0; k < 8; k++) leaf(k * 44, 70 + (k % 2) * 12, 40, k % 2 ? '#7fbf78' : '#6fae6a');
-    x.fillStyle = '#6fae6a'; x.fillRect(0, 90, W, 90);
+    const sky = x.createLinearGradient(0, 0, 0, 90); sky.addColorStop(0, C.sky[0]); sky.addColorStop(1, C.sky[1]); x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    for (let k = 0; k < 8; k++) { if (SE === 'winter') twigs(k * 44, 70 + (k % 2) * 12 - 20, 40); leaf(k * 44, 70 + (k % 2) * 12, 40, C.top[k % 2 ? 0 : 1]); if (SE === 'spring') for (const [dx, dy] of [[-12, -14], [10, -22], [16, -6]]) { x.fillStyle = '#fffdf0'; x.beginPath(); x.arc(k * 44 + dx, 70 + (k % 2) * 12 + dy, 3, 0, 7); x.fill(); } }
+    x.fillStyle = C.mid; x.fillRect(0, 90, W, 90);
     // 沙沙作響的草叢：射中後停住、原地搖一搖、掉出獎品後淡出消失
     const [tx, ty] = froze || tgt(), a = shake ? Math.max(0, shake.t) * 9 : 0, fade = shake?.done ? Math.max(0, 1 - shake.done) : 1, sh = froze ? 0 : Math.sin(t * 30) * 3;
     if (shake?.done) shake.done += dt / .4;
     if (fade > 0) {
       x.globalAlpha = fade;
-      for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh + Math.sin(t * 45 + k) * a, ty + Math.abs(k) * 6 + Math.cos(t * 40 + k) * a * .5, 13, '#9ed39b');
+      for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh + Math.sin(t * 45 + k) * a, ty + Math.abs(k) * 6 + Math.cos(t * 40 + k) * a * .5, 13, C.tgt);
       if (!froze) art.draw(x, 'sparkle', tx + sh, ty - 18, 16);
       if (pro && !froze) { x.strokeStyle = 'rgba(217,108,108,.7)'; x.lineWidth = 1.5; x.beginPath(); x.arc(tx + sh, ty, 10, 0, 7); x.stroke(); }
       x.globalAlpha = 1;
@@ -81,13 +90,13 @@ export function openHunt(i, after) {
       x.globalAlpha = 1 - q; drawArrow(px, py, shot.ang, (1 - e * .45) * (1 - q * .4)); x.globalAlpha = 1;
       if (q >= 1 && !shot.end) { shot.end = 1; shake = { t: .9, tx, ty }; for (let n = 0; n < 7; n++) bits.push({ x: tx, y: ty, vx: (Math.random() - .5) * 120, vy: -60 - Math.random() * 80, r: Math.random() * 6, l: 1 }); blip(220, .2, 'triangle'); }
     }
-    for (let k = 0; k < 9; k++) leaf(k * 40, 178, 26, '#5f9e5c');
+    for (let k = 0; k < 9; k++) leaf(k * 40, 178, 26, C.front);
     if (shake) {
       shake.t -= dt;
       if (shake.t <= 0 && !shake.done) { shake.done = .001; land(Math.hypot(shot.to[0] - shake.tx, shot.to[1] - shake.ty), shot.to[1], true); }
     }
-    for (const q of bits) { q.l -= dt; q.vy += 260 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.l > 0) { x.globalAlpha = q.l; x.save(); x.translate(q.x, q.y); x.rotate(q.r + t * 6); leaf(0, 0, 5, '#9ed39b'); x.restore(); x.globalAlpha = 1; } }
-    x.fillStyle = '#e9dcc0'; x.fillRect(0, 190, W, H);
+    for (const q of bits) { q.l -= dt; q.vy += 260 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.l > 0) { x.globalAlpha = q.l; x.save(); x.translate(q.x, q.y); x.rotate(q.r + t * 6); leaf(0, 0, 5, C.tgt); x.restore(); x.globalAlpha = 1; } }
+    x.fillStyle = C.ground; x.fillRect(0, 190, W, H);
     for (const a of stuck) drawArrow(a[0], a[1], a[2], .55);
     const { ang, pw } = aimOf(), back = pw * 30;
     // 弓（傳統反曲弓：木色弓臂、皮革握把、深色弓梢）

@@ -72,8 +72,9 @@ const SEASONAL = ['house', 'meadow', 'forest', 'river', 'pond', 'swamp'];
 const seOf = id => SEASONAL.includes(id) ? seasonNow().season : 'summer';
 const blend = (a, b, k) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 const SEA_GROUND = { spring: ['#cfe6b0', .15], autumn: ['#d8c27c', .35], winter: ['#f2f6f8', .6] }, SEA_HILL = { spring: ['#b9dca0', .2], autumn: ['#d9a35a', .4], winter: ['#e9f0f4', .6] };
-const sGround = (id, col) => { const t = SEA_GROUND[seOf(id)]; return t ? blend(col, t[0], t[1]) : col; };
-const sHill = (id, col) => { const t = SEA_HILL[seOf(id)]; return t ? blend(col, t[0], t[1]) : col; };
+const SEA_K = { swamp: .45 }; // 沼澤換季淡一點，冬天不要和池塘一樣白
+const sGround = (id, col) => { const t = SEA_GROUND[seOf(id)]; return t ? blend(col, t[0], t[1] * (SEA_K[id] || 1)) : col; };
+const sHill = (id, col) => { const t = SEA_HILL[seOf(id)]; return t ? blend(col, t[0], t[1] * (SEA_K[id] || 1)) : col; };
 // 樹葉、草叢：春天櫻花（樹）／嫩芽（草叢）、夏天照舊、秋天黃葉、冬天枯枝（null）
 const LEAF = { spring: ['#f7c6d6', '#f4a7b9', '#fbd9e3'], summer: ['#6fae6a', '#7fbf78', '#5f9e5c'], autumn: ['#e8b04a', '#e8956b', '#d9a441'], winter: null };
 const BUSH = { spring: ['#8fca7a', '#a3d68c', '#b8e29e'], summer: ['#5f9e5c', '#6fae6a', '#7fbf78'], autumn: ['#c9973e', '#d9a441', '#e8b04a'], winter: null };
