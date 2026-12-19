@@ -3,7 +3,7 @@
 //   次版號：開始一批新的動工 +1、修訂號從 0 開始（4.3.0）；這一批驗收後合進正式版（main）
 //   主版號：大改版（5.0.0）
 // 4.2.3 起改用三段：原本的 4.1、4.2 改叫 4.1.1、4.1.2；原本的 4.3（布置農場）和之後的修正改叫 4.2.0～4.2.2
-export const VERSION = '4.2.4';
+export const VERSION = '4.3.0';
 // 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'
 export const cmpVer = (a, b) => { const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] || 0) - (q[i] || 0); if (d) return d; } return 0; };
@@ -13,6 +13,10 @@ export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.
 // 更新說明卡（圖文）：一批更新合進 main 時，用次版號當 key 填寫（例如 '4.2'），玩家更新後第一次打開會跳出一次
 // 沒有這個次版號的卡就找主版號的 'N.0'。格式：'4.2': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
+  '4.3': { title: '4.3 版更新了！', items: [
+    { art: 'palm', text: '畫畫可以放大局部了！兩根手指捏開放大、拖著移動，或選工具列的小手慢慢挪。' },
+    { art: 'pencil', text: '放大後換最細的筆，鬍鬚、睫毛這些小地方都畫得出來。' },
+  ] },
   '4.2': { title: '4.2 版更新了！', items: [
     { art: 'dc_swing', text: '農場可以布置了！按右下角的「布置」，把鞦韆、路燈、聖誕樹擺到喜歡的地方。' },
     { art: 'dc_fence', text: '雜貨攤多了一排布置小物，柵欄、花圃這些也能用材料自己做。' },
