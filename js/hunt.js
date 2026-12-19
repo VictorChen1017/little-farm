@@ -1,4 +1,5 @@
 import { S, saveMeta, award } from './store.js';
+import { bagFly } from './bagfly.js';
 import { seasonNow } from './season.js';
 import { h, sheet, toast, blip } from './ui.js';
 import { rollLoot, rollPro, claim } from './items.js';
@@ -41,7 +42,7 @@ export function openHunt(i, after) {
   setTimeout(() => coachOnce('huntSheet', 0), 350);
   let froze = null, shake = null, bits = [], arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
   const s = sheet(h('div', { class: 'center' }, title, modeRow, cv, info), { onClose: () => { alive = false; } });
-  const BX = W / 2, BY = H - 34, MAXP = 130;
+  const BX = W / 2, BY = H - 34, MAXP = 130, fx = bagFly(W, H); // 5.1 射中的東西也飛進背包
   const tgtAt = tt => pro ? [W / 2 + Math.sin(tt * 2.3) * 112 + Math.sin(tt * 5.1) * 22, 118 + Math.sin(tt * 3.1) * 36] : [W / 2 + Math.sin(tt * 1.2) * 100 + Math.sin(tt * 2.7) * 16, 118 + Math.sin(tt * 1.7) * 26];
   const tgt = () => tgtAt(t);
   // 5.1 打獵畫面跟著林間小徑換季：春天嫩綠開小白花、夏天照舊、秋天黃葉、冬天積雪的草叢
@@ -126,6 +127,7 @@ export function openHunt(i, after) {
       drawArrow(px, py, shot.ang, 1 - e * .45);
       if (shot.p >= 1 && !shot.end) { shot.end = 1; stuck.push([shot.to[0], shot.to[1], shot.ang]); land(Math.hypot(shot.to[0] - tx, shot.to[1] - ty), shot.to[1], false); }
     }
+    fx.draw(x, dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -144,21 +146,22 @@ export function openHunt(i, after) {
   };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
   function land(d, ly, hit) {
+    const at = froze || tgt(), cl = r => { fx.add([r], at); return claim(r); };
     if (hit) {
       over = true; blip(1040, .2); S.meta.huntHits = huntHits() + 1;
       if (pro) {
-        const bull = d < 10, got = [claim(rollPro()), claim(rollPro())]; if (bull) got.push(claim(rollPro()));
+        const bull = d < 10, got = [cl(rollPro()), cl(rollPro())]; if (bull) got.push(cl(rollPro()));
         S.meta.stars += 2; got.push('小星星 ×2');
         return finish(bull ? '正中紅心！太厲害了！' : '挑戰成功，射中了！', got);
       }
-      const got = [claim(rollLoot())]; if (d < 30) got.push(claim(rollLoot()));
+      const got = [cl(rollLoot())]; if (d < 30) got.push(cl(rollLoot()));
       finish(d < 30 ? '正中沙沙作響的地方！' : '射進草叢了！', got);
-    } else if (!arrows) { over = true; finish('沒射中…草叢裡掉出一點東西', [claim({ id: 'leaf', n: 1 })]); }
+    } else if (!arrows) { over = true; finish('沒射中…草叢裡掉出一點東西', [cl({ id: 'leaf', n: 1 })]); }
     else { shot = null; toast(pro && ly >= 48 && ly <= 196 ? '差一點！往草叢要跑去的方向射射看' : ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
   }
   function finish(title, got) {
     (S.meta.gf ||= {}).hunted = 1; award('hunt'); done(i); // 射了就算（中不中都拿得到成就）
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
-      h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, 250);
+      h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, fx.wait(250));
   }
 }

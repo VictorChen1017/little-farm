@@ -55,6 +55,8 @@
 | `draw.js` / `editor.js` / `render.js` / `flows.js` | 選底稿頁、繪圖編輯器（筆劃存成 ops）、筆劃轉圖、新建/修改動物流程 |
 | `farm.js` | 農場主畫面：生態區背景、鏡頭與鎖區、動物 AI、互動選單、採集點、相機選單、地圖 |
 | `hunt.js` / `fish.js` / `gold.js` / `games.js` | 打獵（含網路時間 `slot()`）、釣魚、淘金；`games.js` 是所有限時小遊戲清單（背包通知與地圖驚嘆號讀這裡） |
+| `bagfly.js` | 小遊戲拿到的東西亮相後飛進右下角背包的動畫（`bagFly(W, H)` → `add(掉落, 位置)`、每格 `draw(x, dt)`、結算前等 `wait()` 毫秒），釣魚、打獵、淘金、敲石頭、抓螢火蟲共用 |
+| `season.js` / `share.js` | 5.1 四季與節日（`seasonNow()`、開發者工具假裝季節）；分享與借住代碼（LF1. 壓縮 JSON） |
 | `firefly.js` | 抓螢火蟲（只在晚上，`S.meta.firefly.slot`；測試版 `S.meta.devNight` 白天也能玩） |
 | `rock.js` / `minerals.js` | 敲石頭（河川、沙石園各一堆，`S.meta.rock[biome]` 記 15 分鐘格）；20 種礦物資料（收購價、反應、飾品），`S.meta.minerals` 是標本冊 |
 | `items.js` / `loot.js` | 食物、材料、配方、商店常數、反應效果；掉落表（打獵/釣魚/淘金/採集/夜間） |

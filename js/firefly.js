@@ -2,6 +2,7 @@
 // 一局 20 秒，手指拖著網子揮；螢火蟲一閃一閃，亮著的時候網到才算。每 6 隻裝成 1 罐螢火蟲罐（最多 3 罐）。
 // 偶爾有一隻金色螢火蟲。結束可以選「裝罐帶走」或「放走牠們」（沼澤的朋友親密度 +2，沒有朋友就給星星）。
 import { S, saveMeta, saveC, award, addAff } from './store.js';
+import { bagFly } from './bagfly.js';
 import { h, sheet, toast, blip } from './ui.js';
 import { give, nameOf } from './items.js';
 import { slot, fmtLeft } from './hunt.js';
@@ -19,6 +20,7 @@ export function openFirefly(after) {
   if (!night()) return toast('螢火蟲白天在睡覺，晚上 7 點後再來');
   if (!fireflyReady()) return toast(`螢火蟲飛去別的地方了，${fmtLeft()} 後再來`);
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv fly-cv', style: 'aspect-ratio: 320 / 300; touch-action: none' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
+  const fx = bagFly(W, H); // 5.1 帶走的東西飛進背包
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const info = h('p', { class: 'muted small' }, `手指按住拖著網子揮，螢火蟲「亮著」的時候網到才算。每 ${PER_JAR} 隻裝成一罐，${TIME} 秒內盡量抓！`);
   const mk = gold => ({ x: 20 + Math.random() * (W - 40), y: 60 + Math.random() * (H - 110), ph: Math.random() * 7, sp: .5 + Math.random() * .6, ax: Math.random() * 7, ay: Math.random() * 7, gold, got: 0 });
@@ -60,6 +62,7 @@ export function openFirefly(after) {
     if (net && state === 'play') { x.save(); x.translate(net.x, net.y); x.strokeStyle = '#c9a27e'; x.lineWidth = 4; x.beginPath(); x.moveTo(14, 14); x.lineTo(40, 40); x.stroke();
       x.fillStyle = 'rgba(255,255,255,.18)'; x.strokeStyle = '#fffaf0'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 20, 0, 7); x.fill(); x.stroke();
       x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; for (let k = -12; k <= 12; k += 6) { x.beginPath(); x.moveTo(k, -18); x.lineTo(k, 18); x.moveTo(-18, k); x.lineTo(18, k); x.stroke(); } x.restore(); }
+    fx.draw(x, dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -90,7 +93,7 @@ export function openFirefly(after) {
     const done = (title, lines, note) => s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...lines.map(g => h('li', {}, g))),
       h('p', { class: 'muted small' }, note), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '好'));
     const btns = h('div', { class: 'row', style: 'justify-content:center;gap:8px;margin-top:8px' },
-      h('button', { class: 'btn primary', onclick: () => done('裝好了！', take(), `螢火蟲罐可以拿給動物看。沼澤 ${fmtLeft()} 後又會有螢火蟲。`) }, '裝罐帶走'),
+      h('button', { class: 'btn primary', onclick: () => { btns.remove(); fx.add([jars && { id: 'firefly' }, goldGot && { id: 'goldfly' }, ...extra.map(id => ({ id }))], [W / 2, H / 2]); const lines = take(); setTimeout(() => alive && done('裝好了！', lines, `螢火蟲罐可以拿給動物看。沼澤 ${fmtLeft()} 後又會有螢火蟲。`), fx.wait()); } }, '裝罐帶走'),
       h('button', { class: 'btn', onclick: () => {
         state = 'free'; gone = Array.from({ length: Math.max(6, caught) }, () => ({ x: W - 34 + (Math.random() - .5) * 30, y: H - 40, v: Math.random() }));
         soft('album'); const pals = S.creatures.filter(c => !c.isDraft && !c.hidden && !c.away && c.habitat === 'swamp'), lines = [];

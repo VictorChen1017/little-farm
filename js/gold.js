@@ -1,6 +1,7 @@
 // 河邊淘金：和打獵、釣魚一樣每 15 分鐘（網路時間）刷新一次。
 // 手指左右來回搖盤子把沙洗掉 → 盤底出現閃閃的東西 → 點一下撿起來。共 3 盤。
 import { S, saveMeta, award } from './store.js';
+import { bagFly } from './bagfly.js';
 import { h, sheet, toast, blip } from './ui.js';
 import { claim, nameOf } from './items.js';
 import { rollTable } from './loot.js';
@@ -14,6 +15,7 @@ export function openGold(after) {
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const info = h('p', { class: 'muted small' }, '手指按住盤子左右來回搖，把沙子洗掉；盤底亮晶晶的東西點一下就能撿起來。共有 3 盤。');
   const CX = W / 2, CY = 150, R = 92;
+  const fx = bagFly(W, H); // 5.1 撿到的東西飛進背包
   let pan = 0, sand = [], finds = [], wash = 0, off = 0, dir = 0, lastX = null, swing = 0, t = 0, last = performance.now(), alive = true, got = [], state = 'wash';
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, '河邊淘金'), cv, info), { onClose: () => { alive = false; } });
   function newPan() {
@@ -39,6 +41,7 @@ export function openGold(after) {
     x.fillStyle = 'rgba(159,211,224,.35)'; x.beginPath(); x.ellipse(px, CY + 4, R * .8, R * .38, 0, 0, 7); x.fill();
     x.fillStyle = '#4a3b32'; x.font = '15px Iansui, sans-serif'; x.textAlign = 'center';
     x.fillText(state === 'wash' ? `第 ${pan + 1} 盤：左右搖一搖（${Math.round(wash * 100)}%）` : state === 'pick' ? '把亮晶晶的撿起來！' : '', W / 2, 30);
+    fx.draw(x, dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -49,7 +52,7 @@ export function openGold(after) {
     if (state !== 'pick') return;
     const f = finds.find(f => !f.got && Math.hypot(mx - (CX + off + f.x), my - (CY + 4 + f.y)) < 26);
     if (!f) return;
-    f.got = true; blip(f.l.id === 'nugget' ? 1320 : 980, .12, 'triangle'); got.push(claim(f.l)); toast(`撿到${nameOf(f.l.id)}！`);
+    f.got = true; blip(f.l.id === 'nugget' ? 1320 : 980, .12, 'triangle'); fx.add([f.l], [CX + off + f.x, CY + 4 + f.y]); got.push(claim(f.l)); toast(`撿到${nameOf(f.l.id)}！`);
     if (finds.every(f => f.got)) nextPan();
   });
   cv.addEventListener('pointermove', e => {
@@ -65,6 +68,6 @@ export function openGold(after) {
     if (++pan < 3) return setTimeout(newPan, 500);
     S.meta.gold = { slot: slot() }; saveMeta(); if (got.length) award('gold');
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, got.length ? '收工！' : '今天河裡只有沙子…'), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
-      h('p', { class: 'muted small' }, `砂金和金塊可以拿去雜貨攤賣掉換小星星。河邊 ${fmtLeft()} 後可以再淘。`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, 500);
+      h('p', { class: 'muted small' }, `砂金和金塊可以拿去雜貨攤賣掉換小星星。河邊 ${fmtLeft()} 後可以再淘。`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, fx.wait(500));
   }
 }

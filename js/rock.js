@@ -2,6 +2,7 @@
 // 地上 5 顆石頭挑 3 顆；看外觀猜內容（晶洞石→水晶、頁岩→化石、火成岩→黑曜石/硫磺）。
 // 點裂縫尾巴發亮的地方敲下去，裂縫會變長，敲 3～5 下裂開。每下都敲準＝完美敲開，多抽一次；敲歪 3 次石頭會碎掉，只剩小石頭。
 import { S, saveMeta, award } from './store.js';
+import { bagFly } from './bagfly.js';
 import { h, sheet, toast, blip } from './ui.js';
 import { claim, nameOf, give } from './items.js';
 import { rollTable } from './loot.js';
@@ -68,7 +69,7 @@ export function openRock(biome, after) {
   const ty = Object.keys(TYPES), ground = biome === 'desert' ? ['#f0dca8', '#e2c48c'] : ['#cfe3d0', '#b5cfb8'];
   const rocks = Array.from({ length: 5 }, (_, i) => ({ type: ty[(i + Math.floor(Math.random() * 3)) % 3], seed: 1 + Math.floor(Math.random() * 9999), x: 50 + i * 55, y: i % 2 ? 210 : 160, used: false }));
   let left = 3, cur = null, state = 'choose', t = 0, last = performance.now(), alive = true, got = [], chips = [], swing = null, perfects = 0;
-  const CX = W / 2, CY = 150, R = 95;
+  const CX = W / 2, CY = 150, R = 95, fx = bagFly(W, H); // 5.1 敲到的東西飛進背包
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, biome === 'desert' ? '沙石園敲石頭' : '河邊敲石頭'), cv, info), { onClose: () => { alive = false; } });
   function pick(rk) {
     rk.used = true; const r = rng(rk.seed + 5), need = 3 + Math.floor(r() * 3), pts = [];
@@ -94,13 +95,14 @@ export function openRock(biome, after) {
   function split() {
     const c = cur; c.loot = [roll()]; if (!c.miss) { c.loot.push(roll()); perfects++; toast('完美敲開！多拿一樣'); }
     state = 'open'; chime();
+    fx.add(c.loot, [CX, CY]);
     const msgs = c.loot.map(l => { const fresh = noteMineral(l.id); got.push(claim(l)); return fresh ? `新礦物！${nameOf(l.id)}` : null; }).filter(Boolean);
     if (msgs.length) setTimeout(() => toast(msgs.join('、') + '，記進標本冊了'), 600);
     if (c.loot.some(l => RARE.has(l.id))) setTimeout(() => blip(1320, .2, 'triangle'), 300);
-    setTimeout(next, 1700);
+    setTimeout(next, Math.max(1700, fx.wait()));
   }
   function crumble() {
-    state = 'crumble'; const l = { id: 'pebble', n: 1 + Math.floor(Math.random() * 2) }; cur.loot = [l]; got.push(claim(l)); blip(200, .2, 'square');
+    state = 'crumble'; const l = { id: 'pebble', n: 1 + Math.floor(Math.random() * 2) }; cur.loot = [l]; fx.add([l], [CX, CY]); got.push(claim(l)); blip(200, .2, 'square');
     toast('石頭碎掉了…撿到一些小石頭'); setTimeout(next, 1300);
   }
   function next() {
@@ -146,6 +148,7 @@ export function openRock(biome, after) {
     for (const p of chips) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; x.fillStyle = p.c; x.globalAlpha = Math.min(1, p.life * 2); x.fillRect(p.x - 3, p.y - 3, 6, 5); }
     x.globalAlpha = 1;
     if (swing) { swing.t -= dt; const a = -1.2 + (1 - swing.t / .25) * 1.4; x.save(); x.translate(swing.x + 18, swing.y - 18); x.rotate(a); art.draw(x, 'hammer', 0, 0, 44); x.restore(); if (swing.t <= 0) swing = null; }
+    fx.draw(x, dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
