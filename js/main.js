@@ -1,4 +1,5 @@
 import { load, S } from './store.js';
+import { restoreOnce } from './items.js';
 import { registerPages, go, toast } from './ui.js';
 import { tick } from './sound.js';
 import { el as artEl } from './art.js';
@@ -35,6 +36,7 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();
+  restoreOnce(); // 5.4：拿過但用掉的珍藏補回來
   await claimKey();
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();

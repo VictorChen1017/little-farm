@@ -3,7 +3,7 @@
 //   次版號：開始一批新的動工 +1、修訂號從 0 開始（4.3.0）；這一批驗收後合進正式版（main）
 //   主版號：大改版（5.0.0）
 // 4.2.3 起改用三段：原本的 4.1、4.2 改叫 4.1.1、4.1.2；原本的 4.3（布置農場）和之後的修正改叫 4.2.0～4.2.2
-export const VERSION = '5.3.6';
+export const VERSION = '5.4.0';
 // 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'
 export const cmpVer = (a, b) => { const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] || 0) - (q[i] || 0); if (d) return d; } return 0; };
@@ -13,6 +13,10 @@ export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.
 // 更新說明卡（圖文）：一批更新合進 main 時，用次版號當 key 填寫（例如 '4.2'），玩家更新後第一次打開會跳出一次
 // 沒有這個次版號的卡就找主版號的 'N.0'。格式：'4.2': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
+  '5.4': { title: '5.4 版更新了！', items: [
+    { art: 'backpack', text: '背包的物品分成食物、特殊道具、礦物、珍藏和自創，每一類都可以收起來。' },
+    { art: 'book', text: '只拿得到一次的珍藏，拿給動物看再多次也不會不見。' },
+  ] },
   '5.3': { title: '5.3 版更新了！', items: [
     { art: 'letter', text: '分享和借住變成一張寵物卡片了：有畫像、名字、來自誰的農場，傳給朋友試試看！' },
     { art: 'camera', text: '收到卡片的朋友，到「圖鑑 → 朋友的代碼」按「掃描卡片」或「從相簿選卡片」就能收下。' },

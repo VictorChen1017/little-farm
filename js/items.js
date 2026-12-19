@@ -82,10 +82,17 @@ for (const m of MINERALS) {
   if (m.fx) FOODS[m.id] = { n: m.n, i: m.id, aff: { common: 1, un: 1, rare: 2, tw: 3, fun: 1 }[m.t], full: 0, fx: m.fx, d: m.d, mineral: 1 };
   else MATS[m.id] = [m.id, m.n];
 }
-for (const b of BOOKS) FOODS[b.id] = { n: b.n, i: b.id, aff: 3, full: 0, fx: b.fx, d: b.d, mineral: 1 };
+// 5.4：只拿得到一次的東西（once）一律無限使用，不會被用掉
+for (const b of BOOKS) FOODS[b.id] = { n: b.n, i: b.id, aff: 3, full: 0, fx: b.fx, d: b.d + '用了不會消失。', mineral: 1, once: 1 };
 // 無限使用（keep）機制：先關掉，全部當消耗品；之後想開回來把 KEEP_ON 改成 true 即可
 export const KEEP_ON = false;
-export const isKeep = id => KEEP_ON && !!FOODS[id]?.keep;
+export const isKeep = id => !!FOODS[id]?.once || (KEEP_ON && !!FOODS[id]?.keep);
+// 舊存檔：拿過但已經被用掉的 once 物品補回 1 個（書架記錄在 S.meta.books）
+export function restoreOnce() { let n = 0; for (const b of BOOKS) if ((S.meta.books || []).includes(b.id) && !count(b.id)) { S.meta.inv[b.id] = 1; n++; } if (n) saveMeta(); }
+// 5.4 背包物品分類（同雜貨攤，可收合、預設打開）：食物＝會佔肚子（同農場「吃不下了」的判斷），特殊道具＝不佔肚子
+export const ITEM_GROUPS = [['food', '食物', '會佔肚子，吃飽了就不能再餵'], ['fun', '特殊道具', '不佔肚子，看看牠的反應，吃飽也能用'],
+  ['mineral', '礦物', '敲石頭找到的，拿給動物看看'], ['once', '珍藏', '只拿得到一次，用了不會消失'], ['custom', '自創', '自己畫的道具，用了不會消失']];
+export const itemGroup = id => { const f = FOODS[id]; if (!f) return 'custom'; if (f.once) return 'once'; if (f.mineral) return 'mineral'; return f.full > 0 ? 'food' : 'fun'; };
 if (!KEEP_ON) for (const f of Object.values(FOODS)) if (f.keep) f.d = f.d.replace(/用了不會消失。?/, '').trim();
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',

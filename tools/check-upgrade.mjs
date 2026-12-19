@@ -162,6 +162,23 @@ for (const [label, rows] of Object.entries(FIX)) {
   if (!/上次備份：8 天前/.test(sheetText()) || !/提醒備份：每隔/.test(sheetText())) fail('設定裡沒有上次備份／提醒間隔：' + sheetText().slice(0, 120)); else console.log('   設定：' + (sheetText().match(/上次備份[^。]*/) || [''])[0]);
   clear();
 }
+// 5.4 背包物品分區＋珍藏無限使用
+{
+  console.log('\n== 背包分類、珍藏');
+  const items = await import(J + 'items.js');
+  DATA.clear(); for (const [k, v] of FIX['4.2.x 存檔（布置、生日彩蛋欄位、3×3 連拍）']) DATA.set(k, v); await store.load(); const S = store.S;
+  S.meta.books = ['geobook']; delete S.meta.inv.geobook; items.restoreOnce(); if (items.count('geobook') !== 1) fail('用掉的書沒有補回來');
+  if (!items.isKeep('geobook') || !items.isKeep('geocredit')) fail('兩本書不是無限使用');
+  if (items.isKeep('starcandy')) fail('一般食物變成無限使用了');
+  Object.assign(S.meta.inv, { starcandy: 2, profrec: 1, quartz: 1, amethyst: 1 }); S.meta.custom = [{ id: 'cx1', n: '自創糖', i: 'gift', fx: 'sparkle' }];
+  pages.bag.setTab('items'); ui.go('bag'); await tick(); scan('背包物品分區');
+  const secs = [...document.querySelectorAll('.item-sec > summary h3')].map(e => e.textContent);
+  for (const t of ['食物', '特殊道具', '礦物', '珍藏', '自創']) if (!secs.some(x => x.startsWith(t))) fail('背包物品少了分區 ' + t + '：' + secs.join('、'));
+  if ([...document.querySelectorAll('.item-sec')].some(d => !d.hasAttribute('open'))) fail('背包物品分區預設沒有打開');
+  const once = [...document.querySelectorAll('.item-sec')].find(d => d.textContent.includes('珍藏')); if (!once?.textContent.includes('∞')) fail('珍藏沒有標 ∞');
+  if ([...document.querySelectorAll('#view .chip')].filter(b => b.textContent === '合成').length !== 1) fail('新手任務找「合成」按鈕會找錯');
+  console.log('   分區：' + secs.join('、'));
+}
 const src = fs.readdirSync(new URL('js/', ROOT)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL('js/' + f, ROOT), 'utf8')).join('\n');
 const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').replace(/Date\.parse\(r\.headers\.get\('Date'\)\)/g, ''); // 伺服器時間標頭是標準格式，可以
 if (/Date\.parse\(/.test(code)) fail('程式裡有 Date.parse（iPhone Safari 對 YYYY-M-D 會 NaN）');

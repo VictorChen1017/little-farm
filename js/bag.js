@@ -1,6 +1,6 @@
 import { S, saveMeta, uid, award, todayStr, visible } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
-import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, filmPrice } from './items.js';
+import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, ITEM_GROUPS, itemGroup, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, filmPrice } from './items.js';
 import { fmtLeft } from './hunt.js';
 import { GAMES } from './games.js';
 import { bOpen } from './unlock.js';
@@ -13,7 +13,7 @@ import { gridSample } from './booth.js';
 
 let tab = 'items';
 // 5.2：雜貨攤每一類可以收合（記住開關），背包上面的小遊戲提示平常收成一行
-const shopOpen = new Set(['daily']); let tipsOpen = false;
+const shopOpen = new Set(['daily']), itemShut = new Set(); let tipsOpen = false;
 const sec = (key, title, desc, ...kids) => h('details', { class: 'shop-sec', open: shopOpen.has(key), ontoggle: e => { if (e.currentTarget.open) shopOpen.add(key); else shopOpen.delete(key); } },
   h('summary', { 'data-coach': 'sec-' + key }, h('h3', {}, title), h('div', { class: 'muted small sec-desc' }, desc)), ...kids);
 // 買下拍貼機而且手上有相紙 → 成就「買下拍貼機與相紙」
@@ -46,8 +46,13 @@ export function mount(view) {
   function items() {
     const ids = Object.keys(FOODS).filter(k => count(k));
     if (!ids.length && !S.meta.custom.length) return h('p', { class: 'muted center' }, '背包空空的，去草叢打獵吧！');
-    return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物 →「給牠」就能使用。帶 ∞ 的用了不會消失。'),
-      h('div', { class: 'tray' }, ...ids.map(k => cell(k, isKeep(k) ? '∞' : count(k), () => info(k))), ...S.meta.custom.map(c => cell(c.id, '∞', () => info(c.id)))));
+    // 5.4：照類別分區（同雜貨攤：點類別名稱收合，預設全部打開）
+    const all = [...ids.map(k => [k, itemGroup(k)]), ...S.meta.custom.map(c => [c.id, 'custom'])];
+    return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物 →「給牠」就能使用。帶 ∞ 的用了不會消失；點分類名稱可以收起來。'),
+      ...ITEM_GROUPS.map(([g, title, desc]) => { const list = all.filter(([, gg]) => gg === g); if (!list.length) return null;
+        return h('details', { class: 'shop-sec item-sec', open: !itemShut.has(g), ontoggle: e => { if (e.currentTarget.open) itemShut.delete(g); else itemShut.add(g); } },
+          h('summary', {}, h('h3', {}, `${title}（${list.length}）`), h('div', { class: 'muted small sec-desc' }, desc)),
+          h('div', { class: 'tray' }, ...list.map(([k]) => cell(k, g === 'custom' || isKeep(k) ? '∞' : count(k), () => info(k))))); }));
   }
   function info(id) {
     const f = food(id);
