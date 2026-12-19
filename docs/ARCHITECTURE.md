@@ -57,7 +57,7 @@
 | `hunt.js` / `fish.js` / `gold.js` / `games.js` | 打獵（含網路時間 `slot()`）、釣魚、淘金；`games.js` 是所有限時小遊戲清單（背包通知與地圖驚嘆號讀這裡） |
 | `bagfly.js` | 小遊戲拿到的東西亮相後飛進右下角背包的動畫（`bagFly(W, H)` → `add(掉落, 位置)`、每格 `draw(x, dt)`、結算前等 `wait()` 毫秒），釣魚、打獵、淘金、敲石頭、抓螢火蟲共用 |
 | `season.js` / `share.js` | 5.1 四季與節日（`seasonNow()`、開發者工具假裝季節）；分享與借住代碼（LF1. 壓縮 JSON） |
-| `sharecard.js` | 5.3.0 寵物卡片：`makeShareCard(c, 'a'/'l'/'r', code)` 畫卡片（畫像、名字、來自誰的農場、小農場），代碼 ≤ `QR_MAX`（1200 字）才印 QR；`scanCamera` 相機掃、`scanImage` 從相簿圖讀。分享代碼 5.3.0 起是 `LF2.`（表頭 JSON＋二進位筆劃，約 LF1 的 1/3），LF0/LF1 照樣讀；`share.js` 的 `SIMPLIFY` 精簡筆劃先關著。卡片截圖與掃描檢查：`node tools/render-sharecard.mjs`；精簡比較圖：`node tools/render-simplify.mjs` |
+| `sharecard.js` | 5.3.0 寵物卡片：`makeShareCard(c, 'a'/'l'/'r', code)` 畫卡片（畫像、名字、來自誰的農場、小農場），代碼 ≤ `QR_MAX`（1200 字）才印 QR；`scanCamera` 相機掃、`scanImage` 從相簿圖讀。分享代碼 5.3.0 起是 `LF2.`（表頭 JSON＋二進位筆劃，約 LF1 的 1/3），LF0/LF1 照樣讀；`share.js` 的 `SIMPLIFY` 精簡筆劃 5.3.1 起開 1 格（只影響傳出去的那份）。卡片截圖與掃描檢查：`node tools/render-sharecard.mjs`；精簡比較圖：`node tools/render-simplify.mjs` |
 | `vendor/` | 自帶的第三方小程式（離線也要能用）：`gifenc.js`（會動的相紙）、`qrcode.js`（qrcode-generator，MIT）、`jsqr.js`（jsQR，Apache 2.0，只在掃描時才載入） |
 | `firefly.js` | 抓螢火蟲（只在晚上，`S.meta.firefly.slot`；測試版 `S.meta.devNight` 白天也能玩） |
 | `rock.js` / `minerals.js` | 敲石頭（河川、沙石園各一堆，`S.meta.rock[biome]` 記 15 分鐘格）；20 種礦物資料（收購價、反應、飾品），`S.meta.minerals` 是標本冊 |

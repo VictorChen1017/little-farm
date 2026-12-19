@@ -33,7 +33,7 @@ const cell = 400, sheet = createCanvas(cell * 3, cell + 150), x = sheet.getConte
 const rows = [];
 for (const [i, eps] of [0, 1, 2].entries()) {
   const so = sh.simplify(ops, eps);
-  S.drawings.get('d1').ops = so; const code = await sh.pack(sh.payload(c, 'a')); S.drawings.get('d1').ops = ops;
+  const code = await sh.pack({ ...sh.payload(c, 'a'), d: so }); // 直接用這一欄的筆劃（不經過遊戲預設的 SIMPLIFY）
   const L = makeLayers(1.15); replay(L, so);
   x.save(); x.translate(i * cell, 0); x.beginPath(); x.rect(0, 0, cell, cell); x.clip(); x.translate(-130 * 1.15, -150 * 1.15);
   for (const l of LAYERS) x.drawImage(L[l].c, 0, 0); x.restore();

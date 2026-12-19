@@ -16,7 +16,7 @@ globalThis.location = { pathname: '/little-farm/beta/', hostname: 'localhost', h
 const J = new URL('../js/', import.meta.url).href;
 const { S } = await import(J + 'store.js');
 const sh = await import(J + 'share.js');
-const { drawShareCard } = await import(J + 'sharecard.js');
+const { drawShareCard, makeQR, QR_MAX } = await import(J + 'sharecard.js');
 const { guideOps } = await import(J + 'bases.js');
 const jsQR = (await import(J + 'vendor/jsqr.js')).default;
 // 簡單的貓（照底稿描）和畫很細的貓（每段描三次、很多花紋）
@@ -49,4 +49,14 @@ await one('card-simple', cat(6, 1), 'a', '小明');
 for (const st of (process.env.PROBE ? [1.8, 1.7, 1.6, 1.5, 1.4, 1.3, 1.2] : [2.4, 1.9])) await one('card-step' + st, cat(st, 1), 'a', '小明');
 await one('card-long', cat(1.2, 3), 'l', '小明');
 await one('card-return', cat(6, 1), 'r', '小華');
+// 每種長度的 QR 都要讀得到（qrcode-generator 第 23 版 jsQR 讀不出來，makeQR 會跳過）
+{ const miss = [];
+  for (let len = 100; len <= QR_MAX; len += 23) {
+    let code = 'LF2.'; for (let i = 0; i < len - 4; i++) code += 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[(i * 7919 + len * 31) % 64];
+    const q = makeQR(code), n = q.getModuleCount(), m = 4, cv = createCanvas((n + 8) * m, (n + 8) * m), x = cv.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 4) * m, (r + 4) * m, m, m);
+    if (jsQR(x.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.data !== code) miss.push(`${len} 字（第 ${(n - 17) / 4} 版）`);
+  }
+  console.log(miss.length ? '✗' : '✓', `100～${QR_MAX} 字的 QR 都讀得到`, miss.join('、')); if (miss.length) bad++; }
 console.log(bad ? `有 ${bad} 張沒過` : '卡片全部通過', '→', out); process.exit(bad ? 1 : 0);

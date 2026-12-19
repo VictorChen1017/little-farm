@@ -20,7 +20,9 @@ export const CARD_TEXT = '小農場分享卡借住卡回寄卡來自從的農場
 
 export function makeQR(code) {
   if (!code || code.length > QR_MAX) return null;
-  try { const q = qrcode(0, 'L'); q.addData(code, 'Byte'); q.make(); return q; } catch { return null; }
+  // 第 23 版（109 格）的 QR，遊戲用的 jsQR 讀不出來（實測每次都失敗），遇到就改用第 24 版
+  const mk = v => { const q = qrcode(v, 'L'); q.addData(code, 'Byte'); q.make(); return q; };
+  try { const q = mk(0); return q.getModuleCount() === 23 * 4 + 17 ? mk(24) : q; } catch { return null; }
 }
 
 // 畫在 600×1080 的座標上（呼叫的人先 scale）；node 的截圖工具也直接呼叫這個

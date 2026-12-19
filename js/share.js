@@ -126,8 +126,8 @@ export async function unpack(text) {
 
 // 筆劃座標取整數（畫布 512 格，看不出差別）、筆壓留一位小數，代碼短很多
 // 精簡筆劃（Douglas–Peucker）：把幾乎在一直線上的點拿掉，代碼更短、更容易塞進 QR code，但線條會稍微變硬。
-// 先不開（SIMPLIFY = 0）；Victor 看過 tools/render-simplify.mjs 的比較圖再決定要不要改成 1。
-export const SIMPLIFY = 0;
+// 5.3.1 起開 1 格（Victor 12-19 選的）：只影響傳出去的那份，自己的畫不變。比較圖：tools/render-simplify.mjs
+export const SIMPLIFY = 1;
 export function simplify(ops, eps) {
   if (!eps) return ops;
   const rdp = pts => {
