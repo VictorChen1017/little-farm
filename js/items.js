@@ -8,7 +8,7 @@ import { DECOR } from './decor.js';
 
 export const MATS = { twig: ['twig', '小樹枝'], pebble: ['pebble', '小石頭'], clay: ['clay', '黏土'], leaf: ['leaf', '葉子'], petal: ['petal', '花瓣'],
   feather: ['feather', '羽毛'], rice: ['rice', '糯米'], bean: ['bean', '紅豆'], honey: ['honey', '蜂蜜'], cloth: ['cloth', '布料'],
-  goldflake: ['goldflake', '砂金'], film_dot: ['film_dot', '粉紅點點相紙'], film_tape: ['film_tape', '和紙膠帶相紙'], film_night: ['film_night', '星空相紙'], film_grid: ['film_grid', '連拍相紙'], film_gif: ['film_gif', '會動的相紙'], nugget: ['nugget', '金塊'], ginkgo: ['ginkgo', '銀杏'] };
+  goldflake: ['goldflake', '砂金'], film_dot: ['film_dot', '粉紅點點相紙'], film_tape: ['film_tape', '和紙膠帶相紙'], film_night: ['film_night', '星空相紙'], film_grid: ['film_grid', '連拍相紙'], film_gif: ['film_gif', '會動的相紙'], film_id: ['film_id', '寵物證件照相紙'], film_y2k: ['film_y2k', 'Y2K 相紙'], film_kraft: ['film_kraft', '無印風相紙'], film_lace: ['film_lace', '蕾絲相紙'], film_gingham: ['film_gingham', '格紋相紙'], nugget: ['nugget', '金塊'], ginkgo: ['ginkgo', '銀杏'] };
 
 // fx：農場裡的反應（全部是整隻動物的動作或疊加效果，任何畫出來的動物都適用）
 export const FOODS = {
@@ -113,8 +113,9 @@ export const BARTER_DAILY = 3;
 // 每日特價：羽毛、布料輪流，每天 1 個
 export const SPECIAL = ['feather', 'cloth'], SPECIAL_PRICE = 10;
 // 拍貼機相紙：一般每張 10★，不限次數；特殊相紙（連拍、會動）比較貴
-export const FILMS = ['film_dot', 'film_tape', 'film_night', 'film_grid', 'film_gif'], FILM_PRICE = 10;
+export const FILMS = ['film_dot', 'film_tape', 'film_night', 'film_grid', 'film_gif', 'film_id', 'film_y2k', 'film_kraft', 'film_lace', 'film_gingham'], FILM_PRICE = 10; // 5.1：最多 10 種
 export const SPECIAL_FILMS = { film_grid: 15, film_gif: 30 };
+export const TRIAL_FILMS = ['film_dot', 'film_tape', 'film_night']; // 拍貼機試用可以挑的外框
 export const filmPrice = id => SPECIAL_FILMS[id] ?? FILM_PRICE;
 export const RECIPES = [
   { out: 'redturtle', need: { rice: 1, bean: 1 } },
@@ -160,7 +161,7 @@ export const RECIPES = [
   { out: 'fossilpin', mineral: 'ammonite', need: { ammonite: 1, clay: 1 } },
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
-export const MAT_SRC = { ginkgo: '晚上到林間小徑的採集點撿', twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', film_dot: '雜貨攤（拍貼機用）', film_tape: '雜貨攤（拍貼機用）', film_night: '雜貨攤（拍貼機用）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
+export const MAT_SRC = { ginkgo: '晚上到林間小徑的採集點撿', twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', film_dot: '雜貨攤（拍貼機用）', film_tape: '雜貨攤（拍貼機用）', film_night: '雜貨攤（拍貼機用）', film_id: '雜貨攤（拍貼機用）', film_y2k: '雜貨攤（拍貼機用）', film_kraft: '雜貨攤（拍貼機用）', film_lace: '雜貨攤（拍貼機用）', film_gingham: '雜貨攤（拍貼機用）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
 for (const id of ['quartz', 'mica', 'feldspar', 'calcite']) MAT_SRC[id] = '清清河川、暖沙石園敲石頭';
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 

@@ -6,7 +6,7 @@ import { thumb, ACC, drawItem } from './acc.js';
 import { el } from './art.js';
 import { coachOnce } from './coach.js';
 import { BIOMES } from './bases.js';
-import { FILMS, SPECIAL_FILMS, count, take, nameOf, iconEl } from './items.js';
+import { FILMS, SPECIAL_FILMS, TRIAL_FILMS, count, take, nameOf, iconEl } from './items.js';
 
 // 相紙款式：決定拍貼照的樣子
 const FRAMES = { // 相紙 = 外框的樣子；裡面的背景另外選
@@ -15,8 +15,32 @@ const FRAMES = { // 相紙 = 外框的樣子；裡面的背景另外選
   film_night: { frame: '#2f3a6b', star: '#fff3c4', tape: '#9bb7e8', ink: '#fffaf0', sub: '#c9d3f0' },
   film_grid: { frame: '#e4f3e2', holes: '#fffaf0', tape: '#9ed39b', ink: '#4a3b32', sub: '#7a8a6a' }, // 連拍：裡面切成好幾格
   film_gif: { frame: '#efe4f7', dot: '#c99be0', tape: '#f3d36b', ink: '#4a3b32', sub: '#8a7a9a' },   // 會動：存成 GIF
+  // 5.1 新相紙（日系為主、韓系為輔）。under：挖空前畫在外框上；over：挖空後蓋在照片邊緣；caption：自己畫下面的字
+  film_id: { frame: '#eef3f8', tape: null, ink: '#3d4a5c', sub: '#6a7a8c', // 證件照：上方藍色抬頭、下方欄位和條碼
+    over(x, W, H, [ix, iy, iw]) { x.fillStyle = 'rgba(91,127,168,.94)'; x.beginPath(); x.roundRect(ix, iy, iw, 58, [18, 18, 0, 0]); x.fill(); x.fillStyle = '#fffaf0'; x.textAlign = 'left'; x.font = 'bold 24px sans-serif'; x.fillText('PET ID', ix + 22, iy + 38); x.font = '24px Iansui, sans-serif'; x.textAlign = 'right'; x.fillText('寵物證件照', ix + iw - 22, iy + 38); },
+    caption(x, W, H, names, owner, ds) { x.textAlign = 'left'; x.fillStyle = '#3d4a5c'; x.font = '34px Iansui, sans-serif'; x.fillText(`姓名　${names}`, 44, H - 86, W - 210); x.font = '22px Iansui, sans-serif'; x.fillStyle = '#6a7a8c'; x.fillText(`住址　${owner}的小屋`, 44, H - 50, W - 210); x.fillText(`發證　${ds}`, 44, H - 20, W - 210);
+      x.fillStyle = '#3d4a5c'; let bx = W - 150; for (let k = 0; k < 34; k++) { const w = 1 + (k * 7 % 3); x.fillRect(bx, H - 104, w, 70); bx += w + 1.6; }
+      x.strokeStyle = '#d96c6c'; x.lineWidth = 3; x.beginPath(); x.arc(W - 70, H - 126, 26, 0, 7); x.stroke(); x.fillStyle = '#d96c6c'; x.font = '20px Iansui, sans-serif'; x.textAlign = 'center'; x.fillText('認證', W - 70, H - 119); } },
+  film_y2k: { frame: '#e6d8f5', tape: '#c4ecf0', ink: '#5a4a8a', sub: '#7a6aa8', // Y2K：彩虹鐳射漸層＋四角星＋像素愛心
+    under(x, W, H) { const g = x.createLinearGradient(0, 0, W, H); for (const [p, c] of [[0, '#f7c6e8'], [.35, '#d8ccf7'], [.65, '#c4ecf0'], [1, '#fbe7c6']]) g.addColorStop(p, c); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const spark = (sx, sy, r) => { x.beginPath(); x.moveTo(sx, sy - r); x.quadraticCurveTo(sx, sy, sx + r, sy); x.quadraticCurveTo(sx, sy, sx, sy + r); x.quadraticCurveTo(sx, sy, sx - r, sy); x.quadraticCurveTo(sx, sy, sx, sy - r); x.fill(); };
+      x.fillStyle = '#fffaf0'; for (const [sx, sy, r] of [[18, 70, 12], [582, 120, 16], [16, 420, 10], [584, 520, 12], [60, 690, 14], [540, 680, 10], [300, 16, 9]]) spark(sx, sy, r);
+      x.fillStyle = '#f07ab0'; for (const [px, py] of [[548, 40], [26, 600]]) for (const [a, b] of [[0, 1], [1, 0], [2, 1], [3, 0], [4, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [2, 4]]) x.fillRect(px + a * 5, py + b * 5, 5, 5); } },
+  film_kraft: { frame: '#d9c3a0', tape: '#efe6d2', ink: '#4a3b32', sub: '#6e5a44', // 無印風：牛皮紙、細線框、編號
+    under(x, W, H) { x.fillStyle = 'rgba(120,90,60,.18)'; let sd = 7; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 900; k++) x.fillRect(r() * W, r() * H, 1 + r() * 3, 1); x.strokeStyle = 'rgba(74,59,50,.55)'; x.lineWidth = 1.5; x.strokeRect(14, 14, W - 28, H - 28); },
+    over(x, W, H) { x.fillStyle = '#6e5a44'; x.font = '18px monospace'; x.textAlign = 'right'; x.fillText('no. ' + String(Date.now() % 10000).padStart(4, '0'), W - 30, H - 118); } },
+  film_lace: { frame: '#fff6f8', tape: '#f7c6d6', ink: '#c2607a', sub: '#d58aa0', // 蕾絲：照片四周一圈蕾絲邊＋上方蝴蝶結
+    over(x, W, H, [ix, iy, iw, ih]) { x.fillStyle = '#fffaf0'; x.strokeStyle = '#f4a7b9'; x.lineWidth = 2;
+      const sc = (cx, cy) => { x.beginPath(); x.arc(cx, cy, 9, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.arc(cx, cy, 3, 0, 7); x.stroke(); };
+      for (let px = ix + 12; px < ix + iw; px += 22) { sc(px, iy - 4); sc(px, iy + ih + 4); } for (let py = iy + 12; py < iy + ih; py += 22) { sc(ix - 4, py); sc(ix + iw + 4, py); }
+      x.fillStyle = '#f4a7b9'; for (const k of [-1, 1]) { x.beginPath(); x.moveTo(W / 2, iy - 2); x.quadraticCurveTo(W / 2 + k * 40, iy - 40, W / 2 + k * 56, iy - 4); x.quadraticCurveTo(W / 2 + k * 40, iy + 24, W / 2, iy - 2); x.fill(); x.stroke(); x.beginPath(); x.moveTo(W / 2, iy); x.lineTo(W / 2 + k * 30, iy + 46); x.lineTo(W / 2 + k * 16, iy + 46); x.closePath(); x.fill(); x.stroke(); }
+      x.beginPath(); x.arc(W / 2, iy - 2, 10, 0, 7); x.fill(); x.stroke(); } },
+  film_gingham: { frame: '#fffaf0', tape: '#9bb7e8', ink: '#4a3b32', sub: '#6a7a9a', // 韓系格紋：藍白格子＋小愛心
+    under(x, W, H) { x.fillStyle = 'rgba(155,183,232,.42)'; for (let k = 0; k < W; k += 40) x.fillRect(k, 0, 20, H); for (let k = 0; k < H; k += 40) x.fillRect(0, k, W, 20);
+      x.fillStyle = '#f4a7b9'; const ht = (cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy + r); x.bezierCurveTo(cx - r * 1.6, cy - r * .2, cx - r * .8, cy - r * 1.4, cx, cy - r * .5); x.bezierCurveTo(cx + r * .8, cy - r * 1.4, cx + r * 1.6, cy - r * .2, cx, cy + r); x.fill(); };
+      for (const [cx, cy, r] of [[20, 200, 10], [580, 300, 12], [22, 560, 9], [578, 640, 10]]) ht(cx, cy, r); } },
 };
-const GRIDS = [2, 3, 4]; // 連拍相紙可選幾乘幾格
+const GRIDS = [2]; // 連拍相紙：5.1 起只留 2×2（3×3、4×4 每格太小）
 export const IN = [30, 30, 540, 590]; // 背景照片的範圍
 const STAMPS = ['heartRed', 'star', 'sparkle', 'note'];
 const SOLIDS = ['#fbe3ea', '#e2eff8', '#fff3d1', '#e4f3e2', '#efe4f7', '#fffaf0'];
@@ -40,10 +64,30 @@ const TEXT_COLORS = ['#4a3b32', '#ffffff', '#d96c6c', '#e8956b', '#f3e27a', '#6f
 const STICKERS = ['heartRed', 'star', 'sparkle', 'note', 'flower', 'firework', 'rainbow', 'gift', 'butterfly'];
 const PHRASES = ['當心教授', '當心咪挺', '陪我寫論文', '研究生禮貌運動', '畢業了沒', '岩壁戰士', '死線戰士', '風好大我好害怕', '開心', '緊張刺激'];
 
+// 相紙外框（中間挖空）：拍貼機用，也給 tools/render-films.mjs 截圖檢查
+export function frameCanvas(fr, names, owner, ds) {
+  const f = FRAMES[fr] || FRAMES.film_dot, W = 600, H = 760, [ix, iy, iw, ih] = IN;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = f.frame; x.fillRect(0, 0, W, H);
+  if (f.dot) { x.fillStyle = f.dot; x.globalAlpha = .5; for (let yy = 12; yy < H; yy += 26) for (let xx = (yy / 26 % 2) * 13 + 6; xx < W; xx += 26) { x.beginPath(); x.arc(xx, yy, 4.5, 0, 7); x.fill(); } x.globalAlpha = 1; }
+  if (f.star) { for (let i = 0; i < 90; i++) { x.globalAlpha = .4 + Math.random() * .6; x.fillStyle = f.star; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 0, 7); x.fill(); } x.globalAlpha = 1; x.save(); x.beginPath(); x.arc(W - 62, H - 70, 26, 0, 7); x.arc(W - 50, H - 80, 23, 0, 7, true); x.fillStyle = f.star; x.fill('evenodd'); x.restore(); }
+  if (f.holes) { x.fillStyle = f.holes; for (let yy = 14; yy < H - 10; yy += 34) for (const xx of [6, W - 18]) { x.beginPath(); x.roundRect(xx, yy, 12, 16, 3); x.fill(); } }
+  f.under?.(x, W, H, IN);
+  x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.roundRect(ix, iy, iw, ih, 18); x.fill(); x.restore();
+  x.strokeStyle = f.star ? 'rgba(255,250,240,.6)' : '#fffaf0'; x.lineWidth = 5; x.beginPath(); x.roundRect(ix - 2, iy - 2, iw + 4, ih + 4, 20); x.stroke();
+  const tp = (tx, ty, r, c, w = 120) => { x.save(); x.translate(tx, ty); x.rotate(r); x.globalAlpha = .88; x.fillStyle = c; x.fillRect(-w / 2, -15, w, 30); x.restore(); };
+  if (f.tapes) { tp(70, 34, -.35, f.tapes[0]); tp(W - 70, 34, .35, f.tapes[1]); tp(40, H - 190, .5, f.tapes[2], 100); tp(W - 40, H - 200, -.45, f.tapes[3], 100); tp(W / 2, 22, .03, f.tapes[3], 90); }
+  else if (f.tape) { tp(80, 40, -.3, f.tape); tp(W - 80, 40, .3, f.tape); }
+  x.save(); f.over?.(x, W, H, IN); x.restore();
+  if (f.caption) { x.save(); f.caption(x, W, H, names, owner, ds); x.restore(); }
+  else { x.fillStyle = f.ink; x.textAlign = 'center'; x.font = '40px Iansui, sans-serif'; x.fillText(names, W / 2, H - 80, W - 120);
+  x.font = '24px Iansui, sans-serif'; x.fillStyle = f.sub; x.fillText(`${owner}的小屋　${ds}`, W / 2, H - 36); }
+  return c;
+}
+
 export function openBooth({ withId, cur = 0, biomeImg } = {}) {
   const trial = !S.meta.booth && (S.meta.boothTrial || 0) < 2;
   const all = visible(); if (!all.length) return toast('農場還沒有動物可以一起拍喔');
-  let grid_n = S.meta.boothGrid || 3, bgKind = 'here', solid = '#fbe3ea', bIdx = 0, pick = withId ? [withId] : all.slice(0, Math.min(2, all.length)).map(c => c.id), films = trial ? FILMS.filter(f => !SPECIAL_FILMS[f]) : FILMS, fr = films.find(f => count(f)) || films[0];
+  let grid_n = GRIDS.includes(S.meta.boothGrid) ? S.meta.boothGrid : 2, bgKind = 'here', solid = '#fbe3ea', bIdx = 0, pick = withId ? [withId] : all.slice(0, Math.min(2, all.length)).map(c => c.id), films = trial ? TRIAL_FILMS : FILMS, fr = films.find(f => count(f)) || films[0];
   const grid = h('div', { class: 'tray', 'data-coach': 'b-pick' }), frames = h('div', { class: 'row wrap', 'data-coach': 'b-film' }, h('span', { class: 'small' }, '相框')), bgRow = h('div', { class: 'row wrap', 'data-coach': 'b-bg' }), body = h('div', {});
   function renderPick() {
     grid.replaceChildren(...all.map(c => h('button', { class: 'acc' + (pick.includes(c.id) ? ' fav' : ''), onclick: () => {
@@ -54,7 +98,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
       bgKind === 'solid' ? h('div', { class: 'row wrap' }, ...SOLIDS.map(c => h('button', { class: 'chip swatch' + (c === solid ? ' on' : ''), style: `background:${c}`, onclick: () => { solid = c; renderPick(); } }, ' '))) : null,
       bgKind === 'biome' ? h('div', { class: 'row wrap' }, ...BIOMES.map((b, i) => h('button', { class: 'chip' + (i === bIdx ? ' on' : ''), onclick: () => { bIdx = i; renderPick(); } }, b.name))) : null);
     frames.replaceChildren(h('span', { class: 'small' }, '相紙（外框）'), ...films.map(f => h('button', { class: 'chip' + (f === fr ? ' on' : ''), onclick: () => { fr = f; renderPick(); } }, iconEl(f, 22), trial ? ` ${nameOf(f).replace('相紙', '')}` : ` ${nameOf(f).replace('相紙', '')} ×${count(f)}`)),
-      fr === 'film_grid' ? h('div', { class: 'row wrap' }, h('span', { class: 'small' }, '格數'), ...GRIDS.map(n => h('button', { class: 'chip' + (n === grid_n ? ' on' : ''), onclick: () => { grid_n = S.meta.boothGrid = n; renderPick(); } }, `${n}×${n}`))) : null,
+      fr === 'film_grid' ? h('span', { class: 'muted small' }, '連拍是 2×2 四格，每格是動物下一瞬間的樣子') : null,
       fr === 'film_gif' ? h('span', { class: 'muted small' }, '拍好後動物會在照片裡動起來') : null);
   }
   renderPick();
@@ -64,7 +108,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
   coachOnce('booth');
   async function shoot() {
     const cs = all.filter(c => pick.includes(c.id)); if (!cs.length) return toast('先選至少一隻動物');
-    await fontReady(cs.map(c => c.name).join('、') + (S.meta.owner || '') + '的小屋　0123456789.');
+    await fontReady(cs.map(c => c.name).join('、') + (S.meta.owner || '') + '的小屋　0123456789.寵物證件照姓名住址發證認');
     if (!trial && !count(fr)) return toast(`${nameOf(fr)}用完了，去雜貨攤買幾張吧`); // 按「完成」才會用掉相紙／試用次數
     const f = FRAMES[fr], W = 600, H = 760, [ix, iy, iw, ih] = IN;
     const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
@@ -75,18 +119,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     if (shot) { const k = Math.max(iw / shot.width, ih / shot.height), sw = iw / k, sh = ih / k; b.drawImage(shot, (shot.width - sw) / 2, (shot.height - sh) / 2, sw, sh, ix, iy, iw, ih); b.fillStyle = 'rgba(255,250,240,.18)'; b.fillRect(ix, iy, iw, ih); }
     b.restore();
     // 外框（中間挖空），永遠蓋在最上面
-    const [frm, x] = mk(); x.fillStyle = f.frame; x.fillRect(0, 0, W, H);
-    if (f.dot) { x.fillStyle = f.dot; x.globalAlpha = .5; for (let yy = 12; yy < H; yy += 26) for (let xx = (yy / 26 % 2) * 13 + 6; xx < W; xx += 26) { x.beginPath(); x.arc(xx, yy, 4.5, 0, 7); x.fill(); } x.globalAlpha = 1; }
-    if (f.star) { for (let i = 0; i < 90; i++) { x.globalAlpha = .4 + Math.random() * .6; x.fillStyle = f.star; x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 0, 7); x.fill(); } x.globalAlpha = 1; x.save(); x.beginPath(); x.arc(W - 62, H - 70, 26, 0, 7); x.arc(W - 50, H - 80, 23, 0, 7, true); x.fillStyle = f.star; x.fill('evenodd'); x.restore(); }
-    if (f.holes) { x.fillStyle = f.holes; for (let yy = 14; yy < H - 10; yy += 34) for (const xx of [6, W - 18]) { x.beginPath(); x.roundRect(xx, yy, 12, 16, 3); x.fill(); } }
-    x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.roundRect(ix, iy, iw, ih, 18); x.fill(); x.restore();
-    x.strokeStyle = f.star ? 'rgba(255,250,240,.6)' : '#fffaf0'; x.lineWidth = 5; x.beginPath(); x.roundRect(ix - 2, iy - 2, iw + 4, ih + 4, 20); x.stroke();
-    const tp = (tx, ty, r, c, w = 120) => { x.save(); x.translate(tx, ty); x.rotate(r); x.globalAlpha = .88; x.fillStyle = c; x.fillRect(-w / 2, -15, w, 30); x.restore(); };
-    if (f.tapes) { tp(70, 34, -.35, f.tapes[0]); tp(W - 70, 34, .35, f.tapes[1]); tp(40, H - 190, .5, f.tapes[2], 100); tp(W - 40, H - 200, -.45, f.tapes[3], 100); tp(W / 2, 22, .03, f.tapes[3], 90); }
-    else { tp(80, 40, -.3, f.tape); tp(W - 80, 40, .3, f.tape); }
-    const d = new Date(), ds = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
-    x.fillStyle = f.ink; x.textAlign = 'center'; x.font = '40px Iansui, sans-serif'; x.fillText(cs.map(c => c.name).join('、'), W / 2, H - 80, W - 120);
-    x.font = '24px Iansui, sans-serif'; x.fillStyle = f.sub; x.fillText(`${S.meta.owner || ''}的小屋　${ds}`, W / 2, H - 36);
+    const d = new Date(), frm = frameCanvas(fr, cs.map(c => c.name).join('、'), S.meta.owner || '', `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`);
     const n = cs.length, sz = n === 1 ? 380 : n === 2 ? 280 : 240;
     const pos = n === 1 ? [[W / 2, 330]] : n === 2 ? [[190, 330], [410, 330]] : n === 3 ? [[170, 250], [430, 250], [300, 450]] : [[175, 220], [425, 220], [175, 450], [425, 450]];
     const layers = cs.map((c, i) => ({ img: thumb(c, 200), pet: 1, ph: i * 1.7, x: pos[i][0], y: pos[i][1], size: sz, r: (Math.random() - .5) * .16 }));
