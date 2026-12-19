@@ -181,6 +181,39 @@ for (const [label, rows] of Object.entries(FIX)) {
   if ([...document.querySelectorAll('#view .chip')].filter(b => b.textContent === '合成').length !== 1) fail('新手任務找「合成」按鈕會找錯');
   console.log('   分區：' + secs.join('、'));
 }
+// 5.4.5 抓螢火蟲最高紀錄
+{
+  console.log('\n== 螢火蟲最高紀錄');
+  const fly = await import(J + 'firefly.js'); const S = store.S;
+  const q = []; const keepRAF = g.requestAnimationFrame; g.requestAnimationFrame = cb => { q.push(cb); return q.length; };
+  let now = performance.now();
+  const round = async () => {
+    S.meta.firefly = null; S.meta.devNight = 1; fly.openFirefly(); await tick();
+    const cv = document.querySelector('.fly-cv'); if (!cv) return fail('螢火蟲遊戲沒打開'), '';
+    const startText = document.querySelector('.sheet').textContent;
+    const ev = (t, x, y) => cv.dispatchEvent(Object.assign(new window.Event(t, { bubbles: true }), { clientX: x, clientY: y, pointerId: 1 }));
+    ev('pointerdown', 10, 10);
+    for (let i = 0; i < 460 && q.length; i++) { const cb = q.shift(); now += 50; cb(now); const k = i % 40; ev('pointermove', 20 + (k % 8) * 48, 80 + Math.floor(k / 8) * 100 + (i % 3) * 30); }
+    ev('pointerup', 0, 0); q.length = 0; await tick();
+    return [startText, document.querySelector('.sheet').textContent];
+  };
+  S.meta.flyBest = 0;
+  const [s1, e1] = await round(); const b1 = S.meta.flyBest;
+  if (s1.includes('最高紀錄')) fail('沒有紀錄時開始畫面不該顯示最高紀錄');
+  if (!b1) fail('抓到螢火蟲後沒記下最高紀錄：' + e1.slice(0, 60)); else if (!e1.includes('第一個紀錄')) fail('第一次玩沒有說是第一個紀錄：' + e1.slice(0, 80));
+  scan('螢火蟲結算');
+  document.querySelectorAll('.sheet').forEach(e => e.remove());
+  S.meta.flyBest = 999; const [s2, e2] = await round();
+  if (!s2.includes('最高紀錄：999 隻')) fail('開始畫面沒顯示最高紀錄');
+  if (S.meta.flyBest !== 999 || e2.includes('新紀錄')) fail('沒破紀錄卻改了紀錄');
+  document.querySelectorAll('.sheet').forEach(e => e.remove());
+  S.meta.flyBest = 1; const [, e3] = await round();
+  if (S.meta.flyBest > 1 && !e3.includes('新紀錄！之前最多 1 隻')) fail('破紀錄沒有慶祝：' + e3.slice(0, 80));
+  const m = e1.match(/抓到 (\d+) 隻/); const n = m ? +m[1] : 0;
+  if (n > 18 && !e1.includes(`裝不下的 ${n - 18} 隻會放回沼澤`)) fail('裝不下的沒寫放回沼澤');
+  console.log(`   第一局抓到 ${n} 隻，紀錄 ${b1}；破紀錄局 ${S.meta.flyBest}`);
+  document.querySelectorAll('.sheet').forEach(e => e.remove()); g.requestAnimationFrame = keepRAF; delete S.meta.devNight; S.meta.firefly = null;
+}
 const src = fs.readdirSync(new URL('js/', ROOT)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL('js/' + f, ROOT), 'utf8')).join('\n');
 const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').replace(/Date\.parse\(r\.headers\.get\('Date'\)\)/g, ''); // 伺服器時間標頭是標準格式，可以
 if (/Date\.parse\(/.test(code)) fail('程式裡有 Date.parse（iPhone Safari 對 YYYY-M-D 會 NaN）');
