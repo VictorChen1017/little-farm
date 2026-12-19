@@ -1,4 +1,4 @@
-import { S, saveC, saveMeta, award } from './store.js';
+import { S, saveC, saveMeta, award, daily, addMood } from './store.js';
 import { h, go, toast, confirmSheet, blip, ib } from './ui.js';
 import { ACC, ACC_ORDER, drawItem, drawCreature, thumb } from './acc.js';
 import { spriteOf, makeLayers, replay, LAYERS } from './render.js';
@@ -23,7 +23,7 @@ export function mount(view, cid) {
     sizeR.disabled = rotR.disabled = !it; front.disabled = del.disabled = !it;
     if (it) { sizeR.value = it.s; rotR.value = it.r || 0; }
   }
-  const save = () => saveC(c);
+  const save = () => { const dl = daily(c); if (!dl.dress) { dl.dress = 1; addMood(c, 8); } saveC(c); }; // 5.1 換裝一天一次加心情
   const loc = e => { const r = cv.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * SZ, py = (e.clientY - r.top) / r.height * SZ; return [(px - T.tx) / T.k, (py - T.ty) / T.k]; };
   let dragging = null;
   cv.addEventListener('pointerdown', e => {

@@ -1,4 +1,4 @@
-import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull } from './store.js';
+import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull, curMood, addMood, curEnergy, addEnergy } from './store.js';
 import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON, rollSpot, isKeep } from './items.js';
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
 import { fishReady, openFish } from './fish.js';
@@ -229,6 +229,11 @@ function seasonDeco(x, id, BW, H, GT, gy, rnd) {
   if (fest === 'ny') for (const d of [-1, 1]) { const lx = sx + d * 92, ly = sy - 6; wline(x, [[lx, ly - 30], [lx, ly - 14]], rnd, 1.6); blob(x, lx, ly, 15, 13, '#e0544c', rnd, 1.6, 14); x.fillStyle = '#f3d36b'; x.fillRect(lx - 6, ly - 15, 12, 3); x.fillRect(lx - 6, ly + 12, 12, 3); wline(x, [[lx, ly + 15], [lx, ly + 26]], rnd, 1.6, '#e0544c'); }
 }
 
+// 5.1 四項屬性：肚子、心情、精神三條，愛心另外顯示
+export function statBars(c, fl = curFull(c)) {
+  const bar = (n, v) => h('div', { class: 'small' }, n + ' ', h('span', { class: 'bar' }, h('i', { style: `width:${Math.round(v)}%` })));
+  return [bar('肚子', fl), bar('心情', curMood(c)), bar('精神', curEnergy(c))];
+}
 export function renameBiome(i, after) {
   const b = BIOMES[i], inp = h('input', { class: 'input', maxlength: 8, value: b.name, placeholder: b.def });
   const done = v => { S.meta.bnames ||= {}; if (v && v !== b.def) { S.meta.bnames[b.id] = v; award('bname'); } else delete S.meta.bnames[b.id]; applyBiomeNames(); saveMeta(); s.close(); toast(`這裡現在叫「${b.name}」`); after?.(); };
@@ -341,6 +346,7 @@ export function mount(view) {
     if (r.boostT > 0) { r.state = 'walk'; [r.tx, r.ty] = spot(r); return; }
     const i = biomeIdx(r.c), sleepy = r.c.traits?.includes('愛睡覺');
     if (night() && Math.random() < .8) { r.state = 'sleep'; r.timer = 8 + Math.random() * 10; return; }
+    if (curEnergy(r.c) < 62 && Math.random() < .25) { r.state = 'sleep'; r.timer = 7 + Math.random() * 6; r.doze = 1; addEnergy(r.c, 6); saveC(r.c); return; } // 5.1 累了白天打個盹，睡一下補精神
     // 感情好（親密度 3 級以上）的動物偶爾會跑去找同一區的好朋友一起玩
     if (levelOf(r.c.affection) >= 3 && Math.random() < .18) {
       const f = runtime.find(o => o !== r && o.c.habitat === r.c.habitat && levelOf(o.c.affection) >= 3 && o.state !== 'sleep' && !o.meet && Math.hypot(o.x - r.x, o.y - r.y) < BW * .6);
@@ -743,6 +749,8 @@ export function mount(view) {
     if (r.happy > 0) return '好開心 ♪';
     if (missYou) return '有點想你';
     if (curFull(r.c) < 25) return '肚子有點餓';
+    if (curEnergy(r.c) < 62) return '有點睏';
+    if (curMood(r.c) < 60) return '有點無聊';
     return ['心情不錯', '好奇地張望', '悠悠哉哉', '在發呆'][Math.floor(r.t / 7) % 4];
   }
   const FX = {
@@ -795,7 +803,7 @@ export function mount(view) {
       h('div', { class: 'row' }, thumb(c, 88), h('div', {},
         h('h3', {}, c.name), h('div', { class: 'muted' }, `${b.name}・${mood(r)}`),
         h('div', { class: 'hearts' }, '♥'.repeat(lv) + '♡'.repeat(5 - lv)),
-        h('div', { class: 'small' }, '肚子 ', h('span', { class: 'bar' }, h('i', { style: `width:${fl}%` }))))),
+        ...statBars(c, fl))),
       h('div', { class: 'grid4', 'data-coach': 'pet-grid' },
         h('button', { class: 'btn', 'data-coach': 'pet-give', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
         h('button', { class: 'btn', 'data-coach': 'pet-play', onclick: playMenu }, ...ib('ball', '玩耍')),
@@ -823,10 +831,12 @@ export function mount(view) {
       const f = food(k), fav = k === b.fav, now = curFull(c);
       const nope = f.meat && c.diet === 'herb' ? '我不吃肉啦…' : c.diet === 'aqua' && (f.meat || (f.plant && !f.aqua)) ? '這不是水裡的東西…' : '';
       if (nope) { r.state = 'act'; r.act = ['wiggle', nope]; r.timer = r.actDur = 2; note(r, `${c.name} 聞了一下就把頭轉開了`); return; }
-      if (f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
+      const fun = !FOODS[k] || QUIRK_FX.includes(f.fx) || !!f.mineral; // 5.1：反應型道具不佔肚子，吃飽也能玩
+      if (!fun && f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !isKeep(k)) take(k);
       award('feed'); if (QUIRK_FX.includes(f.fx)) award('quirk');
-      if (f.full) setFull(c, f.fx === 'full' ? 100 : now + f.full);
+      if (f.full && !fun) setFull(c, f.fx === 'full' ? 100 : now + f.full);
+      if (fun) addMood(c, 12);
       react(r, f.fx, fav);
       const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
       let aff = meh ? 0 : f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
@@ -853,7 +863,7 @@ export function mount(view) {
         h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel())));
     }
     function play() {
-      s.close(); award('play'); const i = biomeIdx(c), e = pick(TOYS);
+      s.close(); award('play'); addMood(c, 10); saveC(c); const i = biomeIdx(c), e = pick(TOYS);
       const t = { e, x: Math.min(Math.max(r.x + (Math.random() < .5 ? -1 : 1) * (80 + Math.random() * 80), i * BW + 40), (i + 1) * BW - 40), y: GT + 40 + Math.random() * (GB - GT - 50), r };
       toys = toys.filter(o => o.r !== r); toys.push(t);
       r.state = 'chase'; r.tx = t.x; r.ty = t.y;

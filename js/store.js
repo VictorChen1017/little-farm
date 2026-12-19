@@ -145,3 +145,14 @@ export async function importSave(text) {
 
 export const curFull = c => Math.max(0, Math.min(100, (c.full ?? 60) - (Date.now() - (c.fullAt || Date.now())) / 3.6e6 * 5));
 export function setFull(c, v) { c.full = Math.max(0, Math.min(100, v)); c.fullAt = Date.now(); }
+// 5.1 心情、精神（存檔只加 c.mood/moodAt、c.energy/energyAt，舊存檔用預設值）。低了只換表情動作，不懲罰；下限 50，幾天沒上線也不會跌到底
+const clampS = v => Math.max(50, Math.min(100, Number.isFinite(v) ? v : 70));
+export const curMood = c => clampS((c.mood ?? 75) - (Date.now() - (c.moodAt || Date.now())) / 3.6e6 * 3); // 每小時 -3
+export function addMood(c, n) { c.mood = clampS(curMood(c) + n); c.moodAt = Date.now(); }
+// 精神：白天每小時 -3，晚上 0～6 點睡覺每小時 +15（最多往回算 3 天）
+export function curEnergy(c) {
+  let e = clampS(c.energy ?? 85), t = Math.max(c.energyAt || Date.now(), Date.now() - 72 * 3.6e6); const now = Date.now();
+  while (t < now) { const step = Math.min(3.6e6, now - t); e = clampS(e + (new Date(t).getHours() < 6 ? 15 : -3) * step / 3.6e6); t += step; }
+  return e;
+}
+export function addEnergy(c, n) { c.energy = clampS(curEnergy(c) + n); c.energyAt = Date.now(); }

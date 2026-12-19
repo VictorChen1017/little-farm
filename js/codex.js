@@ -18,6 +18,7 @@ import { VERSION, IS_BETA } from './version.js';
 import { devPanel } from './devtools.js';
 import { bOpen } from './unlock.js';
 import { soft, applyVol, chime } from './sound.js';
+import { statBars } from './farm.js';
 import { shareMenu, callBack, sendHome, pasteSheet, statusOf } from './share.js';
 
 let filter = 'all';
@@ -48,6 +49,7 @@ export function mount(view, focusId) {
       h('div', { class: 'center' }, thumb(c, 170)),
       h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); name.onchange(); } }, artEl('dice', 26))),
       statusOf(c) ? h('p', { class: 'center small' }, statusOf(c)) : null,
+      h('div', { class: 'center' }, ...statBars(c)),
       h('div', { class: 'hearts center' }, '♥'.repeat(levelOf(c.affection)) + '♡'.repeat(5 - levelOf(c.affection)), h('span', { class: 'muted small' }, ` 親密度 ${c.affection}`)),
       h('table', { class: 'info' },
         h('tr', {}, h('th', {}, '種類'), h('td', {}, b.name)),
