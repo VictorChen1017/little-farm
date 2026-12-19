@@ -13,7 +13,6 @@ import { startGuide } from './guide.js';
 import { syncTime } from './hunt.js';
 import { whatsNew } from './devtools.js';
 import { IS_BETA } from './version.js';
-import { claimKey, checkSpecial } from './special.js';
 
 registerPages({ farm, draw, codex, wardrobe, editor, bag });
 document.addEventListener('gesturestart', e => e.preventDefault());
@@ -33,12 +32,11 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();
-  await claimKey();
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  // 生日開場（壽星的日子才有）放在最前面，播完才是取名、新手教學或更新說明卡
-  checkSpecial(() => { if (!S.meta.owner || !S.meta.tut) intro(() => go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw')); else whatsNew(); });
+  // 取名、新手教學或更新說明卡（5.1 起不再有生日開場）
+  if (!S.meta.owner || !S.meta.tut) intro(() => go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw')); else whatsNew();
   if (IS_BETA) document.body.classList.add('beta');
   syncTime(); startGuide();
 })();
