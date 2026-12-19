@@ -1,8 +1,8 @@
-// 5.3.5 分享／借住教學：第一次按「分享／借住」先跳出 3 頁小卡（不是真的操作一遍）
+// 5.3.5 分享／借住教學：第一次按「分享／借住」先跳出 3 頁小卡（不是真的操作一遍）；用教學小卡範本 js/tourcard.js
 // 每頁一段循環的小動畫（兩支手繪小手機＋手指，CSS 動畫，不放影片）＋三個列點。
 // 看過記在 S.meta.coach.lend；分享選單標題旁的「?」和設定的「重看教學」可以再看。
-import { S, saveMeta } from './store.js';
-import { h, sheet } from './ui.js';
+import { h } from './ui.js';
+import { tourCards, tourSeen } from './tourcard.js';
 import { el } from './art.js';
 
 const pill = (cls, text) => h('div', { class: 'lt-pill ' + cls }, text);
@@ -20,23 +20,5 @@ const PAGES = [
     stage: () => [phone('你', pet('p3-home'), h('div', { class: 'lt-heart p3-heart' }, el('heart', 18))), phone('朋友', pet('p3-pet'), pill('p3-btn', '送牠回家'), card('p3-card')), card('p3-fly'), finger('p3-f')] },
 ];
 
-export function lendTour(done) {
-  let i = 0;
-  const stage = h('div', { class: 'lt-stage' }), title = h('h3', { class: 'center' }), list = h('ul', { class: 'lt-points' }),
-    dots = h('div', { class: 'dots' }, ...PAGES.map(() => h('i'))), prev = h('button', { class: 'btn' }, '上一頁'), next = h('button', { class: 'btn primary grow' });
-  const show = k => {
-    i = Math.max(0, Math.min(PAGES.length - 1, k)); const p = PAGES[i];
-    title.textContent = p.title; stage.replaceChildren(...p.stage()); list.replaceChildren(...p.points.map(t => h('li', {}, t)));
-    [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
-    prev.classList.toggle('hidden', i === 0); next.textContent = i < PAGES.length - 1 ? '下一頁' : '知道了';
-  };
-  const s = sheet(h('div', { class: 'lendtour' }, h('p', { class: 'muted small center' }, '分享和借住怎麼用'), title, stage, list, dots,
-    h('div', { class: 'row' }, prev, next)), { onClose: () => { (S.meta.coach ||= {}).lend = 1; saveMeta(); done?.(); } });
-  prev.onclick = () => show(i - 1);
-  next.onclick = () => i < PAGES.length - 1 ? show(i + 1) : s.close();
-  // 左右滑也能翻頁
-  let sx = null; stage.addEventListener('pointerdown', e => { sx = e.clientX; });
-  stage.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 40) show(i + (e.clientX < sx ? 1 : -1)); sx = null; });
-  show(0);
-}
-export const lendSeen = () => !!S.meta.coach?.lend;
+export const lendTour = done => tourCards({ key: 'lend', subtitle: '分享和借住怎麼用', pages: PAGES }, done);
+export const lendSeen = () => tourSeen('lend');

@@ -85,9 +85,14 @@ for (const [label, rows] of Object.entries(FIX)) {
   for (const c of S.creatures) { try { document.querySelectorAll('.sheet-back').forEach(e => e.remove()); [...document.querySelectorAll('.card.pick')].find(b => b.textContent.includes(c.name))?.click(); await tick(); scan(`圖鑑 ${c.name} 詳情`);
     [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('分享'))?.click(); await tick();
     // 5.3.5 第一次按「分享／借住」先跳教學小卡：3 頁、每頁 3 個列點，看完才進分享選單
-    if (document.querySelector('.lendtour')) { for (let p = 0; p < 3; p++) { scan(`圖鑑 ${c.name} 借住教學第 ${p + 1} 頁`); const n = document.querySelectorAll('.lendtour .lt-points li').length, st = document.querySelectorAll('.lendtour .lt-stage > *').length;
-        if (n !== 3 || st < 3) fail(`借住教學第 ${p + 1} 頁有 ${n} 個列點、${st} 個動畫元件`); [...document.querySelectorAll('.lendtour button')].find(b => /下一頁|知道了/.test(b.textContent))?.click(); await tick(); }
-      if (document.querySelector('.lendtour')) fail('借住教學按「知道了」沒關掉'); if (!S.meta.coach?.lend) fail('借住教學看完沒記下來'); else tours++; }
+    if (document.querySelector('.tourcard')) {
+      // 整張卡片左右滑：往左滑到第 2 頁、往右滑回第 1 頁
+      const tc = document.querySelector('.tourcard'), pe = (t, x) => Object.assign(new window.Event(t, { bubbles: true }), { clientX: x, clientY: 300 }), sw = async (x0, x1) => { tc.dispatchEvent(pe('pointerdown', x0)); tc.dispatchEvent(pe('pointerup', x1)); await tick(); };
+      const ttl = () => document.querySelector('.tourcard h3')?.textContent || '';
+      await sw(300, 150); if (!/^2\./.test(ttl())) fail('教學小卡往左滑沒翻到第 2 頁：' + ttl()); await sw(150, 300); if (!/^1\./.test(ttl())) fail('教學小卡往右滑沒回到第 1 頁：' + ttl());
+      for (let p = 0; p < 3; p++) { scan(`圖鑑 ${c.name} 借住教學第 ${p + 1} 頁`); const n = document.querySelectorAll('.tourcard .tc-points li').length, st = document.querySelectorAll('.tourcard .tc-stage > *').length;
+        if (n !== 3 || st < 3) fail(`借住教學第 ${p + 1} 頁有 ${n} 個列點、${st} 個動畫元件`); [...document.querySelectorAll('.tourcard button')].find(b => /下一頁|知道了/.test(b.textContent))?.click(); await tick(); }
+      if (document.querySelector('.tourcard')) fail('借住教學按「知道了」沒關掉'); if (!S.meta.coach?.lend) fail('借住教學看完沒記下來'); else tours++; }
     scan(`圖鑑 ${c.name} 分享選單`);
     // 5.3.0 分享卡片：按「產生分享代碼」，等卡片畫好
     const gen = [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('產生分享代碼'));
