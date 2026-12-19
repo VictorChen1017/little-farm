@@ -18,6 +18,7 @@ import { VERSION, IS_BETA } from './version.js';
 import { devPanel } from './devtools.js';
 import { bOpen } from './unlock.js';
 import { soft, applyVol, chime } from './sound.js';
+import { shareMenu, callBack, sendHome, pasteSheet, statusOf } from './share.js';
 
 let filter = 'all';
 const ALL_B = () => [...STAGES.flatMap(st => st.ids), ...Object.keys(HIDDEN)];
@@ -29,11 +30,12 @@ export function mount(view, focusId) {
     page.replaceChildren(
       h('div', { class: 'row between' }, h('h2', {}, '圖鑑'), h('button', { class: 'btn round', onclick: settings }, artEl('gear', 26))),
       h('div', { class: 'stats' }, `朋友 ${live.length} 位・★ ${S.meta.stars}・成就章 ${ALL_B().filter(id => S.meta.badges.includes(id)).length}/${ALL_B().length}`),
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿')), S.meta.minerals?.length ? h('button', { class: 'btn', onclick: minerals }, ...ib('quartz', '礦物標本')) : null),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿')), S.meta.minerals?.length ? h('button', { class: 'btn', onclick: minerals }, ...ib('quartz', '礦物標本')) : null,
+        h('button', { class: 'btn', onclick: () => pasteSheet('', () => render()) }, ...ib('letter', '朋友的代碼'))),
       h('div', { class: 'row scroll' }, h('button', { class: 'chip' + (filter === 'all' ? ' on' : ''), onclick: () => { filter = 'all'; render(); } }, '全部'),
         ...BIOMES.map(b => h('button', { class: 'chip' + (filter === b.id ? ' on' : ''), onclick: () => { filter = b.id; render(); } }, b.name))),
       shown.length ? h('div', { class: 'grid3' }, ...shown.map((c, i) => h('button', { class: 'card pick' + (c.hidden ? ' dim' : ''), onclick: () => detail(c) },
-        h('i', { class: 'tape t' + (i % 3 + 1) }), thumb(c, 96), h('b', {}, c.name), h('span', { class: 'muted small' }, c.hidden ? '在口袋裡' : '♥'.repeat(levelOf(c.affection))))))
+        h('i', { class: 'tape t' + (i % 3 + 1) }), thumb(c, 96), h('b', {}, c.name), h('span', { class: 'muted small' }, c.away ? '借住中' : c.guest ? '客人' : c.hidden ? '在口袋裡' : '♥'.repeat(levelOf(c.affection))))))
         : h('p', { class: 'muted center' }, '這裡還沒有朋友，去畫一隻吧！'));
   }
   function detail(c) {
@@ -45,6 +47,7 @@ export function mount(view, focusId) {
     const s = sheet(h('div', { class: 'detail' },
       h('div', { class: 'center' }, thumb(c, 170)),
       h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); name.onchange(); } }, artEl('dice', 26))),
+      statusOf(c) ? h('p', { class: 'center small' }, statusOf(c)) : null,
       h('div', { class: 'hearts center' }, '♥'.repeat(levelOf(c.affection)) + '♡'.repeat(5 - levelOf(c.affection)), h('span', { class: 'muted small' }, ` 親密度 ${c.affection}`)),
       h('table', { class: 'info' },
         h('tr', {}, h('th', {}, '種類'), h('td', {}, b.name)),
@@ -53,11 +56,15 @@ export function mount(view, focusId) {
         h('tr', {}, h('th', {}, '生日'), h('td', {}, `${fmtDate(c.arrivedAt)}（來到農場那天）`)),
         h('tr', {}, h('th', {}, '個性'), h('td', {}, (c.traits || []).join('、')))),
       h('div', { class: 'grid4 two' },
-        h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),
+        c.guest ? null : h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),
         h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
-        c.hidden ? h('button', { class: 'btn', onclick: () => { c.hidden = false; saveC(c); s.close(); render(); toast(`${c.name} 回到農場了`); } }, ...ib('house', '放回農場'))
+        c.away ? h('button', { class: 'btn', onclick: () => { s.close(); pasteSheet('', () => render()); } }, ...ib('letter', '貼回寄碼'))
+        : c.hidden ? h('button', { class: 'btn', onclick: () => { c.hidden = false; saveC(c); s.close(); render(); toast(`${c.name} 回到農場了`); } }, ...ib('house', '放回農場'))
           : h('button', { class: 'btn', onclick: async () => { s.close(); const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, ...ib('magnifier', '去找牠')),
-        h('button', { class: 'btn', onclick: () => saveCard(c) }, ...ib('letter', '存成小卡'))),
+        h('button', { class: 'btn', onclick: () => saveCard(c) }, ...ib('letter', '存成小卡')),
+        c.away ? h('button', { class: 'btn', onclick: () => { s.close(); callBack(c, render); } }, ...ib('house', '叫牠回來'))
+        : c.guest ? h('button', { class: 'btn', onclick: () => { s.close(); sendHome(c, render); } }, ...ib('house', '送牠回家'))
+        : h('button', { class: 'btn', onclick: () => { s.close(); shareMenu(c, render); } }, ...ib('gift', '分享／借住'))),
       c.letters?.length ? h('h4', {}, '你寫給牠的卡片') : null,
       c.letters?.length ? h('div', { class: 'letters' }, ...c.letters.map(l => h('div', { class: 'card letter-card' }, h('i', { class: 'tape t2' }), h('div', { class: 'muted small' }, fmtDate(l.t)), l.text))) : null,
       h('h4', {}, '小日記'),

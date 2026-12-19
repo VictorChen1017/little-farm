@@ -93,7 +93,7 @@ export function openFirefly(after) {
       h('button', { class: 'btn primary', onclick: () => done('裝好了！', take(), `螢火蟲罐可以拿給動物看。沼澤 ${fmtLeft()} 後又會有螢火蟲。`) }, '裝罐帶走'),
       h('button', { class: 'btn', onclick: () => {
         state = 'free'; gone = Array.from({ length: Math.max(6, caught) }, () => ({ x: W - 34 + (Math.random() - .5) * 30, y: H - 40, v: Math.random() }));
-        soft('album'); const pals = S.creatures.filter(c => !c.isDraft && !c.hidden && c.habitat === 'swamp'), lines = [];
+        soft('album'); const pals = S.creatures.filter(c => !c.isDraft && !c.hidden && !c.away && c.habitat === 'swamp'), lines = [];
         if (goldGot) { give('goldfly', 1); lines.push(`${nameOf('goldfly')} ×1（金色的捨不得放）`); }
         if (pals.length) { for (const c of pals) { addAff(c, 2); saveC(c); } lines.push(`沼澤的朋友們親密度 +2（${pals.map(c => c.name).join('、')}）`); }
         else { const st = Math.max(1, Math.min(4, Math.floor(caught / 3))); S.meta.stars += st; lines.push(`${st}★`); }

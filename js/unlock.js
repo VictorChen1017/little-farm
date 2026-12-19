@@ -1,5 +1,5 @@
 // 底稿解鎖樹：每一類的第一種靠「總共畫完幾隻範例動物」解鎖，畫過那一種之後才會解鎖同類的其他動物
-import { S, saveMeta } from './store.js';
+import { S, saveMeta, mine } from './store.js';
 import { BASES, BIOMES } from './bases.js';
 
 export const TREE = [
@@ -14,7 +14,7 @@ export const TREE = [
   { name: '莽原', nodes: [['zebra', { n: 8 }], ['giraffe', { after: 'zebra' }], ['antelope', { after: 'zebra' }], ['hippo', { after: 'zebra' }]] },
 ];
 const RULE = Object.fromEntries(TREE.flatMap(g => g.nodes));
-const drawn = () => new Set(S.creatures.filter(c => !c.isDraft).map(c => c.base));
+const drawn = () => new Set(S.creatures.filter(mine).map(c => c.base));
 export function isOpen(id) {
   const r = RULE[id]; if (!r) return true;
   if (S.meta.devAll || S.meta.legacyOpen?.includes(id)) return true;
@@ -36,7 +36,7 @@ export function lockHint(id) {
 
 // 生態區解鎖：照「畫好的動物總數」一區一區打開。先開小屋～林間小徑，往右開到沙石園，最後往左開到冰原。
 export const BIOME_N = { house: 0, meadow: 0, forest: 0, swamp: 2, river: 5, pond: 10, savanna: 15, desert: 20, taiga: 25, snow: 30 };
-export const drawnCount = () => S.creatures.filter(c => !c.isDraft).length;
+export const drawnCount = () => S.creatures.filter(mine).length; // 收養、借住來的不算
 function bSet() {
   if (!S.meta.bopen) { // 舊存檔：有動物住的區域、之前開過的底稿的區域都保留
     const keep = new Set(S.creatures.filter(c => !c.isDraft).map(c => c.habitat));

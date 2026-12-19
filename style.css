@@ -132,6 +132,7 @@ input[type=range] { accent-color: var(--accent); }
 .bar i { display: block; height: 100%; background: var(--accent); }
 .acc.fav { border-color: #e5738f; background: #fff0f3; }
 textarea.input.letter { width: 100%; min-height: 140px; resize: vertical; line-height: 1.5; background: #fffdf5 repeating-linear-gradient(transparent 0 25px, #eadfca 25px 26px); }
+textarea.input.codebox { width: 100%; min-height: 96px; font: 13px/1.35 ui-monospace, Menlo, monospace; word-break: break-all; resize: vertical; }
 .letters .letter-card { margin: 14px 0; white-space: pre-wrap; }
 .hunt-cv { width: 100%; max-width: 360px; aspect-ratio: 320/300; touch-action: none; border-radius: 10px; display: block; margin: 0 auto; }
 .loot { list-style: none; padding: 0; font-size: 19px; } .loot li { margin: 6px 0; }

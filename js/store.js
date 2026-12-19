@@ -49,7 +49,9 @@ export async function deleteDrawing(id) { S.drawings.delete(id); await db.del('d
 
 export const LV = [0, 10, 30, 60, 100];
 export const levelOf = a => LV.filter(x => a >= x).length; // 1..5
-export const visible = () => S.creatures.filter(c => !c.isDraft && !c.hidden);
+export const visible = () => S.creatures.filter(c => !c.isDraft && !c.hidden && !c.away); // 5.1：借住到朋友家的不在農場
+// 自己畫的（不含收養的複本、借住的客人）：解鎖地圖、底稿、畫畫類成就只算這些
+export const mine = c => !c.isDraft && !c.guest && !c.adopted;
 
 export function diary(c, text) {
   c.diary.unshift({ t: Date.now(), text });
@@ -120,7 +122,7 @@ export function award(id) {
   if (st && st.ids.every(b => S.meta.badges.includes(b))) setTimeout(() => fanfare('stage'), 300); else chime();
 }
 export function checkBadges() {
-  const live = S.creatures.filter(c => !c.isDraft);
+  const live = S.creatures.filter(mine);
   if (live.length >= 1) award('first');
   if (live.length >= 5) award('draw5');
   if (live.length >= 10) award('ten');

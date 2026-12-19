@@ -1,7 +1,7 @@
 // 新手主線：一步一步帶新玩家玩過一輪（畫第一隻 → 摸摸 → 禮物 → 右滑 → 搬家 → 解鎖 → 射箭 → 畫第二隻 → 餵/玩/換裝 → 領獎勵）
 // 進度存在 S.meta.guide（數字 = 第幾步，'done' = 完成）。舊存檔（已經有動物）直接視為完成，不會被拉回來重走。
 // 畫面下方有一條任務小紙條；每一步在對的畫面會用 coach.js 的聚光引導提示一次，紙條上的「?」可以再看一次。
-import { S, saveMeta } from './store.js';
+import { S, saveMeta, mine } from './store.js';
 import * as ui from './ui.js';
 import { coachSteps, coachBusy, farmAPI } from './coach.js';
 import { el } from './art.js';
@@ -9,7 +9,7 @@ import { give, nameOf } from './items.js';
 const { h, sheet, toast } = ui;
 
 const Q = s => () => document.querySelector(s);
-const live = () => S.creatures.filter(c => !c.isDraft).length;
+const live = () => S.creatures.filter(mine).length;
 const badge = id => S.meta.badges.includes(id);
 const gf = () => (S.meta.gf ||= {});
 const sheetOpen = () => !!document.querySelector('.sheet-back');
