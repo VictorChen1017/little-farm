@@ -196,15 +196,17 @@ function buildBiome(i, BW, H, GT, dpr) {
     },
     pond() {
       const pcx = BW * .5, pcy = gy(.52), prx = BW * .32, pry = GH * .27;
-      blob(x, pcx, pcy, prx + 10, pry + 8, '#d9eccf', rnd, 0); const tq = [[-30, gy(.52)], [pcx - prx + 20, pcy]]; trib(x, tq, 30, 1, 0); trib(x, tq, 30, 0, 1); blob(x, pcx, pcy, prx, pry, '#9fd3e0', rnd, 2.5, 24); trib(x, [[pcx - prx - 14, pcy], [pcx - prx + 18, pcy]], 30, 0, 1); // 河口：蓋掉池塘外框，讓支流直接流進來
+      blob(x, pcx, pcy, prx + 10, pry + 8, '#d9eccf', rnd, 0); const tq = [[-30, gy(.52)], [pcx - prx + 20, pcy]]; trib(x, tq, 30, 1, 0); trib(x, tq, 30, 0, 1); blob(x, pcx, pcy, prx, pry, se === 'winter' ? '#e4f1f6' : '#9fd3e0', rnd, 2.5, 24); trib(x, [[pcx - prx - 14, pcy], [pcx - prx + 18, pcy]], 30, 0, 1); // 河口：蓋掉池塘外框，讓支流直接流進來
       for (let k = 0; k < 4; k++) wline(x, [[pcx - prx * .5 + k * 30, pcy - 10 + k * 12], [pcx - prx * .5 + k * 30 + 26, pcy - 10 + k * 12]], rnd, 2, 'rgba(255,255,255,.8)');
-      for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, lx = pcx + Math.cos(a) * prx * .6, ly = pcy + Math.sin(a) * pry * .6; blob(x, lx, ly, 15, 9, { spring: '#9fd38f', autumn: '#c9a35a', winter: '#b5b08a' }[se] || '#7fbf78', rnd, 1.8);
+      for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, lx = pcx + Math.cos(a) * prx * .6, ly = pcy + Math.sin(a) * pry * .6; blob(x, lx, ly, 15, 9, { spring: '#9fd38f', autumn: '#c9a35a', winter: null }[se] || (se === 'winter' ? null : '#7fbf78'), rnd, se === 'winter' ? 0 : 1.8); // 冬天荷葉在冰下看不到
         if (k % 2) { if (se === 'summer') blob(x, lx + 4, ly - 4, 5, 5, '#f4a7b9', rnd, 1.2, 8); // 夏天開花、春天花苞、秋天凋零
           else if (se === 'spring') { blob(x, lx + 4, ly - 6, 3, 5, '#f7c6d6', rnd, 1.2, 8); wline(x, [[lx + 4, ly - 1], [lx + 4, ly - 4]], rnd, 1.6, '#6f9e5a'); }
           else blob(x, lx + 6, ly - 1, 4, 2, se === 'autumn' ? '#a8705a' : null, rnd, se === 'autumn' ? 1 : 0, 8); } }
-      if (se === 'winter') { const ice = rng(91); x.save(); x.beginPath(); x.ellipse(pcx, pcy, prx - 6, pry - 6, 0, 0, 7); x.clip(); // 冬天：湖面一部分結冰
-        blob(x, pcx - prx * .25, pcy - pry * .1, prx * .62, pry * .7, 'rgba(240,248,252,.88)', ice, 1.6, 22); blob(x, pcx + prx * .55, pcy + pry * .35, prx * .3, pry * .3, 'rgba(240,248,252,.85)', ice, 1.4, 16);
-        x.strokeStyle = 'rgba(140,175,195,.8)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(pcx - prx * .6, pcy - pry * .2); x.lineTo(pcx - prx * .35, pcy); x.lineTo(pcx - prx * .1, pcy - pry * .15); x.moveTo(pcx - prx * .35, pcy); x.lineTo(pcx - prx * .3, pcy + pry * .35); x.stroke(); x.restore(); }
+      if (se === 'winter') { // 冬天：湖面整片結冰，幾道裂紋；釣魚竿下面留一個冰洞（冰上釣魚）
+        x.strokeStyle = 'rgba(140,175,195,.75)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(pcx - prx * .6, pcy - pry * .2); x.lineTo(pcx - prx * .35, pcy); x.lineTo(pcx - prx * .1, pcy - pry * .15); x.moveTo(pcx - prx * .35, pcy); x.lineTo(pcx - prx * .3, pcy + pry * .35); x.moveTo(pcx + prx * .5, pcy + pry * .2); x.lineTo(pcx + prx * .65, pcy + pry * .45); x.stroke();
+        x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(pcx - prx * .2, pcy + pry * .45); x.lineTo(pcx + prx * .05, pcy + pry * .45); x.moveTo(pcx + prx * .3, pcy - pry * .5); x.lineTo(pcx + prx * .45, pcy - pry * .5); x.stroke();
+        const hx = pcx + BW * .032 + 72, hy = gy(.52) + 2; x.beginPath(); x.ellipse(hx, hy, 17, 8, 0, 0, 7); x.fillStyle = '#7fbcd2'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke();
+        x.beginPath(); x.ellipse(hx, hy - 2, 17, 6, 0, Math.PI, 0); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 2.5; x.stroke(); }
       wrect(x, pcx + prx * .1, pcy - 6, 70, 14, '#b08362', rnd);
       for (let k = 0; k < 10; k++) { const rx = pcx + (k < 5 ? -1 : 1) * (prx + 4 - (k % 5) * 6), ry = k < 5 ? pcy - pry * .62 + (k % 5) * 6 : pcy - pry * .3 + (k % 5) * 10; wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 36]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 38, 3, 8, '#9a7356', rnd, 1, 8); }
       for (let k = 0; k < 18; k++) { const tx = rnd() * BW, ty = gy(.05 + rnd() * .9); if (Math.hypot((tx - pcx) / prx, (ty - pcy) / pry) > 1.15 && !(tx < pcx && Math.abs(ty - pcy) < 40)) tuft(tx, ty); }
