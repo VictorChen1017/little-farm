@@ -41,9 +41,14 @@ export function devPanel() {
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn', onclick: lootSheet }, '掉落機率表'),
       h('button', { class: 'btn', onclick: () => whatsNew(true) }, '預覽更新說明卡'),
+      h('button', { class: 'btn', onclick: async () => { closeSheets(); go('farm'); (await import('./special.js')).showSpecial(true); } }, '預覽生日彩蛋'),
+      h('button', { class: 'btn', onclick: async () => { const sp = await import('./special.js'), on = !sp.fakeBday(); if (on) localStorage.setItem(sp.FAKE_KEY, '1'); else localStorage.removeItem(sp.FAKE_KEY); delete S.meta.spSeen; saveMeta(); toast(on ? '假裝今天是生日：是。重新整理就會播生日開場' : '假裝今天是生日：關掉了'); } }, '假裝今天是生日（切換）'),
+      h('button', { class: 'btn', onclick: () => confirmSheet('清空測試版存檔，假裝今天是生日，從新玩家開始走一次？', '開始', async () => { localStorage.setItem((await import('./special.js')).FAKE_KEY, '1'); await db.replaceAll([]); location.reload(); }) }, '從新玩家走一次生日流程'),
+      h('button', { class: 'btn', onclick: () => { S.meta.vip = S.meta.vip ? 0 : 1; delete S.meta.spSeen; saveMeta(); toast(S.meta.vip ? '這台裝置設為壽星（日期到了才會出現）' : '已取消壽星設定'); } }, '切換壽星裝置'),
       h('button', { class: 'btn warn', onclick: () => confirmSheet('清空測試版的全部存檔？', '清空', async () => { await db.replaceAll([]); location.reload(); }) }, '清空存檔'))));
 }
 
+const closeSheets = () => document.querySelectorAll('.sheet-back').forEach(e => e.remove());
 function lootSheet() {
   sheet(h('div', {}, h('h3', {}, '掉落機率表'), h('p', { class: 'muted small' }, '數值在 js/loot.js 調整。每個 pool 各抽一次。'),
     ...lootReport().map(t => h('div', { class: 'card' }, h('b', {}, t.name), ...t.pools.map((p, i) => h('div', {}, t.pools.length > 1 ? h('div', { class: 'muted small' }, `第 ${i + 1} 份`) : null,

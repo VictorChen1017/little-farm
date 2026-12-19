@@ -12,7 +12,7 @@ globalThis.location = { pathname: '/little-farm/', hostname: 'x', href: 'https:/
 globalThis.self = globalThis;
 
 const D = path.join(path.dirname(new URL(import.meta.url).pathname), '../js/');
-const m = {}; for (const f of ['version','bases','art','acc','decor','minerals','loot','items','unlock','guide','coach','games','store','rock','hunt','sound']) Object.assign(m, await import(D + f + '.js'));
+const m = {}; for (const f of ['version','bases','art','acc','decor','minerals','loot','items','unlock','guide','coach','games','special','store','rock','hunt','sound']) Object.assign(m, await import(D + f + '.js'));
 const { FOODS, MATS, ACC, DECOR, MINERALS, BOOKS, FX_LABEL, RECIPES, LOOT, BADGES, BADGE_HINT, STAGES, HIDDEN, REWARD, TOURS, GROUPS, SPOTS, BIOMES, BASES, BASE_ORDER, TREE, WHATS_NEW, MAT_SRC, SHOP, SELL, BARTER, SPECIAL, FILMS, WEARS, CUSTOM_ICONS, SEASONS, TIER_NAME, GAMES, DIETS, MOVES, ACC_ORDER, BIOME_N, BADGE_TOUR: BT } = m;
 let bad = 0; const P = (...a) => { bad++; console.log('✗', ...a); };
 const has = m.has;
