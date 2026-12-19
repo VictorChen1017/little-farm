@@ -1,6 +1,7 @@
 // 抓螢火蟲：霧霧沼澤，只有晚上（19:00～06:00）。和其他小遊戲一樣每 15 分鐘（網路時間）刷新、不累積。
 // 一局 20 秒，手指拖著網子揮；螢火蟲一閃一閃，亮著的時候網到才算。每 6 隻裝成 1 罐螢火蟲罐（最多 3 罐）。
 // 偶爾有一隻金色螢火蟲。結束可以選「裝罐帶走」或「放走牠們」（沼澤的朋友親密度 +2，沒有朋友就給星星）。
+// 5.4.5 記最高紀錄 S.meta.flyBest（一般螢火蟲的隻數，金色不算）：開始畫面顯示，破紀錄時結算畫面慶祝一下。
 import { S, saveMeta, saveC, award, addAff } from './store.js';
 import { bagFly } from './bagfly.js';
 import { h, sheet, toast, blip } from './ui.js';
@@ -22,12 +23,14 @@ export function openFirefly(after) {
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv fly-cv', style: 'aspect-ratio: 320 / 300; touch-action: none' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const fx = bagFly(W, H, 'bl'); // 5.1 帶走的東西飛進背包
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  const best0 = S.meta.flyBest || 0;
   const info = h('p', { class: 'muted small' }, `手指按住拖著網子揮，螢火蟲「亮著」的時候網到才算。每 ${PER_JAR} 隻裝成一罐，${TIME} 秒內盡量抓！`);
+  const bestP = best0 ? h('p', { class: 'fly-best' }, `最高紀錄：${best0} 隻`) : null;
   const mk = gold => ({ x: 20 + Math.random() * (W - 40), y: 60 + Math.random() * (H - 110), ph: Math.random() * 7, sp: .5 + Math.random() * .6, ax: Math.random() * 7, ay: Math.random() * 7, gold, got: 0 });
   let flies = Array.from({ length: 12 }, () => mk(false)), goldOn = Math.random() < .2, goldDone = false;
   let t = 0, last = performance.now(), alive = true, state = 'play', net = null, caught = 0, goldGot = false, trail = [], gone = [];
   const reeds = Array.from({ length: 14 }, (_, i) => [i * 24 + Math.random() * 10, 40 + Math.random() * 30]);
-  const s = sheet(h('div', { class: 'center' }, h('h3', {}, '抓螢火蟲'), cv, info), { onClose: () => { alive = false; } });
+  const s = sheet(h('div', { class: 'center' }, h('h3', {}, '抓螢火蟲'), bestP, cv, info), { onClose: () => { alive = false; } });
   soft('album');
   const lit = f => f.gold || Math.sin(t * 2.4 + f.ph) > -.1; // 大約一半時間亮著
   function frame(now) {
@@ -80,14 +83,20 @@ export function openFirefly(after) {
   cv.addEventListener('pointermove', e => { if (state !== 'play' || !net) return; const [mx, my] = pos(e); net.x = mx; net.y = my; sweep(); });
   const up = () => { net = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   function end() {
-    state = 'end'; net = null; S.meta.firefly = { slot: slot() }; saveMeta(); if (caught || goldGot) award('firefly');
+    state = 'end'; net = null; S.meta.firefly = { slot: slot() };
+    const record = caught > best0; if (record) S.meta.flyBest = caught;
+    saveMeta(); if (caught || goldGot) award('firefly');
+    if (record) setTimeout(() => alive && chime(), 300);
+    const bestLine = record ? h('p', { class: 'fly-best new' }, best0 ? `新紀錄！之前最多 ${best0} 隻` : '第一個紀錄！之後再來挑戰') : best0 ? h('p', { class: 'fly-best' }, `最高紀錄：${best0} 隻`) : null;
     const jars = Math.min(MAX_JAR, Math.floor(caught / PER_JAR)), extra = [];
+    const left = caught - jars * PER_JAR; // 最多三罐是故意的：不一次抓完，裝不下的放回沼澤
     if (caught >= 4 && Math.random() < .5) extra.push(Math.random() < .5 ? 'glowshroom' : 'moonberry');
     const take = () => {
       const got = [];
       if (jars) { give('firefly', jars); got.push(`${nameOf('firefly')} ×${jars}`); }
       if (goldGot) { give('goldfly', 1); got.push(`${nameOf('goldfly')} ×1`); }
       for (const id of extra) { give(id, 1); got.push(`${nameOf(id)} ×1`); }
+      if (left) got.push(`裝不下的 ${left} 隻放回沼澤了`);
       return got;
     };
     const done = (title, lines, note) => s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...lines.map(g => h('li', {}, g))),
@@ -103,8 +112,8 @@ export function openFirefly(after) {
         saveMeta(); award('freefly');
         setTimeout(() => alive && done('滿天的螢光', lines, '螢火蟲飛回沼澤了，朋友們看得好開心。'), 2200);
       } }, '放走牠們'));
-    s.box.lastChild.replaceChildren(h('h3', {}, `時間到！抓到 ${caught} 隻${goldGot ? '＋金色螢火蟲' : ''}`), cv,
-      h('p', { class: 'muted small' }, jars ? `可以裝成 ${jars} 罐螢火蟲罐。要帶走，還是放牠們回家？` : `不到 ${PER_JAR} 隻裝不滿一罐。要放牠們回家嗎？`), btns);
+    s.box.lastChild.replaceChildren(h('h3', {}, `時間到！抓到 ${caught} 隻${goldGot ? '＋金色螢火蟲' : ''}`), bestLine, cv,
+      h('p', { class: 'muted small' }, jars ? `可以裝成 ${jars} 罐螢火蟲罐${left ? `，裝不下的 ${left} 隻會放回沼澤` : ''}。要帶走，還是放牠們回家？` : `不到 ${PER_JAR} 隻裝不滿一罐。要放牠們回家嗎？`), btns);
     if (!caught && !goldGot) btns.firstChild.textContent = '收工';
   }
 }

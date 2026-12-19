@@ -368,3 +368,7 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .settings .set-dev { margin-top: 18px; }
 .set-foot { display: flex; align-items: center; gap: 16px; margin-top: 30px; padding-top: 10px; border-top: 1.5px dashed #d8c7ab; }
 .linkbtn { background: none; border: 0; padding: 8px 2px; font-size: 14px; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }
+/* 5.4.5 螢火蟲最高紀錄 */
+.fly-best { margin: 0 0 6px; font-size: 14px; color: #8a6d4c; }
+.fly-best.new { color: #c9822b; font-weight: 600; animation: flybest .9s ease-out; }
+@keyframes flybest { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
