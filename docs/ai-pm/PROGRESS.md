@@ -91,3 +91,6 @@
   - 原本會填肚子的 6 種特殊道具（迷幻蘑菇、蝸牛肉…）：吃飽也能給，肚子還有空間時照樣填。
 - 驗證：check-stats 10 項、check-share 33 項、check-data、check-upgrade 全過。
 - F8 的 passes 維持 false：修完沒有再請評估者驗一次（額度考量），寫在 REPORT.md 待辦。
+
+### 12-19 15:25 放上測試版（Victor 說可以）
+- dev 快轉到 f8134ce，部署成功；Actions 日誌確認正式版 4.3.0、測試版 5.1.0。正式版 main 沒動，合正式版還是等 Victor 批准。
