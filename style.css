@@ -362,3 +362,9 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .p3-home { top: 52px; left: 35px; opacity: 0; animation-name: ltpop2; }
 .p3-heart { top: 36px; left: 66px; animation-name: ltheart2; }
 @media (prefers-reduced-motion: reduce) { .tc-stage * { animation-duration: 8s; } }
+/* 5.4.1 設定：三塊各有標題，最下面一列放重看教學、改版紀錄和版本號 */
+.settings .set-h { margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1.5px dashed #d8c7ab; color: var(--ink); }
+.settings h3 + .set-h { margin-top: 6px; }
+.settings .set-dev { margin-top: 18px; }
+.set-foot { display: flex; align-items: center; gap: 16px; margin-top: 30px; padding-top: 10px; border-top: 1.5px dashed #d8c7ab; }
+.linkbtn { background: none; border: 0; padding: 8px 2px; font-size: 14px; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; }

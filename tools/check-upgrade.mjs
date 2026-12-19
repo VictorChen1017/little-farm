@@ -159,6 +159,8 @@ for (const [label, rows] of Object.entries(FIX)) {
   S.meta.backupDays = 5; if (!bk.backupNudge()) fail('自訂 5 天，8 天沒提醒'); clear();
   S.meta.backupNagAt = 0; S.creatures.length = 1; if (bk.backupNudge()) fail('只有 1 隻動物就提醒');
   clear(); ui.go('codex'); await tick(); document.querySelector('.page .btn.round')?.click(); await tick(); document.querySelector('.sheet details.changelog')?.remove(); scan('設定'); // 改版紀錄本來就寫了「反應：undefined」
+  { const hs = [...document.querySelectorAll('.sheet .set-h')].map(e => e.textContent).join('、'); if (hs !== '音量、改名、備份') fail('設定分區不對：' + hs);
+    const foot = document.querySelector('.sheet .set-foot')?.textContent || ''; if (!/改版紀錄/.test(foot) || !/版本/.test(foot)) fail('改版紀錄沒有和版本號在最下面一列：' + foot); }
   if (!/上次備份：8 天前/.test(sheetText()) || !/提醒備份：每隔/.test(sheetText())) fail('設定裡沒有上次備份／提醒間隔：' + sheetText().slice(0, 120)); else console.log('   設定：' + (sheetText().match(/上次備份[^。]*/) || [''])[0]);
   clear();
 }

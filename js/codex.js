@@ -148,22 +148,28 @@ export function mount(view, focusId) {
   function settings() {
     const file = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden', onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
     let line = backupLine();
-    const s = sheet(h('div', {}, h('h3', {}, '設定'),
+    // 5.4.1：分成音量、改名、備份三塊；重看教學、改版紀錄和版本號放在最下面一列，離備份按鈕遠一點免得誤按
+    const tutSheet = () => { s.close(); award('ginkgo'); const t = sheet(h('div', {}, h('h3', {}, '重看教學'), h('div', { class: 'list' }, h('button', { class: 'btn wide', onclick: () => { t.close(); tutorial(); } }, '新手介紹'), ...GROUPS.map(([n], gi) => h('button', { class: 'btn wide', onclick: () => replay(gi) }, n)), h('button', { class: 'btn wide', onclick: () => { t.close(); lendTour(); } }, '分享與借住')))); };
+    const logSheet = () => { award('history'); sheet(h('div', {}, h('h3', {}, '改版紀錄'), h('div', { class: 'list' }, ...CHANGELOG.map(([v, t]) => h('div', { class: 'cl-row' }, h('b', {}, v), h('span', { class: 'small' }, t)))))); };
+    const s = sheet(h('div', { class: 'settings' }, h('h3', {}, '設定'),
+      h('h4', { class: 'set-h' }, '音量'),
       h('div', { class: 'row wrap sound-row' },
         h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.sound !== false, onchange: e => { S.meta.sound = e.target.checked; saveMeta(); applyVol(); chime(); } }), '聲音'),
         h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.meta.amb !== false, onchange: e => { S.meta.amb = e.target.checked; saveMeta(); applyVol(); } }), '環境音')),
       h('label', { class: 'row vol-row' }, h('span', { class: 'small' }, '音量'), h('input', { type: 'range', class: 'grow', min: 0, max: 100, value: Math.round((S.meta.vol ?? .8) * 100), oninput: e => { S.meta.vol = e.target.value / 100; applyVol(); }, onchange: () => { saveMeta(); chime(); } })),
-      h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱'), h('button', { class: 'btn', onclick: () => { s.close(); award('ginkgo'); const t = sheet(h('div', {}, h('h3', {}, '重看教學'), h('div', { class: 'list' }, h('button', { class: 'btn wide', onclick: () => { t.close(); tutorial(); } }, '新手介紹'), ...GROUPS.map(([n], gi) => h('button', { class: 'btn wide', onclick: () => replay(gi) }, n)), h('button', { class: 'btn wide', onclick: () => { t.close(); lendTour(); } }, '分享與借住')))); } }, '重看教學')),
-      h('h4', {}, '備份'),
+      h('h4', { class: 'set-h' }, '改名'),
+      h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱')),
+      h('h4', { class: 'set-h' }, '備份'),
       h('p', { class: 'muted small' }, '存檔放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip（含所有畫作、物品和照片），之後再匯入就能接著玩。'),
       line, remindPicker(),
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn primary', onclick: async () => { await exportBackup(); const n = backupLine(); line.replaceWith(n); line = n; } }, '匯出 zip'),
         h('button', { class: 'btn', onclick: () => file.click() }, '匯入存檔'), file),
-      h('details', { class: 'changelog', ontoggle: e => { if (e.target.open) award('history'); } }, h('summary', { class: 'muted small' }, '改版紀錄'),
-        h('div', { class: 'list' }, ...CHANGELOG.map(([v, t]) => h('div', { class: 'cl-row' }, h('b', {}, v), h('span', { class: 'small' }, t))))),
-      IS_BETA ? h('button', { class: 'btn wide', onclick: () => { s.close(); devPanel(); } }, '開發者工具（測試版限定）') : null,
-      h('p', { class: 'muted small center' }, `版本 ${VERSION}${IS_BETA ? '（測試版）' : ''}`)));
+      IS_BETA ? h('button', { class: 'btn wide set-dev', onclick: () => { s.close(); devPanel(); } }, '開發者工具（測試版限定）') : null,
+      h('div', { class: 'set-foot' },
+        h('button', { class: 'linkbtn', onclick: tutSheet }, '重看教學'),
+        h('button', { class: 'linkbtn', onclick: logSheet }, '改版紀錄'),
+        h('span', { class: 'muted small grow', style: 'text-align:right' }, `版本 ${VERSION}${IS_BETA ? '（測試版）' : ''}`))));
   }
   render();
   if (focusId) { const c = S.creatures.find(c => c.id === focusId); if (c) detail(c); }
