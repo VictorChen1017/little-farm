@@ -15,4 +15,8 @@ ok(away.affection === 30, '親密度不會因為沒上線而下降');
 const c = { mood: 95 }; addMood(c, 20); ok(c.mood === 100, '心情最多 100');
 const w = { mood: 'abc', energy: NaN }; ok(Number.isFinite(curMood(w)) && Number.isFinite(curEnergy(w)), `壞值不會變 NaN：${curMood(w)}、${curEnergy(w)}`);
 addEnergy(w, 5); ok(Number.isFinite(w.energy), '加精神後是數字');
+{ const RealNow = Date.now, t0 = new Date(2027, 0, 5, 8).getTime(); Date.now = () => t0; const n = { name: '新' }; curEnergy(n); curMood(n);
+  Date.now = () => t0 + 10 * 3.6e6; const e10 = curEnergy(n), m10 = curMood(n); Date.now = RealNow;
+  ok(e10 < 85 && e10 >= 50, `新動物白天過 10 小時：精神 85 → ${e10.toFixed(1)}（會累、會打盹）`); ok(m10 < 75, `心情 75 → ${m10}`); }
+{ const f = { mood: 60, moodAt: Date.now() + 864e5 }; ok(curMood(f) === 60, `手機時間往回調（moodAt 在未來）：心情 ${curMood(f)}，不會變高`); }
 console.log(bad ? `有 ${bad} 項沒過` : '心情、精神全部通過'); process.exit(bad ? 1 : 0);

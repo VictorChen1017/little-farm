@@ -6,7 +6,7 @@ import { newAcc, editAcc } from './flows.js';
 import { coachOnce } from './coach.js';
 
 export function mount(view, cid) {
-  const c = S.creatures.find(x => x.id === cid && !x.isDraft);
+  const c = S.creatures.find(x => x.id === cid && !x.isDraft && !x.away);
   if (!c) return chooser(view);
   const d = S.drawings.get(c.drawingId), s = spriteOf(d);
   const outfit = () => c.outfits[c.outfit || 0];

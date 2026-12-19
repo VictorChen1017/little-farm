@@ -43,8 +43,8 @@ export function mount(view, focusId) {
     soft('diary');
     const b = BASES[c.base] || BASES.blank;
     const name = h('input', { class: 'input', value: c.name, maxlength: 12, onchange: () => { c.name = name.value.trim() || c.name; saveC(c); award('rename'); render(); } });
-    const hab = h('select', { class: 'input', onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.filter(x => bOpen(x.id) || x.id === c.habitat).map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
-    const mv = h('select', { class: 'input', onchange: () => { c.move = mv.value; saveC(c); } }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
+    const hab = h('select', { class: 'input', disabled: !!c.away, onchange: () => { c.habitat = hab.value; saveC(c); render(); } }, ...BIOMES.filter(x => bOpen(x.id) || x.id === c.habitat).map(x => h('option', { value: x.id, selected: x.id === c.habitat }, x.name)));
+    const mv = h('select', { class: 'input', disabled: !!c.away, onchange: () => { c.move = mv.value; saveC(c); } }, ...Object.entries(MOVES).map(([k, v]) => h('option', { value: k, selected: k === c.move }, v)));
     const s = sheet(h('div', { class: 'detail' },
       h('div', { class: 'center' }, thumb(c, 170)),
       h('div', { class: 'row' }, name, h('button', { class: 'btn', onclick: () => { name.value = pick(NAMES); name.onchange(); } }, artEl('dice', 26))),
@@ -59,7 +59,7 @@ export function mount(view, focusId) {
         h('tr', {}, h('th', {}, '個性'), h('td', {}, (c.traits || []).join('、')))),
       h('div', { class: 'grid4 two' },
         c.guest || c.away ? null : h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),
-        h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
+        c.away ? null : h('button', { class: 'btn', onclick: () => go('wardrobe', c.id) }, ...ib('dress', '換裝')),
         c.away ? h('button', { class: 'btn', onclick: () => { s.close(); pasteSheet('', () => render()); } }, ...ib('letter', '貼回寄碼'))
         : c.hidden ? h('button', { class: 'btn', onclick: () => { c.hidden = false; saveC(c); s.close(); render(); toast(`${c.name} 回到農場了`); } }, ...ib('house', '放回農場'))
           : h('button', { class: 'btn', onclick: async () => { s.close(); const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, ...ib('magnifier', '去找牠')),

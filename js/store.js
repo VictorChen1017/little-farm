@@ -29,7 +29,8 @@ export async function load() {
   for (const k of ['undefined', 'null', '']) delete S.meta.inv[k]; // 4.2.2 以前 iPhone 的今日特價可能買到 undefined
   // 4.2.3 版本號重編：舊的「4.3」= 現在的 4.2。看過更新說明卡的版本改存成字串 seenVer，比大小用 cmpVer
   if (S.meta.seenVer == null && S.meta.seenMajor != null) S.meta.seenVer = Math.abs(S.meta.seenMajor - 4.3) < 1e-6 ? '4.2' : String(S.meta.seenMajor);
-  for (const c of S.creatures) { c.letters ||= []; c.diet = BASES[c.base]?.diet || 'omni'; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); }
+  for (const c of S.creatures) { if (!c.energyAt || !c.moodAt) { c.energyAt ||= Date.now(); c.moodAt ||= Date.now(); saveC(c); } // 5.1 心情、精神從這次打開開始計時
+    c.letters ||= []; c.diet = BASES[c.base]?.diet || 'omni'; c.full ??= 60; c.fullAt ||= Date.now(); if (c.base === 'salmon' && c.habitat === 'pond' && !S.meta.riverMoved) { c.habitat = 'river'; saveC(c); }
     if (c.base === 'newt' && c.habitat === 'pond') { c.habitat = 'swamp'; c.move = 'crawl'; saveC(c); } }
   if (!S.meta.riverMoved) { S.meta.riverMoved = 1; saveMeta(); }
   S.creatures.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -147,11 +148,12 @@ export const curFull = c => Math.max(0, Math.min(100, (c.full ?? 60) - (Date.now
 export function setFull(c, v) { c.full = Math.max(0, Math.min(100, v)); c.fullAt = Date.now(); }
 // 5.1 心情、精神（存檔只加 c.mood/moodAt、c.energy/energyAt，舊存檔用預設值）。低了只換表情動作，不懲罰；下限 50，幾天沒上線也不會跌到底
 const clampS = v => Math.max(50, Math.min(100, Number.isFinite(v) ? v : 70));
-export const curMood = c => clampS((c.mood ?? 75) - (Date.now() - (c.moodAt || Date.now())) / 3.6e6 * 3); // 每小時 -3
+export const curMood = c => { c.moodAt ||= Date.now(); return clampS((c.mood ?? 75) - Math.max(0, Date.now() - c.moodAt) / 3.6e6 * 3); }; // 每小時 -3；手機時間往回調也不會變高
 export function addMood(c, n) { c.mood = clampS(curMood(c) + n); c.moodAt = Date.now(); }
 // 精神：白天每小時 -3，晚上 0～6 點睡覺每小時 +15（最多往回算 3 天）
 export function curEnergy(c) {
-  let e = clampS(c.energy ?? 85), t = Math.max(c.energyAt || Date.now(), Date.now() - 72 * 3.6e6); const now = Date.now();
+  c.energyAt ||= Date.now(); // 第一次算的時候開始計時（沒存過的舊存檔、新動物）
+  let e = clampS(c.energy ?? 85), t = Math.max(c.energyAt, Date.now() - 72 * 3.6e6); const now = Date.now();
   while (t < now) { const step = Math.min(3.6e6, now - t); e = clampS(e + (new Date(t).getHours() < 6 ? 15 : -3) * step / 3.6e6); t += step; }
   return e;
 }

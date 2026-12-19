@@ -34,8 +34,9 @@ function cleanOps(d) {
     if (op.t === 'fill') { if (num(op.x) && num(op.y)) out.push({ t: 'fill', ...(l ? { l } : {}), color: op.color, x: Math.round(op.x), y: Math.round(op.y) }); continue; }
     if (op.t !== 'stroke' && op.t !== 'erase') continue;
     if (!num(op.width) || !Array.isArray(op.points)) continue;
-    const p = op.points.filter(q => Array.isArray(q) && num(q[0]) && num(q[1])).slice(0, 4000).map(q => [q[0], q[1], num(q[2]) ? q[2] : .5]);
-    if (!p.length || (pts += p.length) > 200000) continue;
+    const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); // 畫布 512 格，座標夾在 -64～576、筆壓 0～1，壞資料不會讓畫圖跑不完
+    const p = op.points.filter(q => Array.isArray(q) && num(q[0]) && num(q[1])).slice(0, 4000).map(q => [cl(q[0], -64, 576), cl(q[1], -64, 576), num(q[2]) ? cl(q[2], 0, 1) : .5]);
+    if (!p.length || (pts += p.length) > 60000) continue;
     out.push({ t: op.t, ...(typeof op.b === 'string' && /^[a-z]{1,12}$/.test(op.b) ? { b: op.b } : {}), ...(l ? { l } : {}), color: op.color, width: Math.max(1, Math.min(200, op.width)), points: p });
   }
   return out;
@@ -120,7 +121,7 @@ const habitatFor = id => (BIOMES.some(b => b.id === id) && bOpen(id)) ? id : (BI
 async function addCreature(o, extra) {
   const base = has(BASES, o.c.base) ? o.c.base : 'blank', d = { id: uid(), kind: 'creature', base, ops: o.d, history: [], rev: 1 };
   const outfits = [0, 1, 2].map(i => (Array.isArray(o.c.outfits) && Array.isArray(o.c.outfits[i]) ? o.c.outfits[i] : []).filter(it => it && typeof it === 'object' && has(ACC, it.a)).slice(0, 12)
-    .map(it => ({ a: it.a, x: num(it.x) ? it.x : 0, y: num(it.y) ? it.y : 0, ...(num(it.s) ? { s: it.s } : {}), ...(num(it.r) ? { r: it.r } : {}) })));
+    .map(it => ({ a: it.a, x: num(it.x) ? Math.max(-300, Math.min(300, it.x)) : 0, y: num(it.y) ? Math.max(-300, Math.min(300, it.y)) : 0, ...(num(it.s) ? { s: Math.max(.2, Math.min(4, it.s)) } : {}), ...(num(it.r) ? { r: it.r % 7 } : {}) })));
   const c = { id: uid(), drawingId: d.id, base, isDraft: false, name: str(o.c.name, 12) || '小客人', habitat: habitatFor(o.c.habitat), move: has(MOVES, o.c.move) ? o.c.move : (BASES[base]?.move || 'walk'),
     diet: BASES[base]?.diet || 'omni', traits: Array.isArray(o.c.traits) ? o.c.traits.slice(0, 2).map(t => str(t, 8)).filter(Boolean) : [], affection: 0, full: 70, fullAt: Date.now(), letters: [], createdAt: Date.now(), arrivedAt: Date.now(),
     outfits, outfit: [0, 1, 2].includes(o.c.outfit) ? o.c.outfit : 0, diary: [], daily: null, hidden: false, ...extra };

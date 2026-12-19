@@ -346,6 +346,7 @@ export function mount(view) {
     if (r.boostT > 0) { r.state = 'walk'; [r.tx, r.ty] = spot(r); return; }
     const i = biomeIdx(r.c), sleepy = r.c.traits?.includes('愛睡覺');
     if (night() && Math.random() < .8) { r.state = 'sleep'; r.timer = 8 + Math.random() * 10; return; }
+    if ((S.meta.decor || []).some(d => d.b === r.c.habitat) && !daily(r.c).decor) { daily(r.c).decor = 1; addMood(r.c, 6); saveC(r.c); } // 5.1 住的地方有布置，一天加一次心情
     if (curEnergy(r.c) < 62 && Math.random() < .25) { r.state = 'sleep'; r.timer = 7 + Math.random() * 6; r.doze = 1; addEnergy(r.c, 6); saveC(r.c); return; } // 5.1 累了白天打個盹，睡一下補精神
     // 感情好（親密度 3 級以上）的動物偶爾會跑去找同一區的好朋友一起玩
     if (levelOf(r.c.affection) >= 3 && Math.random() < .18) {
@@ -832,10 +833,11 @@ export function mount(view) {
       const nope = f.meat && c.diet === 'herb' ? '我不吃肉啦…' : c.diet === 'aqua' && (f.meat || (f.plant && !f.aqua)) ? '這不是水裡的東西…' : '';
       if (nope) { r.state = 'act'; r.act = ['wiggle', nope]; r.timer = r.actDur = 2; note(r, `${c.name} 聞了一下就把頭轉開了`); return; }
       const fun = !FOODS[k] || QUIRK_FX.includes(f.fx) || !!f.mineral; // 5.1：反應型道具不佔肚子，吃飽也能玩
+      // 反應型道具吃飽也能給；還有空間時照樣填肚子
       if (!fun && f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !isKeep(k)) take(k);
       award('feed'); if (QUIRK_FX.includes(f.fx)) award('quirk');
-      if (f.full && !fun) setFull(c, f.fx === 'full' ? 100 : now + f.full);
+      if (f.full && (!fun || now < 95)) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       if (fun) addMood(c, 12);
       react(r, f.fx, fav);
       const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];

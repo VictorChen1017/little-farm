@@ -19,7 +19,7 @@ function prep(x, op) {
 function grain(x, op, a, b, k) {
   const r = rng(seedOf(b, k)), w = wid(op, b[2]), spray = op.b === 'spray';
   const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const step = spray ? Math.max(1, w * .3) : 1.2, n = Math.max(1, Math.round(dist / step));
+  const step = spray ? Math.max(1, w * .3) : 1.2, n = Math.min(1000, Math.max(1, Math.round(dist / step))); // 上限：正常筆劃一段遠小於這個，壞資料不會卡死
   x.globalAlpha = spray ? .55 : .6;
   for (let i = 0; i < n; i++) {
     const t = n === 1 ? 1 : i / n, cx = a[0] + (b[0] - a[0]) * t, cy = a[1] + (b[1] - a[1]) * t;
@@ -43,7 +43,7 @@ function arcLen(op, k) {
 function dots(x, op, k) {
   const P = op.points, a = arcLen(op, k), p = P[k - 1], q = P[k];
   const gap = Math.max(3, op.width * 1.7), s0 = a[k - 1], s1 = a[k];
-  for (let n = Math.floor(s0 / gap) + 1; n * gap <= s1; n++) {
+  for (let n = Math.floor(s0 / gap) + 1, lim = n + 400; n * gap <= s1 && n < lim; n++) {
     const t = (n * gap - s0) / ((s1 - s0) || 1), r = wid(op, q[2]) / 2;
     x.beginPath(); x.arc(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, r, 0, 7); x.fill();
   }

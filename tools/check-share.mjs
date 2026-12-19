@@ -64,6 +64,12 @@ await expectErr(sh.receive(ret), '回寄碼用第二次');
   ok(a.affection === 20, '沒借出去的動物親密度沒被改');
   B(); await expectErr(sh.receive(mk({ v: 1, t: 'a', c: { name: 'x' }, d: good })), '分享碼沒有 id');
   B(); await expectErr(sh.receive(mk({ v: 1, t: 'l', id: 'Z3', c: { name: 'x' }, d: good })), '借住碼沒有 k');
+  // 第二位評估者找到的「畫不完」代碼：超遠座標、超大筆壓 → 座標和筆壓會被夾住，畫圖很快結束
+  const { drawOp } = await import(J + 'render.js');
+  for (const [name, op] of [['蠟筆拉到 1e12', { t: 'stroke', b: 'crayon', color: '#123456', width: 8, points: [[0, 0, .5], [1e12, 0, .5]] }], ['蠟筆筆壓 1e6', { t: 'stroke', b: 'crayon', color: '#123456', width: 200, points: [[0, 0, 1e6], [500, 500, 1e6]] }], ['點點筆拉到 1e12', { t: 'stroke', b: 'dots', color: '#123456', width: 1, points: [[0, 0, .5], [1e12, 1e12, .5]] }], ['噴漆拉到 1e12', { t: 'stroke', b: 'spray', color: '#123456', width: 8, points: [[0, 0, .5], [0, 1e12, .5]] }]]) {
+    B(); const rr = await sh.receive(mk({ v: 1, t: 'a', id: 'D' + name, c: { name: 'x' }, d: [op] })), o2 = S.drawings.get(rr.c.drawingId).ops[0];
+    let calls = 0; const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : () => { calls++; }, set: (t, k, v) => { t[k] = v; return true; } });
+    const t0 = Date.now(); drawOp({ body: { x: ctx, c: { width: 384 } }, R: .75 }, o2); ok(Date.now() - t0 < 500 && calls < 3e6, `${name}：夾住後畫圖 ${Date.now() - t0}ms、${calls} 次呼叫`); }
   B(); await expectErr(sh.receive('LF1.' + zlib.deflateRawSync(Buffer.alloc(8e6, 32)).toString('base64url')), '解壓炸彈（8MB 空白）');
 }
 { let seed = 1; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, big = [];
