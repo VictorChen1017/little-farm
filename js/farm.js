@@ -241,11 +241,32 @@ function seasonDeco(x, id, BW, H, GT, gy, rnd) {
   if (season === 'spring') for (let k = 0; k < 26; k++) blob(x, inX(), gy(.05 + rnd() * .92), 3.2, 2.2, pick(['#f7c6d6', '#f4a7b9', '#fff3f6']), rnd, 0, 8); // 地上的櫻花瓣
   else if (season === 'autumn') for (let k = 0; k < 30; k++) blob(x, inX(), gy(.05 + rnd() * .92), 4, 2.6, pick(['#e8b04a', '#e8956b', '#d9a441', '#c9a27e']), rnd, 0, 8); // 落葉
   else if (season === 'winter' && !['river', 'pond'].includes(id)) for (let k = 0; k < 9; k++) blob(x, inX(), gy(.1 + rnd() * .85), 18 + rnd() * 20, 6 + rnd() * 5, 'rgba(251,253,255,.92)', rnd, 1.2); // 地面積雪
-  // 節日：告示牌上方掛一串燈泡（聖誕）或兩盞紅燈籠（新年）
-  const sx = BW * .5, sy = Math.max(70, GT * .3);
-  if (fest === 'xmas') { wline(x, [[sx - 70, sy - 8], [sx, sy + 2], [sx + 70, sy - 8]], rnd, 1.6, '#5d9a55'); for (let k = 0; k < 7; k++) { const t = k / 6, lx = sx - 70 + 140 * t, ly = sy - 8 + Math.sin(t * Math.PI) * 10; blob(x, lx, ly + 5, 4, 5, ['#d9534f', '#f3d36b', '#9bb7e8', '#9ed39b'][k % 4], rnd, 1.2, 8); }
-    if (id === 'house') { const tx = BW * .9, ty = GT + 6; x.beginPath(); x.moveTo(tx, ty - 90); x.lineTo(tx - 30, ty - 10); x.lineTo(tx + 30, ty - 10); x.closePath(); x.fillStyle = '#5d9a55'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); wrect(x, tx - 5, ty - 10, 10, 12, '#9a7356', rnd); blob(x, tx, ty - 92, 6, 6, '#f3d36b', rnd, 1.4, 8); for (const [ox, oy, c] of [[-10, -40, '#d9534f'], [10, -55, '#9bb7e8'], [-14, -22, '#f3d36b'], [14, -24, '#d9534f']]) blob(x, tx + ox, ty + oy, 4, 4, c, rnd, 1, 8); } }
-  if (fest === 'ny') for (const d of [-1, 1]) { const lx = sx + d * 92, ly = sy - 6; wline(x, [[lx, ly - 30], [lx, ly - 14]], rnd, 1.6); blob(x, lx, ly, 15, 13, '#e0544c', rnd, 1.6, 14); x.fillStyle = '#f3d36b'; x.fillRect(lx - 6, ly - 15, 12, 3); x.fillRect(lx - 6, ly + 12, 12, 3); wline(x, [[lx, ly + 15], [lx, ly + 26]], rnd, 1.6, '#e0544c'); }
+  // 節日裝飾：只掛在小屋（門口、屋簷）和花草原的柵欄上，其他區域就是一般冬天
+  if (!fest) return;
+  const bulbs = (pts, n) => { for (let k = 0; k < n; k++) { const t = k / (n - 1), seg = t * (pts.length - 1), a = Math.floor(Math.min(seg, pts.length - 2)), f = seg - a, px = pts[a][0] + (pts[a + 1][0] - pts[a][0]) * f, py = pts[a][1] + (pts[a + 1][1] - pts[a][1]) * f;
+    blob(x, px, py + 4, 3.5, 4.5, ['#d9534f', '#f3d36b', '#9bb7e8', '#9ed39b'][k % 4], rnd, 1.1, 8); } };
+  const lantern = (lx, ly, s = 1) => { wline(x, [[lx, ly - 12 * s], [lx, ly - 6 * s]], rnd, 1.4); blob(x, lx, ly + 4 * s, 9 * s, 8 * s, '#e0544c', rnd, 1.4, 12); x.fillStyle = '#f3d36b'; x.fillRect(lx - 4 * s, ly - 5 * s, 8 * s, 2.5 * s); x.fillRect(lx - 4 * s, ly + 11 * s, 8 * s, 2.5 * s); wline(x, [[lx, ly + 13 * s], [lx, ly + 19 * s]], rnd, 1.4, '#e0544c'); };
+  if (id === 'house') {
+    const hx = BW * .12, hw = Math.min(200, BW * .32), hh = hw * .62, by = GT + 18, dx = hx + hw * .58, dw = hw * .22, dy = by - hh * .62, dh = hh * .62;
+    if (fest === 'xmas') {
+      bulbs([[hx - 16, by - hh + 2], [hx + hw / 2, by - hh - hw * .38 + 4], [hx + hw + 16, by - hh + 2]], 13); // 屋簷一串燈泡
+      x.lineWidth = 5; x.strokeStyle = '#5d9a55'; x.beginPath(); x.arc(dx + dw / 2, dy + dh * .32, dw * .3, 0, 7); x.stroke(); // 門上花圈
+      for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28; blob(x, dx + dw / 2 + Math.cos(a) * dw * .3, dy + dh * .32 + Math.sin(a) * dw * .3, 2.2, 2.2, '#d9534f', rnd, 0, 6); }
+      blob(x, dx + dw / 2, dy + dh * .32 + dw * .3, 4, 3, '#d9534f', rnd, 1, 8);
+      const tx = BW * .9, ty = GT + 6; x.beginPath(); x.moveTo(tx, ty - 90); x.lineTo(tx - 30, ty - 10); x.lineTo(tx + 30, ty - 10); x.closePath(); x.fillStyle = '#5d9a55'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); wrect(x, tx - 5, ty - 10, 10, 12, '#9a7356', rnd); blob(x, tx, ty - 92, 6, 6, '#f3d36b', rnd, 1.4, 8); for (const [ox, oy, c] of [[-10, -40, '#d9534f'], [10, -55, '#9bb7e8'], [-14, -22, '#f3d36b'], [14, -24, '#d9534f']]) blob(x, tx + ox, ty + oy, 4, 4, c, rnd, 1, 8);
+    } else { // 新年：門兩邊春聯、門上橫批、門中間福字、屋簷下兩盞燈籠
+      for (const sx of [dx - 9, dx + dw + 2]) { x.fillStyle = '#e0544c'; x.fillRect(sx, dy + 4, 7, dh * .85); x.lineWidth = 1; x.strokeStyle = INK; x.strokeRect(sx, dy + 4, 7, dh * .85); }
+      x.fillStyle = '#e0544c'; x.fillRect(dx - 6, dy - 9, dw + 12, 7); x.strokeRect(dx - 6, dy - 9, dw + 12, 7);
+      const fx = dx + dw / 2, fy = dy + dh * .4, r = Math.max(6, dw * .22); x.beginPath(); x.moveTo(fx, fy - r); x.lineTo(fx + r, fy); x.lineTo(fx, fy + r); x.lineTo(fx - r, fy); x.closePath(); x.fillStyle = '#e0544c'; x.fill(); x.stroke();
+      x.fillStyle = '#3d2b22'; x.font = `bold ${Math.round(r * 1.1)}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('福', fx, fy + .5);
+      lantern(hx + hw * .2, by - hh + 14); lantern(hx + hw * .85, by - hh + 14);
+    }
+  }
+  if (id === 'meadow') { // 花草原的柵欄：聖誕沿著上面那條橫木掛燈泡、新年每隔幾根柱子綁紅燈籠
+    if (fest === 'xmas') { bulbs([[40, GT - 22], [BW - 40, GT - 22]], Math.max(6, Math.round(BW / 34))); for (let px = 40; px < BW - 40; px += 84) blob(x, px + 4, GT - 32, 6, 4, '#5d9a55', rnd, 1.1, 8); }
+    else for (let px = 82; px < BW - 40; px += 126) lantern(px + 4, GT - 26, .9);
+  }
+
 }
 
 // 5.1 四項屬性：肚子、心情、精神三條，愛心另外顯示
