@@ -20,7 +20,7 @@ export function openFirefly(after) {
   if (!night()) return toast('螢火蟲白天在睡覺，晚上 7 點後再來');
   if (!fireflyReady()) return toast(`螢火蟲飛去別的地方了，${fmtLeft()} 後再來`);
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv fly-cv', style: 'aspect-ratio: 320 / 300; touch-action: none' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
-  const fx = bagFly(W, H); // 5.1 帶走的東西飛進背包
+  const fx = bagFly(W, H, 'bl'); // 5.1 帶走的東西飛進背包
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const info = h('p', { class: 'muted small' }, `手指按住拖著網子揮，螢火蟲「亮著」的時候網到才算。每 ${PER_JAR} 隻裝成一罐，${TIME} 秒內盡量抓！`);
   const mk = gold => ({ x: 20 + Math.random() * (W - 40), y: 60 + Math.random() * (H - 110), ph: Math.random() * 7, sp: .5 + Math.random() * .6, ax: Math.random() * 7, ay: Math.random() * 7, gold, got: 0 });

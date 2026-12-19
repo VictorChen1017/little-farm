@@ -69,7 +69,7 @@ export function openRock(biome, after) {
   const ty = Object.keys(TYPES), ground = biome === 'desert' ? ['#f0dca8', '#e2c48c'] : ['#cfe3d0', '#b5cfb8'];
   const rocks = Array.from({ length: 5 }, (_, i) => ({ type: ty[(i + Math.floor(Math.random() * 3)) % 3], seed: 1 + Math.floor(Math.random() * 9999), x: 50 + i * 55, y: i % 2 ? 210 : 160, used: false }));
   let left = 3, cur = null, state = 'choose', t = 0, last = performance.now(), alive = true, got = [], chips = [], swing = null, perfects = 0;
-  const CX = W / 2, CY = 150, R = 95, fx = bagFly(W, H); // 5.1 敲到的東西飛進背包
+  const CX = W / 2, CY = 150, R = 95, fx = bagFly(W, H, 'tr'); // 5.1 敲到的東西飛進背包
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, biome === 'desert' ? '沙石園敲石頭' : '河邊敲石頭'), cv, info), { onClose: () => { alive = false; } });
   function pick(rk) {
     rk.used = true; const r = rng(rk.seed + 5), need = 3 + Math.floor(r() * 3), pts = [];

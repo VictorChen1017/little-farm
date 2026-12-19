@@ -42,7 +42,7 @@ export function openHunt(i, after) {
   setTimeout(() => coachOnce('huntSheet', 0), 350);
   let froze = null, shake = null, bits = [], arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
   const s = sheet(h('div', { class: 'center' }, title, modeRow, cv, info), { onClose: () => { alive = false; } });
-  const BX = W / 2, BY = H - 34, MAXP = 130, fx = bagFly(W, H); // 5.1 射中的東西也飛進背包
+  const BX = W / 2, BY = H - 34, MAXP = 130, fx = bagFly(W, H, 'tl'); // 5.1 射中的東西也飛進背包
   const tgtAt = tt => pro ? [W / 2 + Math.sin(tt * 2.3) * 112 + Math.sin(tt * 5.1) * 22, 118 + Math.sin(tt * 3.1) * 36] : [W / 2 + Math.sin(tt * 1.2) * 100 + Math.sin(tt * 2.7) * 16, 118 + Math.sin(tt * 1.7) * 26];
   const tgt = () => tgtAt(t);
   // 5.1 打獵畫面跟著林間小徑換季：春天嫩綠開小白花、夏天照舊、秋天黃葉、冬天積雪的草叢
