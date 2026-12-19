@@ -1,13 +1,15 @@
 // 5.1 角色分享與借住：把一隻動物變成一串代碼（不用伺服器）。
-// 代碼 = 'LF1.' + base64url(deflate-raw(JSON))；手機不支援壓縮時用 'LF0.'（沒壓縮）。
+// 代碼 = 'LF2.' + base64url(deflate-raw(表頭 JSON ＋ 二進位筆劃))（5.3.0 起，同樣的畫、長度約 1/3，才塞得進 QR code）；
+// 舊版產生的 'LF1.'（壓縮 JSON）、'LF0.'（沒壓縮 JSON，手機不支援壓縮時用）照樣讀得懂。
 // 種類 t：'a' 分享複本（朋友收養一份，原主不變）、'l' 借住（原主那邊標成借住中）、'r' 回寄碼（朋友送回家時產生）。
 // 存檔只加欄位：c.adopted = { from, src, at }（收養來的複本）、c.away = { k, at }（借出去了）、
 // c.guest = { from, k, src, at, aff0 }（借住在我家的客人）；S.meta.sentHome = [{ k, name, code, at }]（最近產生的回寄碼，防止沒複製到）。
 import { S, uid, saveC, saveD, saveMeta, diary, deleteCreature } from './store.js';
-import { h, sheet, toast, confirmSheet, go, fmtDate } from './ui.js';
+import { h, sheet, toast, confirmSheet, go, fmtDate, saveImage, dlName, IS_IOS } from './ui.js';
 import { BASES, BIOMES, MOVES } from './bases.js';
 import { ACC } from './acc.js';
 import { bOpen } from './unlock.js';
+import { makeShareCard, scanCamera, scanImage } from './sharecard.js';
 
 const LINK_MAX = 30000; // 連結太長，很多聊天軟體會截斷，就只給代碼
 const CODE_MAX = 600000;
@@ -42,25 +44,75 @@ function cleanOps(d) {
   return out;
 }
 
+// ---- LF2 二進位筆劃：每筆 1 個旗標位元組（種類、圖層、有沒有筆刷）＋顏色 3 位元組，座標存「跟上一點差多少」 ----
+const LAYER = [undefined, 'limb', 'body', 'pat'], TYPE = ['stroke', 'erase', 'fill'];
+function encOps(ops) {
+  const b = [], vi = n => { n = Math.round(n); n = n < 0 ? -n * 2 - 1 : n * 2; while (n > 127) { b.push(n & 127 | 128); n = Math.floor(n / 128); } b.push(n); };
+  for (const op of ops) {
+    const t = Math.max(0, TYPE.indexOf(op.t)), brush = typeof op.b === 'string' && /^[a-z]{1,12}$/.test(op.b) ? op.b : '';
+    b.push(t | Math.max(0, LAYER.indexOf(op.l)) << 2 | (brush ? 16 : 0));
+    if (brush) { b.push(brush.length); for (const ch of brush) b.push(ch.charCodeAt(0)); }
+    const c = parseInt(String(op.color).slice(1), 16) || 0; b.push(c >> 16 & 255, c >> 8 & 255, c & 255);
+    if (t === 2) { vi(op.x); vi(op.y); continue; }
+    vi((op.width || 1) * 10); vi(op.points.length);
+    let px = 0, py = 0;
+    for (const p of op.points) { const x = Math.round(p[0]), y = Math.round(p[1]); vi(x - px); vi(y - py); px = x; py = y; b.push(typeof p[2] === 'number' ? Math.max(0, Math.min(10, Math.round(p[2] * 10))) : 5); }
+  }
+  return b;
+}
+// 解回和 LF1 一樣的筆劃物件，之後照樣交給 cleanOps 檢查；資料不夠就停（壞代碼不會卡死）
+function decOps(u, i, n) {
+  const out = [], rd = () => { let v = 0, m = 1, k = 0; for (;;) { if (i >= u.length || k++ > 5) throw 0; const c = u[i++]; v += (c & 127) * m; if (c < 128) break; m *= 128; } return v % 2 ? -(v + 1) / 2 : v / 2; };
+  const byte = () => { if (i >= u.length) throw 0; return u[i++]; };
+  const hex = () => '#' + [byte(), byte(), byte()].map(v => v.toString(16).padStart(2, '0')).join('');
+  try {
+    for (let k = 0; k < Math.min(n, 3000); k++) {
+      const f = byte(), t = TYPE[f & 3]; if (!t) break;
+      let b; if (f & 16) { const len = byte(); b = ''; for (let j = 0; j < len; j++) b += String.fromCharCode(byte()); }
+      const color = hex(), l = LAYER[f >> 2 & 3];
+      if (t === 'fill') { out.push({ t, ...(l ? { l } : {}), color, x: rd(), y: rd() }); continue; }
+      const width = rd() / 10, cnt = rd(); if (cnt < 0 || cnt > (u.length - i)) throw 0;
+      const points = []; let x = 0, y = 0;
+      for (let j = 0; j < cnt; j++) { x += rd(); y += rd(); points.push([x, y, byte() / 10]); }
+      out.push({ t, ...(b ? { b } : {}), ...(l ? { l } : {}), color, width, points });
+    }
+  } catch { }
+  return out;
+}
 export async function pack(obj) {
-  const raw = new TextEncoder().encode(JSON.stringify(obj));
-  if (typeof CompressionStream === 'function') { try { return 'LF1.' + b64u(await pipe(raw, CompressionStream)); } catch { } }
-  return 'LF0.' + b64u(raw);
+  if (typeof CompressionStream === 'function') {
+    try {
+      const { d, ...head } = obj; if (d) head.dn = d.length;
+      const hj = new TextEncoder().encode(JSON.stringify(head)), ob = d ? encOps(d) : [];
+      const hl = []; let n = hj.length; while (n > 127) { hl.push(n & 127 | 128); n >>= 7; } hl.push(n);
+      const raw = new Uint8Array(hl.length + hj.length + ob.length); raw.set(hl); raw.set(hj, hl.length); raw.set(ob, hl.length + hj.length);
+      return 'LF2.' + b64u(await pipe(raw, CompressionStream));
+    } catch { }
+  }
+  return 'LF0.' + b64u(new TextEncoder().encode(JSON.stringify(obj)));
 }
 const bad = msg => Object.assign(new Error(msg), { friendly: true });
 export async function unpack(text) {
   let code = String(text || '').trim();
-  const m = code.match(/LF[01]\.[A-Za-z0-9_-]+/); // 貼上時可能夾著別的字或整個連結
+  const m = code.match(/LF[012]\.[A-Za-z0-9_-]+/); // 貼上時可能夾著別的字或整個連結
   if (!m) throw bad('這看起來不是小農場的代碼，請整段複製再貼一次。');
   code = m[0];
   if (code.length > CODE_MAX) throw bad('這組代碼太長了，可能貼錯了。');
   let bytes;
   try { bytes = unb64u(code.slice(4)); } catch { throw bad('代碼裡有看不懂的字，可能少複製了一段。'); }
-  if (code[2] === '1') {
+  if (code[2] !== '0') {
     if (typeof DecompressionStream !== 'function') throw bad('這支手機的瀏覽器太舊，打不開這組代碼，更新一下系統再試試。');
     try { bytes = await inflate(bytes); } catch (e) { throw e.friendly ? e : bad('代碼好像不完整，可能少複製了一段。'); }
   }
-  let o; try { o = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw bad('代碼好像不完整，可能少複製了一段。'); }
+  let o;
+  try {
+    if (code[2] === '2') { // 表頭長度（varint）＋表頭 JSON＋二進位筆劃
+      let n = 0, m = 1, i = 0; for (;;) { if (i >= bytes.length || i > 4) throw 0; const c = bytes[i++]; n += (c & 127) * m; if (c < 128) break; m *= 128; }
+      if (i + n > bytes.length) throw 0;
+      o = JSON.parse(new TextDecoder().decode(bytes.subarray(i, i + n)));
+      if (o && typeof o === 'object' && num(o.dn)) { o.d = decOps(bytes, i + n, o.dn); delete o.dn; }
+    } else o = JSON.parse(new TextDecoder().decode(bytes));
+  } catch { throw bad('代碼好像不完整，可能少複製了一段。'); }
   if (!o || o.v !== 1 || !['a', 'l', 'r'].includes(o.t)) throw bad('這組代碼的版本看不懂，請朋友更新遊戲後再產生一次。');
   if (typeof o.id !== 'string' || !o.id) throw bad('代碼好像不完整，可能少複製了一段。');
   if (o.t !== 'a' && (typeof o.k !== 'string' || !o.k)) throw bad('代碼好像不完整，可能少複製了一段。');
@@ -73,11 +125,28 @@ export async function unpack(text) {
 }
 
 // 筆劃座標取整數（畫布 512 格，看不出差別）、筆壓留一位小數，代碼短很多
+// 精簡筆劃（Douglas–Peucker）：把幾乎在一直線上的點拿掉，代碼更短、更容易塞進 QR code，但線條會稍微變硬。
+// 先不開（SIMPLIFY = 0）；Victor 看過 tools/render-simplify.mjs 的比較圖再決定要不要改成 1。
+export const SIMPLIFY = 0;
+export function simplify(ops, eps) {
+  if (!eps) return ops;
+  const rdp = pts => {
+    if (pts.length < 3) return pts;
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop(), [ax, ay] = pts[a], [bx, by] = pts[b], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1; let md = 0, mi = -1;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs((pts[i][0] - ax) * dy - (pts[i][1] - ay) * dx) / L + Math.abs((pts[i][2] ?? .5) - (pts[a][2] ?? .5)) * 4; if (d > md) { md = d; mi = i; } }
+      if (md > eps) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+    }
+    return pts.filter((_, i) => keep[i]);
+  };
+  return ops.map(op => op.points && !op.b ? { ...op, points: rdp(op.points) } : op); // 蠟筆、噴漆這些筆刷靠點的位置做紋理，不精簡
+}
 const slim = ops => ops.map(op => op.points ? { ...op, points: op.points.map(p => p.map((v, i) => typeof v !== 'number' ? v : i < 2 ? Math.round(v) : Math.round(v * 10) / 10)) } : op);
 const builtinOutfits = c => (c.outfits || [[], [], []]).map(o => (o || []).filter(it => it && ACC[it.a]));
 export function payload(c, t, k) {
   const d = S.drawings.get(c.drawingId);
-  return { v: 1, t, o: S.meta.owner || '', id: c.id, k, c: { name: c.name, base: c.base, habitat: c.habitat, move: c.move, diet: c.diet, traits: c.traits || [], affection: t === 'l' ? c.affection || 0 : 0, outfits: builtinOutfits(c), outfit: c.outfit || 0 }, d: slim(d?.ops || []) };
+  return { v: 1, t, o: S.meta.owner || '', id: c.id, k, c: { name: c.name, base: c.base, habitat: c.habitat, move: c.move, diet: c.diet, traits: c.traits || [], affection: t === 'l' ? c.affection || 0 : 0, outfits: builtinOutfits(c), outfit: c.outfit || 0 }, d: slim(simplify(d?.ops || [], SIMPLIFY)) };
 }
 const linkOf = code => code.length <= LINK_MAX ? location.origin + location.pathname + '#lf=' + code : null;
 
@@ -85,16 +154,37 @@ async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast('複製好了，貼給朋友吧'); return; } catch { }
   toast('沒辦法自動複製，請長按上面的文字框全選複製');
 }
-// 顯示代碼：文字框（可全選）＋ 複製代碼 ＋ 複製連結 ＋ 分享（手機有分享面板時）
-function codeSheet(title, note, code, onClose) {
+// 顯示卡片（5.3.0）：卡片圖＋分享卡片／存到相簿；代碼放在下面「用代碼分享」裡（卡片裝不下代碼時直接打開）
+// card = makeShareCard 的 Promise（回寄卡要在客人離開前先畫好）
+function codeSheet(title, note, code, onClose, card) {
   const link = linkOf(code), ta = h('textarea', { class: 'input codebox', readonly: true, rows: 4 }); ta.value = code;
   ta.addEventListener('focus', () => ta.select());
-  return sheet(h('div', {}, h('h3', {}, title), h('p', { class: 'muted small' }, note), ta,
+  const pic = h('div', { class: 'share-card center' }, h('p', { class: 'muted small' }, '卡片畫畫中…'));
+  const tip = h('p', { class: 'muted small' });
+  const codeArea = h('details', { class: 'drawer' }, h('summary', {}, h('b', {}, '用代碼分享'), h('span', { class: 'muted small' }, ' 掃不到卡片時用')), ta,
     link ? null : h('p', { class: 'muted small' }, '這隻畫得很細，代碼比較長，就不做成連結了，請複製代碼給朋友。'),
     h('div', { class: 'row wrap' },
-      h('button', { class: 'btn primary', onclick: () => copy(code) }, '複製代碼'),
+      h('button', { class: 'btn', onclick: () => copy(code) }, '複製代碼'),
       link ? h('button', { class: 'btn', onclick: () => copy(link) }, '複製連結') : null,
-      navigator.share ? h('button', { class: 'btn', onclick: () => navigator.share({ text: link || code }).catch(() => { }) }, '分享…') : null)), { onClose });
+      navigator.share ? h('button', { class: 'btn', onclick: () => navigator.share({ text: link || code }).catch(() => { }) }, '分享…') : null));
+  const btns = h('div', { class: 'row wrap' });
+  const s = sheet(h('div', {}, h('h3', {}, title), h('p', { class: 'muted small' }, note), pic, tip, btns, codeArea), { onClose });
+  (card || Promise.resolve(null)).then(cd => {
+    if (!cd) { pic.remove(); codeArea.open = true; return; }
+    const name = dlName(`${S.meta.owner || '我'}的小農場-${title}`);
+    pic.replaceChildren(h('img', { src: cd.url, class: 'full cardimg', alt: title }));
+    tip.textContent = cd.qr ? '把卡片傳給朋友，朋友在「圖鑑 → 朋友的代碼」按「掃描卡片」或「從相簿選卡片」就能收下。'
+      : '這隻畫得很細，卡片裝不下代碼。傳卡片時，再按「複製代碼」把代碼一起貼給朋友。';
+    if (!cd.qr) codeArea.open = true;
+    const file = cd.blob && typeof File === 'function' ? new File([cd.blob], name + '.png', { type: 'image/png' }) : null;
+    const canFiles = file && navigator.canShare?.({ files: [file] });
+    btns.replaceChildren(
+      canFiles ? h('button', { class: 'btn primary', onclick: () => navigator.share({ files: [file] }).catch(() => { }) }, '分享卡片') : null,
+      h('button', { class: 'btn' + (canFiles ? '' : ' primary'), onclick: () => saveImage(cd.url, name) }, '存到相簿'),
+      cd.qr ? null : h('button', { class: 'btn', onclick: () => copy(code) }, '複製代碼'));
+    if (IS_IOS) btns.after(h('p', { class: 'muted small' }, 'iPhone 也可以長按卡片「加入照片」'));
+  }).catch(() => { pic.remove(); codeArea.open = true; });
+  return s;
 }
 
 // ---- 原主人這邊 ----
@@ -102,11 +192,12 @@ export function shareMenu(c, after) {
   if (c.guest) return toast('牠是借住在這裡的客人，不能再分享出去喔');
   const s = sheet(h('div', {}, h('h3', {}, `分享 ${c.name}`),
     h('div', { class: 'card' }, h('b', {}, '送朋友一份複本'), h('p', { class: 'muted small' }, '朋友貼上代碼就會收養一隻一模一樣的，牠還是會留在你的農場。'),
-      h('button', { class: 'btn primary', onclick: async () => { s.close(); codeSheet('分享代碼', `把代碼或連結傳給朋友，朋友在「圖鑑 → 朋友的代碼」貼上就能收養 ${c.name} 的複本。`, await pack(payload(c, 'a'))); } }, '產生分享代碼')),
+      h('button', { class: 'btn primary', onclick: async () => { s.close(); const code = await pack(payload(c, 'a')); codeSheet('分享卡片', `朋友收下卡片就會收養一隻 ${c.name} 的複本，牠還是會留在你的農場。`, code, null, makeShareCard(c, 'a', code)); } }, '產生分享代碼')),
     h('div', { class: 'card' }, h('b', {}, '借住到朋友家'), h('p', { class: 'muted small' }, `${c.name} 會去朋友的農場住一陣子，這段時間不在你的農場。朋友送牠回家時會給你一組回寄碼，貼上就會帶著日記和親密度回來。`),
       h('button', { class: 'btn', onclick: () => confirmSheet(`讓 ${c.name} 去朋友家住一陣子？`, '出發', async () => {
         const k = uid(); c.away = { k, at: Date.now() }; diary(c, '出發去朋友的農場住一陣子'); await saveC(c);
-        codeSheet('借住代碼', `把代碼傳給朋友，朋友在「圖鑑 → 朋友的代碼」貼上，${c.name} 就會住過去。想反悔也可以在圖鑑叫牠回來。`, await pack(payload(c, 'l', k)), after);
+        const code = await pack(payload(c, 'l', k));
+        codeSheet('借住卡片', `朋友收下卡片，${c.name} 就會住過去。想反悔也可以在圖鑑叫牠回來。`, code, after, makeShareCard(c, 'l', code));
       }) }, '產生借住代碼'))));
 }
 // 借住中：叫牠回來（沒有回寄碼也行，只是借住期間的日記和親密度就不會帶回來）
@@ -167,28 +258,40 @@ export function returnCode(c) {
 // 客人回家：產生回寄碼，客人離開這座農場
 export function sendHome(c, after) {
   confirmSheet(`送 ${c.name} 回家？會產生一組回寄碼，傳給${c.guest.from || '朋友'}就好。`, '送牠回家', async () => {
-    const g = c.guest, code = await returnCode(c);
+    const g = c.guest, code = await returnCode(c), card = makeShareCard(c, 'r', code); await card.catch(() => { }); // 客人離開前先把卡片畫好
     S.meta.sentHome = [{ k: g.k, name: c.name, code, at: Date.now() }, ...(S.meta.sentHome || [])].slice(0, 5); await saveMeta();
     await deleteCreature(c); after?.();
-    codeSheet('回寄碼', `${c.name} 出發回家了。把回寄碼傳給${g.from || '朋友'}，對方貼上就會收到牠在這裡的日記和親密度。之後也可以在「朋友的代碼」再複製一次。`, code);
+    codeSheet('回寄卡片', `${c.name} 出發回家了。把卡片傳給${g.from || '朋友'}，對方收下就會拿到牠在這裡的日記和親密度。之後也可以在「朋友的代碼」再複製一次回寄碼。`, code, null, card);
   });
 }
 // 圖鑑上的「朋友的代碼」：貼上代碼收養、接客人、收回寄碼
 export function pasteSheet(prefill = '', after) {
   const ta = h('textarea', { class: 'input codebox', rows: 4, placeholder: '把朋友傳來的代碼或連結貼在這裡' }); ta.value = prefill;
   const msg = h('p', { class: 'muted small' });
+  const go2 = async () => {
+    try { const r = await receive(ta.value); s.close(); toast(r.msg); after?.(r.c); }
+    catch (e) { msg.textContent = e.friendly ? e.message : '讀不出這組代碼，請整段複製再貼一次。'; }
+  };
+  const got = code => { ta.value = code; msg.textContent = ''; go2(); };
+  // 從相簿選卡片：朋友在 LINE 傳來的卡片存到相簿後選它（同一支手機沒辦法用相機掃自己的螢幕）
+  const pickIn = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+    const f = pickIn.files?.[0]; pickIn.value = ''; if (!f) return;
+    msg.textContent = '讀卡片中…';
+    try { const code = await scanImage(f); if (code) got(code); else msg.textContent = '這張圖找不到小農場的 QR code。卡片上沒有 QR code 的話，請朋友把代碼另外傳給你。'; }
+    catch { msg.textContent = '讀不了這張圖，換一張試試，或請朋友傳代碼。'; }
+  } });
+  const scanRow = h('div', { class: 'row' }, pickIn,
+    h('button', { class: 'btn grow', onclick: async () => { if (!await scanCamera(got)) msg.textContent = '沒辦法打開相機。可以改用「從相簿選卡片」，或把代碼貼在下面。'; } }, '掃描卡片'),
+    h('button', { class: 'btn grow', onclick: () => pickIn.click() }, '從相簿選卡片'));
   const recent = (S.meta.sentHome || []).filter(r => r && r.code);
-  const s = sheet(h('div', {}, h('h3', {}, '朋友的代碼'), h('p', { class: 'muted small' }, '分享代碼會收養一份複本；借住代碼會讓朋友的動物來住一陣子；回寄碼會讓你借出去的動物回家。'), ta, msg,
-    h('button', { class: 'btn primary wide', onclick: async () => {
-      try { const r = await receive(ta.value); s.close(); toast(r.msg); after?.(r.c); }
-      catch (e) { msg.textContent = e.friendly ? e.message : '讀不出這組代碼，請整段複製再貼一次。'; }
-    } }, '貼上'),
+  const s = sheet(h('div', {}, h('h3', {}, '朋友的代碼'), h('p', { class: 'muted small' }, '朋友傳來的卡片或代碼都可以：分享卡會收養一份複本，借住卡讓朋友的動物來住一陣子，回寄卡讓你借出去的動物回家。'), scanRow, ta, msg,
+    h('button', { class: 'btn primary wide', onclick: () => go2() }, '貼上'),
     recent.length ? h('h4', {}, '最近送回家的客人（回寄碼）') : null,
     ...recent.map(r => h('div', { class: 'row' }, h('span', { class: 'grow small' }, `${r.name}・${fmtDate(r.at)}`), h('button', { class: 'btn small', onclick: () => copy(r.code) }, '複製回寄碼')))));
 }
 // 打開帶 #lf= 的連結：先把網址裡的代碼拿掉，再問要不要收下
 export function fromLink() {
-  const m = location.hash.match(/^#lf=(LF[01]\.[A-Za-z0-9_-]+)/);
+  const m = location.hash.match(/^#lf=(LF[012]\.[A-Za-z0-9_-]+)/);
   if (!m) return false;
   history.replaceState(null, '', location.pathname + location.search);
   pasteSheet(m[1], c => { import('./farm.js').then(f => { f.focus(c.id); go('farm'); }); });

@@ -33,6 +33,7 @@ const real = el => { const w = +el.getAttribute('width') || el._w || 300, hgt = 
 for (const k of ['width', 'height']) Object.defineProperty(CP, k, { get() { return +this.getAttribute(k) || (k === 'width' ? 300 : 150); }, set(v) { this.setAttribute(k, String(Math.round(v))); }, configurable: true });
 CP.getContext = function () { const c = real(this); const x = c.getContext('2d'); x.canvas = this; return x; };
 CP.toDataURL = function (...a) { return real(this).toDataURL(...a); };
+CP.toBlob = function (cb, type) { cb(new Blob([real(this).toBuffer(type || 'image/png')], { type: type || 'image/png' })); };
 CP.getBoundingClientRect = function () { return { left: 0, top: 0, width: 390, height: 600, right: 390, bottom: 600 }; };
 const origDraw = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')).drawImage;
 Object.getPrototypeOf(createCanvas(1, 1).getContext('2d')).drawImage = function (img, ...a) { if (img && img._c) img = img._c; if (img && img.tagName && !img._c) return; return origDraw.call(this, img, ...a); };
@@ -51,6 +52,7 @@ const share = await import(J + 'share.js');
 const { BIOMES } = await import(J + 'bases.js');
 const { weatherOf } = await import(J + 'weather.js');
 
+let cardsMade = 0;
 const BAD = /undefined|NaN|\bnull\b|\[object /;
 let bad = 0; const fail = (m) => { bad++; console.log('✗', m); };
 const text = () => document.body.textContent.replace(/\s+/g, ' ');
@@ -81,9 +83,14 @@ for (const [label, rows] of Object.entries(FIX)) {
   // 圖鑑每隻動物的詳情、分享選單
   ui.go('codex'); await tick();
   for (const c of S.creatures) { try { document.querySelectorAll('.sheet-back').forEach(e => e.remove()); [...document.querySelectorAll('.card.pick')].find(b => b.textContent.includes(c.name))?.click(); await tick(); scan(`圖鑑 ${c.name} 詳情`);
-    [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('分享'))?.click(); await tick(); scan(`圖鑑 ${c.name} 分享選單`); } catch (e) { fail(`圖鑑 ${c.name} 出錯：${e.message}`); } }
+    [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('分享'))?.click(); await tick(); scan(`圖鑑 ${c.name} 分享選單`);
+    // 5.3.0 分享卡片：按「產生分享代碼」，等卡片畫好
+    const gen = [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('產生分享代碼'));
+    if (gen) { gen.click(); for (let i = 0; i < 60 && !document.querySelector('.share-card img') && !document.querySelector('details.drawer[open]'); i++) await tick();
+      scan(`圖鑑 ${c.name} 分享卡片`); cardsMade++; if (!document.querySelector('.share-card img')) fail(`圖鑑 ${c.name} 分享卡片沒畫出來`); } } catch (e) { fail(`圖鑑 ${c.name} 出錯：${e.message}`); } }
   document.querySelectorAll('.sheet-back').forEach(e => e.remove());
   [...document.querySelectorAll('button')].find(b => b.textContent.includes('朋友的代碼'))?.click(); await tick(); scan('朋友的代碼');
+  if (!['掃描卡片', '從相簿選卡片'].every(t => [...document.querySelectorAll('.sheet button')].some(b => b.textContent.includes(t)))) fail('朋友的代碼沒有掃描按鈕');
   document.querySelectorAll('.sheet-back').forEach(e => e.remove());
   // 農場頁（只掛上去、不跑動畫）
   try { ui.go('farm'); await tick(); scan('農場'); } catch (e) { fail('農場出錯：' + e.message); }
@@ -102,4 +109,5 @@ const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').repla
 if (/Date\.parse\(/.test(code)) fail('程式裡有 Date.parse（iPhone Safari 對 YYYY-M-D 會 NaN）');
 if (/new Date\(\s*['"`]/.test(src)) fail('程式裡有 new Date("字串")');
 for (const e of errors) fail(e.split('\n')[0]);
+console.log(`   分享卡片畫了 ${cardsMade} 張`);
 console.log(bad ? `\n有 ${bad} 個問題` : '\n更新後檢查全部通過'); process.exit(bad ? 1 : 0);

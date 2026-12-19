@@ -19,7 +19,14 @@ const A = () => { S.meta = { owner: '小明', bopen: ['house', 'meadow', 'forest
 const B = () => { S.meta = { owner: '小華', bopen: ['house', 'meadow', 'forest'], badges: [], inv: {} }; S.drawings = new Map(); S.creatures = []; };
 // 分享複本
 let a = A(); const share = await sh.pack(sh.payload(a, 'a'));
-ok(share.startsWith('LF1.'), `分享代碼長度 ${share.length}`);
+ok(share.startsWith('LF2.'), `分享代碼長度 ${share.length}`);
+{ // 5.2 以前產生的 LF1 代碼照樣能收養
+  const zl = await import('zlib'); const old = 'LF1.' + zl.deflateRawSync(Buffer.from(JSON.stringify(sh.payload(A(), 'a')))).toString('base64url');
+  B(); const ro = await sh.receive(old); ok(ro.c.name === '咪咪' && S.drawings.get(ro.c.drawingId).ops[0].points.length === 2, '舊的 LF1 代碼也收得下來');
+  B(); await expectErr(sh.receive('LF2.' + zl.deflateRawSync(Buffer.from([200, 1, 2, 3])).toString('base64url')), 'LF2 表頭壞掉');
+  const hj = Buffer.from(JSON.stringify({ v: 1, t: 'a', id: 'Q', c: { name: 'q' }, dn: 1e9 }));
+  B(); await expectErr(sh.receive('LF2.' + zl.deflateRawSync(Buffer.concat([Buffer.from([hj.length]), hj, Buffer.from([0, 1, 2, 3, 255, 255, 255, 255, 15])])).toString('base64url')), 'LF2 筆劃數亂寫、資料不夠');
+}
 B(); const before = drawnCount(); const r1 = await sh.receive('朋友傳來：' + share + ' 收下吧');
 const b = r1.c, bd = S.drawings.get(b.drawingId);
 ok(b.name === '咪咪' && b.base === 'cat' && b.id !== 'cA' && b.adopted?.src === 'cA', '收養到同名、同種、不同 id 的複本');
@@ -74,5 +81,11 @@ await expectErr(sh.receive(ret), '回寄碼用第二次');
 }
 { let seed = 1; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, big = [];
   for (let k = 0; k < 40; k++) { let x = 256, y = 256; big.push({ t: 'stroke', color: '#4a3b32', width: 10, l: 'body', points: Array.from({ length: 80 }, () => [x += (r() - .5) * 12, y += (r() - .5) * 12, .3 + r() * .7]) }); }
-  a = A(); S.drawings.get('dA').ops = big; const code = await sh.pack(sh.payload(a, 'a')); ok(code.length < 30000, `一般大小的畫（40 筆 × 80 點）代碼長度 ${code.length}，可以做成連結`); }
+  a = A(); S.drawings.get('dA').ops = big; const code = await sh.pack(sh.payload(a, 'a')); ok(code.length < 30000, `一般大小的畫（40 筆 × 80 點）代碼長度 ${code.length}，可以做成連結`);
+  big.push({ t: 'fill', l: 'pat', color: '#9bb7e8', x: 300, y: 310 }, { t: 'erase', b: 'crayon', color: '#ffffff', width: 22.5, points: [[-20, 590, .8], [10, 4, 1]] });
+  const want = JSON.stringify(sh.payload(a, 'a').d), code2 = await sh.pack(sh.payload(a, 'a'));
+  B(); const rb = await sh.receive(code2); const got = S.drawings.get(rb.c.drawingId).ops;
+  const clip = JSON.parse(want).map(o => o.points ? { ...o, points: o.points.map(p => [Math.max(-64, Math.min(576, p[0])), Math.max(-64, Math.min(576, p[1])), p[2]]) } : o);
+  const norm = L => JSON.stringify(L.map(o => Object.fromEntries(Object.entries(o).sort())));
+  ok(norm(got) === norm(clip), `LF2 一筆一畫都一樣（${got.length} 筆，含填色、橡皮擦、筆刷、超出畫布的點）`); }
 console.log(bad ? `有 ${bad} 項沒過` : '分享／借住全部通過'); process.exit(bad ? 1 : 0);
