@@ -67,6 +67,25 @@ function paper() {
 export const WATER = ['pond', 'river'];
 const trib = (x, pts, w, sand, water) => { const go = () => { x.beginPath(); x.moveTo(...pts[0]); if (pts.length >= 3) { x.quadraticCurveTo(...pts[1], ...pts[2]); for (const q of pts.slice(3)) x.lineTo(...q); } else x.lineTo(...pts[1]); }; x.lineCap = 'butt'; if (sand) { go(); x.lineWidth = w + 40; x.strokeStyle = '#efdcae'; x.stroke(); go(); x.lineWidth = w + 22; x.strokeStyle = '#e2cf9e'; x.stroke(); } if (water) { go(); x.lineWidth = w; x.strokeStyle = '#9fd3e0'; x.stroke(); } x.lineCap = 'round'; };
 const riverBand = (BW, yf) => [BW * (.32 + .3 * yf), 22 + 78 * yf];
+// 5.1 四季：只有小屋、花草原、林間小徑、河川、池塘、沼澤會換季；莽原、沙石園、針葉林、冰原不變
+const SEASONAL = ['house', 'meadow', 'forest', 'river', 'pond', 'swamp'];
+const seOf = id => SEASONAL.includes(id) ? seasonNow().season : 'summer';
+const blend = (a, b, k) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const SEA_GROUND = { spring: ['#cfe6b0', .15], autumn: ['#d8c27c', .35], winter: ['#f2f6f8', .6] }, SEA_HILL = { spring: ['#b9dca0', .2], autumn: ['#d9a35a', .4], winter: ['#e9f0f4', .6] };
+const sGround = (id, col) => { const t = SEA_GROUND[seOf(id)]; return t ? blend(col, t[0], t[1]) : col; };
+const sHill = (id, col) => { const t = SEA_HILL[seOf(id)]; return t ? blend(col, t[0], t[1]) : col; };
+// 樹葉、草叢：春天櫻花（樹）／嫩芽（草叢）、夏天照舊、秋天黃葉、冬天枯枝（null）
+const LEAF = { spring: ['#f7c6d6', '#f4a7b9', '#fbd9e3'], summer: ['#6fae6a', '#7fbf78', '#5f9e5c'], autumn: ['#e8b04a', '#e8956b', '#d9a441'], winter: null };
+const BUSH = { spring: ['#8fca7a', '#a3d68c', '#b8e29e'], summer: ['#5f9e5c', '#6fae6a', '#7fbf78'], autumn: ['#c9973e', '#d9a441', '#e8b04a'], winter: null };
+const TUFT = { spring: '#7fc06f', autumn: '#b9a55a', winter: '#a89a7a' };
+// 枯枝：一根主幹分幾枝，枝頭積一點雪
+function bareTwigs(x, cx, cy, r, rnd, snow = true) {
+  x.lineCap = 'round'; x.strokeStyle = '#7a5c44';
+  for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * .45 + (rnd() - .5) * .2, len = r * (.7 + rnd() * .35), ex = cx + Math.cos(a) * len, ey = cy + Math.sin(a) * len;
+    x.lineWidth = 3; x.beginPath(); x.moveTo(cx, cy); x.lineTo(ex, ey); x.stroke();
+    const mx = cx + Math.cos(a) * len * .6, my = cy + Math.sin(a) * len * .6; x.lineWidth = 2; x.beginPath(); x.moveTo(mx, my); x.lineTo(mx + Math.cos(a - .6) * len * .3, my + Math.sin(a - .6) * len * .3); x.stroke();
+    if (snow) { x.fillStyle = '#fbfdff'; x.beginPath(); x.ellipse(ex, ey - 1, 5, 3, 0, 0, 7); x.fill(); } }
+}
 const mix = (a, b) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => (v + B[i]) >> 1)})`; };
 
 // 給拍貼機用：畫一張某個生態區的背景圖
@@ -80,14 +99,15 @@ function buildBiome(i, BW, H, GT, dpr) {
   for (let k = 0; k < 3; k++) { const cx = 70 + rnd() * (BW - 170), cy = GT * (.15 + rnd() * .35); for (let j = 0; j < 3; j++) blob(x, cx + j * 28 - 28, cy + (j === 1 ? -10 : 0), 30, 20, '#fffdf8', rnd, 1.5); }
   // 遠山
   const hillY = px => { const g = i * BW + px; return GT - 26 - 22 * Math.sin(g / 230) - 12 * Math.sin(g / 97 + 1); };
-  const hg = x.createLinearGradient(0, 0, BW, 0), ph = BIOMES[i - 1]?.hill || b.hill, nh = BIOMES[i + 1]?.hill || b.hill;
-  hg.addColorStop(0, mix(ph, b.hill)); hg.addColorStop(.2, b.hill); hg.addColorStop(.8, b.hill); hg.addColorStop(1, mix(b.hill, nh));
+  const se = seOf(b.id), hillOf = j => BIOMES[j] ? sHill(BIOMES[j].id, BIOMES[j].hill) : null, bh = hillOf(i);
+  const hg = x.createLinearGradient(0, 0, BW, 0), ph = hillOf(i - 1) || bh, nh = hillOf(i + 1) || bh;
+  hg.addColorStop(0, mix(ph, bh)); hg.addColorStop(.2, bh); hg.addColorStop(.8, bh); hg.addColorStop(1, mix(bh, nh));
   x.beginPath(); x.moveTo(0, hillY(0)); for (let px = 8; px <= BW + 8; px += 8) x.lineTo(px, hillY(px)); x.lineTo(BW + 8, GT + 20); x.lineTo(0, GT + 20); x.closePath();
   x.fillStyle = hg; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.beginPath(); x.moveTo(0, hillY(0)); for (let px = 8; px <= BW + 8; px += 8) x.lineTo(px, hillY(px)); x.stroke();
   // 地面（左右與鄰區混色）
-  const prev = BIOMES[i - 1]?.ground || b.ground, next = BIOMES[i + 1]?.ground || b.ground;
+  const grOf = j => BIOMES[j] ? sGround(BIOMES[j].id, BIOMES[j].ground) : null, bg = grOf(i), prev = grOf(i - 1) || bg, next = grOf(i + 1) || bg;
   const g = x.createLinearGradient(0, 0, BW, 0);
-  g.addColorStop(0, mix(prev, b.ground)); g.addColorStop(.12, b.ground); g.addColorStop(.88, b.ground); g.addColorStop(1, mix(b.ground, next));
+  g.addColorStop(0, mix(prev, bg)); g.addColorStop(.12, bg); g.addColorStop(.88, bg); g.addColorStop(1, mix(bg, next));
   x.beginPath(); x.moveTo(-10, GT);
   for (let px = 0; px <= BW + 20; px += 20) x.lineTo(px, GT + Math.sin((i * BW + px) / 40) * 3);
   x.lineTo(BW + 20, H); x.lineTo(-10, H); x.closePath(); x.fillStyle = g; x.fill();
@@ -95,7 +115,7 @@ function buildBiome(i, BW, H, GT, dpr) {
   const gy = f => GT + GH * f;
   // 裝飾別跨過左右邊界（不然交界處會被切成一半）
   const inX = (m = 70) => m + rnd() * (BW - 2 * m), clampX = (cx, r) => Math.min(Math.max(cx, r + 8), BW - r - 8);
-  const tuft = (tx, ty, col = '#6fae6a') => wline(x, [[tx - 6, ty - 2], [tx - 2, ty + 4], [tx, ty - 8], [tx + 2, ty + 4], [tx + 7, ty - 3]], rnd, 2, col);
+  const tuft = (tx, ty, col = '#6fae6a') => wline(x, [[tx - 6, ty - 2], [tx - 2, ty + 4], [tx, ty - 8], [tx + 2, ty + 4], [tx + 7, ty - 3]], rnd, 2, TUFT[se] || col);
   const D = {
     house() {
       const hx = BW * .12, hw = Math.min(200, BW * .32), hh = hw * .62, by = GT + 18;
@@ -120,7 +140,10 @@ function buildBiome(i, BW, H, GT, dpr) {
       for (let k = 0; k < 6; k++) {
         const tx = 70 + (BW - 140) * (k + .2 + rnd() * .6) / 6, th = 70 + rnd() * 60;
         wrect(x, tx - 9, GT + 6 - th, 18, th, '#9a7356', rnd);
-        blob(x, tx, GT - th - 10, 42 + rnd() * 12, 38, '#6fae6a', rnd); blob(x, tx - 22, GT - th + 14, 26, 22, '#7fbf78', rnd); blob(x, tx + 24, GT - th + 10, 26, 22, '#5f9e5c', rnd);
+        const lf = LEAF[se], ty = GT - th; // 換季：葉子換色；冬天只畫枯枝（照樣用掉亂數，其他東西位置不變）
+        blob(x, tx, ty - 10, 42 + rnd() * 12, 38, lf?.[0], rnd, lf ? 2.5 : 0); blob(x, tx - 22, ty + 14, 26, 22, lf?.[1], rnd, lf ? 2.5 : 0); blob(x, tx + 24, ty + 10, 26, 22, lf?.[2], rnd, lf ? 2.5 : 0);
+        if (!lf) bareTwigs(x, tx, ty + 6, 56, rng(k * 17 + 3));
+        if (se === 'spring') { const rr = rng(k * 29 + 1); for (let q = 0; q < 5; q++) blob(x, tx + (rr() - .5) * 70, ty - 10 + (rr() - .5) * 50, 6, 4, '#8fca7a', rr, 0, 8); } // 嫩葉
       }
       for (let k = 0; k < 7; k++) { const mx = rnd() * BW, my = gy(.15 + rnd() * .8); wrect(x, mx - 4, my - 10, 8, 12, '#fffdf8', rnd); blob(x, mx, my - 12, 13, 8, '#d96c6c', rnd, 2); blob(x, mx - 4, my - 14, 2, 2, '#fff', rnd, 0, 6); blob(x, mx + 5, my - 12, 2, 2, '#fff', rnd, 0, 6); }
       for (let k = 0; k < 26; k++) blob(x, inX(), gy(.05 + rnd() * .93), 5, 3, pick(['#e8956b', '#f3d36b', '#c9a27e']), rnd, 0, 8);
@@ -175,7 +198,13 @@ function buildBiome(i, BW, H, GT, dpr) {
       const pcx = BW * .5, pcy = gy(.52), prx = BW * .32, pry = GH * .27;
       blob(x, pcx, pcy, prx + 10, pry + 8, '#d9eccf', rnd, 0); const tq = [[-30, gy(.52)], [pcx - prx + 20, pcy]]; trib(x, tq, 30, 1, 0); trib(x, tq, 30, 0, 1); blob(x, pcx, pcy, prx, pry, '#9fd3e0', rnd, 2.5, 24); trib(x, [[pcx - prx - 14, pcy], [pcx - prx + 18, pcy]], 30, 0, 1); // 河口：蓋掉池塘外框，讓支流直接流進來
       for (let k = 0; k < 4; k++) wline(x, [[pcx - prx * .5 + k * 30, pcy - 10 + k * 12], [pcx - prx * .5 + k * 30 + 26, pcy - 10 + k * 12]], rnd, 2, 'rgba(255,255,255,.8)');
-      for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, lx = pcx + Math.cos(a) * prx * .6, ly = pcy + Math.sin(a) * pry * .6; blob(x, lx, ly, 15, 9, '#7fbf78', rnd, 1.8); if (k % 2) blob(x, lx + 4, ly - 4, 5, 5, '#f4a7b9', rnd, 1.2, 8); }
+      for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, lx = pcx + Math.cos(a) * prx * .6, ly = pcy + Math.sin(a) * pry * .6; blob(x, lx, ly, 15, 9, { spring: '#9fd38f', autumn: '#c9a35a', winter: '#b5b08a' }[se] || '#7fbf78', rnd, 1.8);
+        if (k % 2) { if (se === 'summer') blob(x, lx + 4, ly - 4, 5, 5, '#f4a7b9', rnd, 1.2, 8); // 夏天開花、春天花苞、秋天凋零
+          else if (se === 'spring') { blob(x, lx + 4, ly - 6, 3, 5, '#f7c6d6', rnd, 1.2, 8); wline(x, [[lx + 4, ly - 1], [lx + 4, ly - 4]], rnd, 1.6, '#6f9e5a'); }
+          else blob(x, lx + 6, ly - 1, 4, 2, se === 'autumn' ? '#a8705a' : null, rnd, se === 'autumn' ? 1 : 0, 8); } }
+      if (se === 'winter') { const ice = rng(91); x.save(); x.beginPath(); x.ellipse(pcx, pcy, prx - 6, pry - 6, 0, 0, 7); x.clip(); // 冬天：湖面一部分結冰
+        blob(x, pcx - prx * .25, pcy - pry * .1, prx * .62, pry * .7, 'rgba(240,248,252,.88)', ice, 1.6, 22); blob(x, pcx + prx * .55, pcy + pry * .35, prx * .3, pry * .3, 'rgba(240,248,252,.85)', ice, 1.4, 16);
+        x.strokeStyle = 'rgba(140,175,195,.8)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(pcx - prx * .6, pcy - pry * .2); x.lineTo(pcx - prx * .35, pcy); x.lineTo(pcx - prx * .1, pcy - pry * .15); x.moveTo(pcx - prx * .35, pcy); x.lineTo(pcx - prx * .3, pcy + pry * .35); x.stroke(); x.restore(); }
       wrect(x, pcx + prx * .1, pcy - 6, 70, 14, '#b08362', rnd);
       for (let k = 0; k < 10; k++) { const rx = pcx + (k < 5 ? -1 : 1) * (prx + 4 - (k % 5) * 6), ry = k < 5 ? pcy - pry * .62 + (k % 5) * 6 : pcy - pry * .3 + (k % 5) * 10; wline(x, [[rx, ry], [rx + (rnd() - .5) * 6, ry - 36]], rnd, 2, '#6f9e5a'); blob(x, rx, ry - 38, 3, 8, '#9a7356', rnd, 1, 8); }
       for (let k = 0; k < 18; k++) { const tx = rnd() * BW, ty = gy(.05 + rnd() * .9); if (Math.hypot((tx - pcx) / prx, (ty - pcy) / pry) > 1.15 && !(tx < pcx && Math.abs(ty - pcy) < 40)) tuft(tx, ty); }
@@ -204,24 +233,11 @@ function buildBiome(i, BW, H, GT, dpr) {
 }
 
 // 5.1 四季：在生態區背景上加季節裝飾（另用一組亂數，不影響原本的擺設）
-const TEMPERATE = ['house', 'meadow', 'forest', 'river', 'pond', 'swamp'];
 function seasonDeco(x, id, BW, H, GT, gy, rnd) {
-  const { season, fest } = seasonNow(), inX = (m = 70) => m + rnd() * (BW - 2 * m), cold = ['snow', 'taiga'].includes(id), dry = ['desert', 'savanna'].includes(id);
-  const tree = (tx, cols) => { wrect(x, tx - 6, GT - 48, 12, 58, '#9a7356', rnd); blob(x, tx, GT - 66, 34, 26, cols[0], rnd); blob(x, tx - 22, GT - 50, 20, 16, cols[1], rnd); blob(x, tx + 22, GT - 52, 20, 16, cols[0], rnd); };
-  if (season === 'spring' && !cold && !dry) {
-    if (TEMPERATE.includes(id)) tree(BW * (.86 - rnd() * .06), ['#f7c6d6', '#f4a7b9']);
-    for (let k = 0; k < 26; k++) blob(x, inX(), gy(.05 + rnd() * .92), 3.2, 2.2, pick(['#f7c6d6', '#f4a7b9', '#fff3f6']), rnd, 0, 8);
-  } else if (season === 'summer' && !cold) {
-    const sx = BW * .14, sy = GT * .22; const g = x.createRadialGradient(sx, sy, 4, sx, sy, 70); g.addColorStop(0, 'rgba(255,236,160,.85)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(sx - 70, sy - 70, 140, 140);
-    if (['house', 'meadow', 'savanna'].includes(id)) for (let k = 0; k < 3; k++) { const fx = BW * (.62 + k * .1), fy = GT + 8 + k * 4; wline(x, [[fx, fy], [fx, fy - 40]], rnd, 2.5, '#6fae6a'); blob(x, fx, fy - 46, 12, 12, '#f3c94b', rnd, 1.6, 12); blob(x, fx, fy - 46, 5, 5, '#8a6a4f', rnd, 0, 8); }
-  } else if (season === 'autumn' && !cold && !dry) {
-    x.fillStyle = 'rgba(232,149,107,.10)'; x.fillRect(0, GT, BW, H - GT);
-    if (TEMPERATE.includes(id)) tree(BW * (.86 - rnd() * .06), ['#e8956b', '#d96c6c']);
-    for (let k = 0; k < 30; k++) blob(x, inX(), gy(.05 + rnd() * .92), 4, 2.6, pick(['#e8956b', '#d96c6c', '#f3c94b', '#c9a27e']), rnd, 0, 8);
-  } else if (season === 'winter' && !cold && !dry) {
-    x.fillStyle = 'rgba(214,230,244,.18)'; x.fillRect(0, GT, BW, H - GT);
-    if (!['river', 'pond'].includes(id)) for (let k = 0; k < 8; k++) blob(x, inX(), gy(.1 + rnd() * .85), 18 + rnd() * 18, 6 + rnd() * 5, 'rgba(251,253,255,.9)', rnd, 1.2);
-  }
+  const { fest } = seasonNow(), season = seOf(id), inX = (m = 70) => m + rnd() * (BW - 2 * m);
+  if (season === 'spring') for (let k = 0; k < 26; k++) blob(x, inX(), gy(.05 + rnd() * .92), 3.2, 2.2, pick(['#f7c6d6', '#f4a7b9', '#fff3f6']), rnd, 0, 8); // 地上的櫻花瓣
+  else if (season === 'autumn') for (let k = 0; k < 30; k++) blob(x, inX(), gy(.05 + rnd() * .92), 4, 2.6, pick(['#e8b04a', '#e8956b', '#d9a441', '#c9a27e']), rnd, 0, 8); // 落葉
+  else if (season === 'winter' && !['river', 'pond'].includes(id)) for (let k = 0; k < 9; k++) blob(x, inX(), gy(.1 + rnd() * .85), 18 + rnd() * 20, 6 + rnd() * 5, 'rgba(251,253,255,.92)', rnd, 1.2); // 地面積雪
   // 節日：告示牌上方掛一串燈泡（聖誕）或兩盞紅燈籠（新年）
   const sx = BW * .5, sy = Math.max(70, GT * .3);
   if (fest === 'xmas') { wline(x, [[sx - 70, sy - 8], [sx, sy + 2], [sx + 70, sy - 8]], rnd, 1.6, '#5d9a55'); for (let k = 0; k < 7; k++) { const t = k / 6, lx = sx - 70 + 140 * t, ly = sy - 8 + Math.sin(t * Math.PI) * 10; blob(x, lx, ly + 5, 4, 5, ['#d9534f', '#f3d36b', '#9bb7e8', '#9ed39b'][k % 4], rnd, 1.2, 8); }
@@ -507,7 +523,10 @@ export function mount(view) {
     for (let j = 0; j < BUSHES; j++) {
       const [bx, by] = bushPos(j), sx = bx - cam; if (sx < -80 || sx > W + 80) continue;
       const on = ready(j), sh = on ? Math.sin(T * 18 + j) * 3 * (Math.sin(T * 2 + j * 2) > .2 ? 1 : 0) : 0, rnd = rng(j + 5);
-      blob(x, sx - 26 + sh, by - 22, 30, 24, '#5f9e5c', rnd); blob(x, sx + 24 - sh, by - 20, 28, 22, '#6fae6a', rnd); blob(x, sx + sh, by - 36, 32, 26, '#7fbf78', rnd);
+      const bc = BUSH[seOf('forest')]; // 打獵草叢跟著林間小徑換季：春天嫩綠、秋天黃、冬天枯枝
+      if (bc) { blob(x, sx - 26 + sh, by - 22, 30, 24, bc[0], rnd); blob(x, sx + 24 - sh, by - 20, 28, 22, bc[1], rnd); blob(x, sx + sh, by - 36, 32, 26, bc[2], rnd);
+        if (seOf('forest') === 'spring') for (const [dx, dy] of [[-18, -40], [6, -52], [22, -30]]) { x.fillStyle = '#fffdf0'; x.beginPath(); x.arc(sx + dx + sh, by + dy, 3, 0, 7); x.fill(); } }
+      else { x.save(); x.translate(sh, 0); bareTwigs(x, sx - 14, by - 4, 34, rng(j + 9)); bareTwigs(x, sx + 16, by - 4, 30, rng(j + 19)); x.restore(); blob(x, sx, by - 4, 34, 6, '#fbfdff', rnd, 1.4); }
       if (on) art.draw(x, 'alert', sx, by - 76 + Math.sin(T * 4) * 3, 30);
       bushHit.push([j, sx - 55, by - 70, sx + 55, by]);
     }
@@ -577,7 +596,7 @@ export function mount(view) {
           x.globalAlpha = .4 + .6 * Math.abs(Math.sin(T * 2.4 + k)); const g = x.createRadialGradient(fx, fy, 0, fx, fy, 9); g.addColorStop(0, 'rgba(255,250,170,1)'); g.addColorStop(1, 'rgba(255,250,170,0)'); x.fillStyle = g; x.fillRect(fx - 9, fy - 9, 18, 18); }
         x.globalAlpha = 1; }
     }
-    { const se = seasonNow().season; if (se === 'spring' || se === 'autumn') for (let i = i0; i <= i1; i++) { if (['snow', 'taiga', 'desert'].includes(BIOMES[i].id)) continue; // 5.1 春天飄花瓣、秋天飄落葉
+    { const se = seasonNow().season; if (se === 'spring' || se === 'autumn') for (let i = i0; i <= i1; i++) { if (!SEASONAL.includes(BIOMES[i].id)) continue; // 5.1 春天飄花瓣、秋天飄落葉（莽原、沙石園、針葉林、冰原不飄）
       const bx = i * BW - cam; x.fillStyle = se === 'spring' ? 'rgba(244,167,185,.85)' : 'rgba(232,149,107,.85)';
       for (let k = 0; k < 10; k++) { const px = bx + ((k * 151 + T * 18 + Math.sin(T * .8 + k) * 30) % BW + BW) % BW, py = ((k * 71 + T * (22 + k % 3 * 6)) % (H + 20)) - 10;
         x.save(); x.translate(px, py); x.rotate(T * 1.3 + k); x.beginPath(); x.ellipse(0, 0, se === 'spring' ? 4 : 5, se === 'spring' ? 2.6 : 3, 0, 0, 7); x.fill(); x.restore(); } } }

@@ -3,7 +3,7 @@
 //   次版號：開始一批新的動工 +1、修訂號從 0 開始（4.3.0）；這一批驗收後合進正式版（main）
 //   主版號：大改版（5.0.0）
 // 4.2.3 起改用三段：原本的 4.1、4.2 改叫 4.1.1、4.1.2；原本的 4.3（布置農場）和之後的修正改叫 4.2.0～4.2.2
-export const VERSION = '5.1.0';
+export const VERSION = '5.1.1';
 // 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'
 export const cmpVer = (a, b) => { const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] || 0) - (q[i] || 0); if (d) return d; } return 0; };
@@ -14,7 +14,7 @@ export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.
 // 沒有這個次版號的卡就找主版號的 'N.0'。格式：'4.2': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
   '5.1': { title: '5.1 版更新了！', items: [
-    { art: 'tree', text: '農場會跟著真實的季節換景色：春天櫻花、夏天向日葵、秋天落葉、冬天結霜，聖誕和新年還有小布置。' },
+    { art: 'tree', text: '農場會跟著真實的季節換景色：林間小徑的樹和草叢、地面、荷花池一起變，春天櫻花和花苞、秋天黃葉、冬天枯枝和積雪。聖誕和新年還有小布置。' },
     { art: 'gift', text: '雜貨攤的季節飾品改成當季才上架，夏天和秋天也有新飾品了。' },
     { art: 'letter', text: '在圖鑑點一隻動物，按「分享／借住」，把代碼傳給朋友：朋友可以收養一份複本，或讓牠去朋友家住一陣子再回來。' },
     { art: 'camera', text: '雜貨攤多了 5 種相紙：寵物證件照、Y2K、無印風、蕾絲、格紋。連拍相紙改成 2×2 四格，每格更大。' },
