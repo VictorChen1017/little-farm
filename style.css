@@ -317,3 +317,47 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .backup-remind { gap: 6px; margin: 4px 0 8px; flex-wrap: wrap; }
 .backup-remind select, .backup-remind input { font-size: 16px; padding: 4px 8px; border: 1.5px solid #d9c7ad; border-radius: 8px; background: var(--card); }
 .backup-remind input { width: 4.5em; }
+/* 5.3.5 分享／借住教學小卡：兩支手繪小手機＋手指，4 秒循環 */
+.lendtour h3 { margin: 2px 0 6px; }
+.lt-stage { position: relative; width: 300px; max-width: 100%; height: 200px; margin: 0 auto; overflow: hidden; touch-action: pan-y; }
+.lt-stage > *, .lt-phone > * { position: absolute; }
+.lt-stage * { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.lt-phone { top: 14px; width: 104px; height: 176px; border: 2.5px solid var(--ink); border-radius: 16px; background: var(--card); box-shadow: 2px 3px 0 rgba(74,59,50,.15); }
+.lt-phone.l { left: 22px; } .lt-phone.r { left: 174px; }
+.lt-who { top: 6px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); }
+.lt-pill { left: 10px; right: 10px; height: 22px; line-height: 22px; border-radius: 11px; background: var(--accent); color: #fff; font-size: 11px; text-align: center; white-space: nowrap; }
+.lt-card { width: 48px; height: 66px; border: 2px solid var(--ink); border-radius: 6px; background: #fffaf0; display: flex; flex-direction: column; align-items: center; padding-top: 6px; box-sizing: border-box; }
+.lt-card .lt-qr { position: static; display: block; width: 16px; height: 16px; margin-top: 4px; background: repeating-conic-gradient(#5a3e2b 0 25%, transparent 0 50%) 0 0 / 6px 6px; border-radius: 2px; }
+.lt-pet { width: 34px; height: 34px; }
+.lt-heart { width: 18px; height: 18px; opacity: 0; }
+.lt-finger { width: 30px; height: 30px; opacity: 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); z-index: 2; }
+.lt-scan { top: 34px; left: 15px; width: 70px; height: 70px; border: 2px dashed var(--accent); border-radius: 8px; opacity: 0; overflow: hidden; }
+.lt-scan i { position: absolute; left: 4px; right: 4px; height: 2px; background: var(--accent); animation: ltscan 1s linear infinite; }
+@keyframes ltscan { from { top: 4px; } to { top: 62px; } }
+.lt-points { margin: 8px 0 6px; padding-left: 1.2em; line-height: 1.5; } .lt-points li { margin: 3px 0; }
+.lendtour .dots { margin: 6px 0 10px; }
+/* 第 1 頁：按「分享／借住」→ 卡片出現 → 飛到朋友的手機 */
+.p1-pet { top: 34px; left: 35px; }
+.p1-btn { bottom: 16px; animation-name: ltpress1; } @keyframes ltpress1 { 13%, 19% { transform: scale(.9); filter: brightness(.9); } 0%, 10%, 24%, 100% { transform: none; } }
+.p1-f { left: 66px; top: 160px; animation-name: lttap1; }
+@keyframes lttap1 { 0% { opacity: 0; transform: translate(22px, 22px); } 8% { opacity: 1; } 15% { transform: translate(0, 0) scale(.85); } 22% { transform: translate(6px, 6px); opacity: 1; } 32%, 100% { opacity: 0; transform: translate(14px, 14px); } }
+.p1-card { top: 40px; left: 26px; opacity: 0; animation-name: ltcard1; } @keyframes ltcard1 { 0%, 24% { opacity: 0; transform: scale(.3); } 34% { opacity: 1; transform: scale(1.1); } 38%, 50% { opacity: 1; transform: none; } 52%, 100% { opacity: 0; } }
+.p1-fly { left: 50px; top: 56px; opacity: 0; animation-name: ltfly1; } @keyframes ltfly1 { 0%, 50% { opacity: 0; transform: none; } 52% { opacity: 1; transform: none; } 62% { transform: translate(76px, -26px) rotate(8deg); } 72%, 92% { opacity: 1; transform: translate(152px, 0); } 100% { opacity: 0; transform: translate(152px, 0); } }
+/* 第 2 頁：朋友按「朋友的代碼」→「掃描卡片」→ 掃到 → 動物來了 */
+.p2-card { top: 40px; left: 26px; animation-name: ltglow; } @keyframes ltglow { 0%, 48%, 72%, 100% { box-shadow: none; } 55%, 66% { box-shadow: 0 0 0 4px rgba(232,149,107,.45); } }
+.p2-btn1 { top: 44px; animation-name: ltb1; } @keyframes ltb1 { 0%, 10% { opacity: 1; transform: none; } 14%, 20% { opacity: 1; transform: scale(.9); } 26%, 100% { opacity: 0; } }
+.p2-btn2 { top: 44px; opacity: 0; animation-name: ltb2; } @keyframes ltb2 { 0%, 24% { opacity: 0; } 28%, 36% { opacity: 1; transform: none; } 40%, 44% { opacity: 1; transform: scale(.9); } 48%, 100% { opacity: 0; } }
+.p2-f { left: 218px; top: 60px; animation-name: lttap2; }
+@keyframes lttap2 { 0% { opacity: 0; transform: translate(22px, 22px); } 8% { opacity: 1; } 16% { transform: translate(0, 0) scale(.85); } 24% { transform: translate(8px, 8px); } 33% { transform: translate(8px, 8px); } 41% { transform: translate(0, 0) scale(.85); } 47% { opacity: 1; transform: translate(8px, 8px); } 54%, 100% { opacity: 0; } }
+.p2-scan { animation-name: ltshow2; } @keyframes ltshow2 { 0%, 48% { opacity: 0; } 52%, 68% { opacity: 1; } 72%, 100% { opacity: 0; } }
+.p2-pet { top: 52px; left: 35px; opacity: 0; animation-name: ltpop2; } @keyframes ltpop2 { 0%, 70% { opacity: 0; transform: scale(.2); } 80% { opacity: 1; transform: scale(1.15); } 85%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.p2-heart { top: 36px; left: 66px; animation-name: ltheart2; } @keyframes ltheart2 { 0%, 78% { opacity: 0; transform: none; } 84% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
+/* 第 3 頁：朋友按「送牠回家」→ 回寄卡片飛回來 → 動物回到你的農場 */
+.p3-pet { top: 34px; left: 35px; animation-name: ltleave3; } @keyframes ltleave3 { 0%, 30% { opacity: 1; transform: none; } 40%, 92% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: none; } }
+.p3-btn { bottom: 16px; animation-name: ltpress1; }
+.p3-f { left: 218px; top: 160px; animation-name: lttap1; }
+.p3-card { top: 40px; left: 26px; opacity: 0; animation-name: ltcard1; }
+.p3-fly { left: 202px; top: 56px; opacity: 0; animation-name: ltfly3; } @keyframes ltfly3 { 0%, 50% { opacity: 0; transform: none; } 52% { opacity: 1; transform: none; } 62% { transform: translate(-76px, -26px) rotate(-8deg); } 72% { opacity: 1; transform: translate(-152px, 0); } 78%, 100% { opacity: 0; transform: translate(-152px, 0); } }
+.p3-home { top: 52px; left: 35px; opacity: 0; animation-name: ltpop2; }
+.p3-heart { top: 36px; left: 66px; animation-name: ltheart2; }
+@media (prefers-reduced-motion: reduce) { .lt-stage * { animation-duration: 8s; } }

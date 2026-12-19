@@ -52,7 +52,7 @@ const share = await import(J + 'share.js');
 const { BIOMES } = await import(J + 'bases.js');
 const { weatherOf } = await import(J + 'weather.js');
 
-let cardsMade = 0;
+let cardsMade = 0, tours = 0;
 const BAD = /undefined|NaN|\bnull\b|\[object /;
 let bad = 0; const fail = (m) => { bad++; console.log('✗', m); };
 const text = () => document.body.textContent.replace(/\s+/g, ' ');
@@ -83,7 +83,12 @@ for (const [label, rows] of Object.entries(FIX)) {
   // 圖鑑每隻動物的詳情、分享選單
   ui.go('codex'); await tick();
   for (const c of S.creatures) { try { document.querySelectorAll('.sheet-back').forEach(e => e.remove()); [...document.querySelectorAll('.card.pick')].find(b => b.textContent.includes(c.name))?.click(); await tick(); scan(`圖鑑 ${c.name} 詳情`);
-    [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('分享'))?.click(); await tick(); scan(`圖鑑 ${c.name} 分享選單`);
+    [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('分享'))?.click(); await tick();
+    // 5.3.5 第一次按「分享／借住」先跳教學小卡：3 頁、每頁 3 個列點，看完才進分享選單
+    if (document.querySelector('.lendtour')) { for (let p = 0; p < 3; p++) { scan(`圖鑑 ${c.name} 借住教學第 ${p + 1} 頁`); const n = document.querySelectorAll('.lendtour .lt-points li').length, st = document.querySelectorAll('.lendtour .lt-stage > *').length;
+        if (n !== 3 || st < 3) fail(`借住教學第 ${p + 1} 頁有 ${n} 個列點、${st} 個動畫元件`); [...document.querySelectorAll('.lendtour button')].find(b => /下一頁|知道了/.test(b.textContent))?.click(); await tick(); }
+      if (document.querySelector('.lendtour')) fail('借住教學按「知道了」沒關掉'); if (!S.meta.coach?.lend) fail('借住教學看完沒記下來'); else tours++; }
+    scan(`圖鑑 ${c.name} 分享選單`);
     // 5.3.0 分享卡片：按「產生分享代碼」，等卡片畫好
     const gen = [...document.querySelectorAll('.sheet button')].find(b => b.textContent.includes('產生分享代碼'));
     if (gen) { gen.click(); for (let i = 0; i < 60 && ![...document.querySelectorAll('.sheet button')].some(b => b.textContent === '存到相簿') && !document.querySelector('details.drawer[open]'); i++) await tick();
@@ -157,5 +162,5 @@ const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').repla
 if (/Date\.parse\(/.test(code)) fail('程式裡有 Date.parse（iPhone Safari 對 YYYY-M-D 會 NaN）');
 if (/new Date\(\s*['"`]/.test(src)) fail('程式裡有 new Date("字串")');
 for (const e of errors) fail(e.split('\n')[0]);
-console.log(`   分享卡片畫了 ${cardsMade} 張`);
+console.log(`   分享卡片畫了 ${cardsMade} 張，借住教學小卡跑了 ${tours} 次`); if (!cardsMade || !tours) fail('沒有畫到分享卡片或借住教學');
 console.log(bad ? `\n有 ${bad} 個問題` : '\n更新後檢查全部通過'); process.exit(bad ? 1 : 0);

@@ -10,6 +10,7 @@ import { BASES, BIOMES, MOVES } from './bases.js';
 import { ACC, thumb } from './acc.js';
 import { bOpen } from './unlock.js';
 import { makeShareCard, scanCamera, scanImage } from './sharecard.js';
+import { lendTour, lendSeen } from './lendtour.js';
 
 const LINK_MAX = 30000; // 連結太長，很多聊天軟體會截斷，就只給代碼
 const CODE_MAX = 600000;
@@ -196,7 +197,8 @@ function codeSheet(title, note, code, onClose, card, { kind = 'a', name = '', pr
 // ---- 原主人這邊 ----
 export function shareMenu(c, after) {
   if (c.guest) return toast('牠是借住在這裡的客人，不能再分享出去喔');
-  const s = sheet(h('div', {}, h('h3', {}, `分享 ${c.name}`),
+  if (!lendSeen()) return lendTour(() => shareMenu(c, after)); // 第一次：先看教學小卡，看完再進分享選單
+  const s = sheet(h('div', {}, h('div', { class: 'row' }, h('h3', { class: 'grow', style: 'margin:0' }, `分享 ${c.name}`), h('button', { class: 'qbtn', title: '分享和借住怎麼用', onclick: () => { s.close(); lendTour(() => shareMenu(c, after)); } }, '?')),
     h('div', { class: 'card' }, h('b', {}, '送朋友一份複本'), h('p', { class: 'muted small' }, '朋友貼上代碼就會收養一隻一模一樣的，牠還是會留在你的農場。'),
       h('button', { class: 'btn primary', onclick: async () => { s.close(); const code = await pack(payload(c, 'a')); codeSheet('分享卡片', `朋友收下卡片就會收養一隻 ${c.name} 的複本，牠還是會留在你的農場。`, code, null, makeShareCard(c, 'a', code), { kind: 'a', name: c.name, preview: thumb(c, 150) }); } }, '產生分享代碼')),
     h('div', { class: 'card' }, h('b', {}, '借住到朋友家'), h('p', { class: 'muted small' }, `${c.name} 會去朋友的農場住一陣子，這段時間不在你的農場。朋友送牠回家時會給你一組回寄碼，貼上就會帶著日記和親密度回來。`),
