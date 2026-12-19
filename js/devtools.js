@@ -52,7 +52,11 @@ function lootSheet() {
 const SAMPLE = { title: '示範：這次更新了什麼', items: [{ art: 'sprout', text: '這裡放新功能的說明，一行一項。' }, { art: 'star', text: '大版本合進正式版時，在 js/version.js 的 WHATS_NEW 填內容。' }] };
 export function whatsNew(preview) {
   // WHATS_NEW 有這個次版號的卡（例如 '4.2'）就用它，沒有就用主版號的 'N.0'
-  const minor = minorOf(VERSION), key = WHATS_NEW[minor] ? minor : `${parseInt(VERSION)}.0`, note = preview ? SAMPLE : WHATS_NEW[key];
+  const minor = minorOf(VERSION), key = WHATS_NEW[minor] ? minor : `${parseInt(VERSION)}.0`;
+  let note = preview ? SAMPLE : WHATS_NEW[key];
+  // 5.1：一次跳過好幾版（例如 4.2 直接更新到 5.1），把中間沒看過的卡合在一起，新的在前面，最多 8 項
+  if (!preview && note && S.meta.seenVer != null) { const skipped = Object.keys(WHATS_NEW).filter(k => k !== key && cmpVer(k, S.meta.seenVer) > 0 && cmpVer(k, key) < 0).sort((a, b) => cmpVer(b, a));
+    if (skipped.length) note = { ...note, items: [...note.items, ...skipped.flatMap(k => WHATS_NEW[k].items)].slice(0, 8) }; }
   if (!preview) {
     // 新玩家在新手教學結束時就會記下 seenVer；這裡是 null 代表 1.0 時代的舊存檔，要看更新說明（舊的 seenMajor 在 store.js 載入時轉過來）
     if (S.meta.seenVer != null && cmpVer(S.meta.seenVer, key) >= 0) return;
