@@ -48,7 +48,7 @@ export function mount(view) {
     if (!ids.length && !S.meta.custom.length) return h('p', { class: 'muted center' }, '背包空空的，去草叢打獵吧！');
     // 5.4：照類別分區（同雜貨攤：點類別名稱收合，預設全部打開）
     const all = [...ids.map(k => [k, itemGroup(k)]), ...S.meta.custom.map(c => [c.id, 'custom'])];
-    return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物 →「給牠」就能使用。帶 ∞ 的用了不會消失；點分類名稱可以收起來。'),
+    return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物 →「給牠」就能使用，帶 ∞ 的用了不會消失。'),
       ...ITEM_GROUPS.map(([g, title, desc]) => { const list = all.filter(([, gg]) => gg === g); if (!list.length) return null;
         return h('details', { class: 'shop-sec item-sec', open: !itemShut.has(g), ontoggle: e => { if (e.currentTarget.open) itemShut.delete(g); else itemShut.add(g); } },
           h('summary', {}, h('h3', {}, `${title}（${list.length}）`), h('div', { class: 'muted small sec-desc' }, desc)),
