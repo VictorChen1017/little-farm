@@ -166,9 +166,25 @@ export const BASES = {
       ['e', 'limb', 160, 410, 26, 26], ['e', 'limb', 225, 418, 26, 24], ['e', 'limb', 290, 418, 26, 24], ['e', 'limb', 345, 405, 26, 26],
       ['e', 'pat', 395, 282, 6, 7], ['e', 'pat', 450, 305, 5, 4], ['e', 'pat', 462, 316, 5, 4]],
   },
+  // 5.4.4 蛇（Victor）：S 形身體＋頭；腳與尾巴那層畫舌頭和尾巴尖，花紋畫眼睛和背上的斑點；走法「蜿蜒」
+  snake: {
+    name: '蛇', habitat: 'forest', move: 'slither', fav: 'bug', diet: 'carn',
+    acts: [['wiggle', '吐舌頭'], ['shrink', '盤起來'], ['stand', '抬頭張望']],
+    shapes: [['l', 'body', [[397,375],[384,386],[371,396],[357,406],[342,415],[326,421],[309,425],[291,425],[274,421],[258,415],[243,406],[229,396],[216,385],[205,373],[194,361],[183,351],[173,342],[163,334],[154,329],[145,325],[135,324],[125,324],[113,327],[101,332],[88,339],[75,348],[62,357],[69,341],[81,330],[93,319],[105,310],[118,303],[133,299],[148,297],[163,299],[178,303],[193,310],[208,318],[222,327],[235,337],[248,346],[260,355],[271,362],[281,368],[289,371],[297,373],[303,373],[311,371],[319,368],[329,362],[340,355],[351,346],[363,335]]],
+      ['e', 'body', 405, 345, 46, 32, -0.3],
+      ['l', 'limb', [[449,330],[471,320],[485,308]]],
+      ['l', 'limb', [[471,320],[487,326]]],
+      ['l', 'limb', [[58,360],[44,352],[38,340]]],
+      ['e', 'pat', 424, 332, 5, 7],
+      ['e', 'pat', 156, 313, 9, 6, 0.26],
+      ['e', 'pat', 204, 341, 9, 6, 0.69],
+      ['e', 'pat', 252, 381, 9, 6, 0.61],
+      ['e', 'pat', 300, 399, 9, 6, 0.0],
+      ['e', 'pat', 342, 385, 9, 6, -0.56]],
+  },
   blank: { name: '自由創作', habitat: 'forest', move: 'walk', fav: 'berry', diet: 'omni', acts: [['jump', '♪'], ['wiggle', '嘿嘿']], shapes: [] },
 };
-export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle', 'deer', 'bear', 'polarbear', 'penguin', 'seal', 'zebra', 'giraffe', 'antelope', 'hippo'];
+export const BASE_ORDER = ['cat', 'rabbit', 'dog', 'turtle', 'salmon', 'gecko', 'snake', 'tilapia', 'cod', 'newt', 'frog', 'dragonfly', 'beetle', 'deer', 'bear', 'polarbear', 'penguin', 'seal', 'zebra', 'giraffe', 'antelope', 'hippo'];
 
 export const BIOMES = [
   { id: 'snow', name: '雪白冰原', ground: '#eef3f6', hill: '#dce7ee' },
@@ -184,7 +200,7 @@ export const BIOMES = [
 ];
 // 食性是隱藏屬性（介面不顯示）：herb 草食不吃肉、carn 肉食對純植物興趣缺缺、omni 雜食什麼都吃、aqua 水生只吃水產和水生植物
 export const DIETS = { herb: '草食', omni: '雜食', carn: '肉食', aqua: '水生' };
-export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄', swim: '游泳' };
+export const MOVES = { walk: '走路', hop: '跳跳', crawl: '慢慢爬', dash: '衝刺', float: '飄飄', swim: '游泳', slither: '蜿蜒' };
 export const TOYS = ['ball', 'yarn', 'leaf'];
 export const TRAITS = ['愛撒嬌', '貪吃', '好奇寶寶', '愛睡覺', '活潑', '害羞', '慢條斯理', '黏人'];
 export const NAMES = ['麻糬', '小湯圓', '豆花', '芝麻', '布丁', '奶茶', '可可', '米香', '花生', '咕嚕', '小餅乾', '泡芙', '糖糖', '棉花', '桂圓', '紅豆', '白白', '球球', '小栗子', '蜜柑', '小饅頭', '鬆餅', '阿福', '多多', '飯糰', '綠豆', '豆皮', '雪花', '蛋捲', '小葡萄',

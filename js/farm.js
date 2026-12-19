@@ -370,7 +370,7 @@ export function mount(view) {
 
   const hour = () => new Date().getHours();
   const night = () => hour() < 6; // 動物睡覺時間：半夜 12 點到早上 6 點（Victor 3.9）
-  const speed = r => ({ walk: 34, hop: 46, crawl: 11, dash: 120, float: 26, swim: 30 }[r.c.move] || 30) * (r.boostT > 0 ? 3 : 1) * (r.c.traits?.includes('活潑') ? 1.35 : r.c.traits?.includes('慢條斯理') ? .7 : 1);
+  const speed = r => ({ walk: 34, hop: 46, crawl: 11, dash: 120, float: 26, swim: 30, slither: 22 }[r.c.move] || 30) * (r.boostT > 0 ? 3 : 1) * (r.c.traits?.includes('活潑') ? 1.35 : r.c.traits?.includes('慢條斯理') ? .7 : 1);
 
   function isSwim(r) { return r.c.move === 'swim' && (r.c.habitat === 'pond' || r.c.habitat === 'river'); }
   function spot(r) {
@@ -445,8 +445,9 @@ export function mount(view) {
       if (r.c.move === 'hop') yo = -Math.abs(Math.sin(T * 6)) * 45;
       else if (r.c.move === 'float') yo = -20 - Math.sin(T * 2) * 14;
       else if (r.c.move === 'swim') { yo = Math.sin(T * 3) * 4; rot = Math.sin(T * 5) * .06; }
+      else if (r.c.move === 'slither') { rot = Math.sin(T * 5) * .05; scx = 1 + Math.sin(T * 10) * .05; scy = 1 - Math.sin(T * 10) * .04; } // 5.4.4 蜿蜒：身體左右扭、一伸一縮，貼地不跳
       else { yo = -Math.abs(Math.sin(T * 9)) * (r.c.move === 'crawl' ? 3 : 9); rot = Math.sin(T * 9) * .03; }
-      ldx = Math.sin(T * (r.c.move === 'crawl' ? 4 : 12)) * 7; ldy = Math.abs(Math.cos(T * 12)) * -3;
+      ldx = Math.sin(T * (r.c.move === 'crawl' ? 4 : r.c.move === 'slither' ? 10 : 12)) * 7; ldy = r.c.move === 'slither' ? 0 : Math.abs(Math.cos(T * 12)) * -3;
     } else if (r.state === 'act' && r.act) {
       const p = 1 - r.timer / (r.actDur || 2.2), kind = r.act[0];
       if (kind === 'jump') yo = -Math.abs(Math.sin(p * Math.PI * 2)) * 60;

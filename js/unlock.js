@@ -6,7 +6,7 @@ export const TREE = [
   { name: '貓狗', nodes: [['cat', { n: 0 }], ['dog', { after: 'cat' }]] },
   { name: '草食小獸', nodes: [['rabbit', { n: 0 }], ['deer', { after: 'rabbit' }]] },
   { name: '魚類', nodes: [['salmon', { n: 2 }], ['tilapia', { after: 'salmon' }], ['cod', { after: 'salmon' }]] },
-  { name: '爬蟲', nodes: [['turtle', { n: 3 }], ['gecko', { after: 'turtle' }]] },
+  { name: '爬蟲', nodes: [['turtle', { n: 3 }], ['gecko', { after: 'turtle' }], ['snake', { after: 'turtle' }]] },
   { name: '兩棲', nodes: [['frog', { n: 4 }], ['newt', { after: 'frog' }]] },
   { name: '昆蟲', nodes: [['beetle', { n: 5 }], ['dragonfly', { after: 'beetle' }]] },
   { name: '熊', nodes: [['bear', { n: 6 }], ['polarbear', { after: 'bear' }]] },
