@@ -9,7 +9,6 @@ import { give, nameOf } from './items.js';
 
 export const farmAPI = {}; // farm.js 掛上：rect(kind)、reveal(kind)、openPet()、booth()
 const Q = s => () => document.querySelector(s);
-const H3 = txt => () => [...document.querySelectorAll('#view h3, .sheet h3')].find(e => e.textContent === txt);
 const F = k => () => farmAPI.rect?.(k);
 const R = k => () => farmAPI.reveal?.(k);
 
@@ -21,11 +20,12 @@ export const TOURS = {
   gold: [{ t: F('gold'), before: R('gold'), g: 'tap', title: '河邊淘金', text: '點淘金盤就能淘金。淘到的砂金和金塊可以賣給雜貨攤換小星星。' }],
   firefly: [{ t: F('firefly'), before: R('firefly'), g: 'tap', title: '晚上抓螢火蟲', text: '點網子就能抓螢火蟲，牠亮著的時候網到才算。只有晚上 7 點到早上 6 點會出來。' }],
   rock: [{ t: F('rock'), before: R('rock'), g: 'tap', title: '敲石頭找礦物', text: '點石頭堆，挑一顆石頭敲敲看，裡面可能有水晶或礦物。暖沙石園的石頭還藏著化石！' }],
+  // 5.3.4：雜貨攤改成一類一類可以收合，框框改框整條分類（名稱＋說明），不是只框標題字
   shop: [
-    { t: Q('[data-coach="shop-buy"] > :first-child'), g: 'tap', title: '用小星星買東西', text: '雜貨攤每天只進一點貨，上面會寫今天還能買幾次。' },
-    { t: H3('特別道具'), title: '特別道具', text: '拍貼機、相紙這些特別的東西在這裡。' },
-    { t: H3('以物易物'), title: '以物易物', text: '多出來的常見材料可以換成稀有的東西。' },
-    { t: H3('收購'), title: '賣東西', text: '淘到的金子、多的材料可以賣給老闆換星星，每天收的數量有限。' }],
+    { t: Q('[data-coach="shop-buy"] > :first-child'), g: 'tap', title: '用小星星買東西', text: '每日進貨每天只進一點貨，分類名稱下面會寫今天還能買幾次。' },
+    { t: Q('[data-coach="sec-tools"]'), g: 'tap', title: '點分類打開', text: '雜貨攤分成好幾類，點名稱就能打開或收起來。拍貼機、相紙這些特別的東西在「特別道具」。' },
+    { t: Q('[data-coach="sec-barter"]'), title: '以物易物', text: '多出來的常見材料可以換成稀有的東西。' },
+    { t: Q('[data-coach="sec-sell"]'), title: '賣東西', text: '淘到的金子、礦物和多的材料可以賣給老闆換星星，每天收的數量有限。' }],
   pet: [
     { t: Q('[data-coach="pet-give"]'), g: 'tap', title: '給牠東西', text: '食物、道具都可以餵餵看，每樣東西的反應都不一樣！' },
     { t: Q('[data-coach="pet-play"]'), g: 'tap', title: '陪牠玩', text: '一起玩可以增加親密度，拍貼機也在這裡。' },

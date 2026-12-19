@@ -15,7 +15,7 @@ let tab = 'items';
 // 5.2：雜貨攤每一類可以收合（記住開關），背包上面的小遊戲提示平常收成一行
 const shopOpen = new Set(['daily']); let tipsOpen = false;
 const sec = (key, title, desc, ...kids) => h('details', { class: 'shop-sec', open: shopOpen.has(key), ontoggle: e => { if (e.currentTarget.open) shopOpen.add(key); else shopOpen.delete(key); } },
-  h('summary', {}, h('h3', {}, title), h('div', { class: 'muted small sec-desc' }, desc)), ...kids);
+  h('summary', { 'data-coach': 'sec-' + key }, h('h3', {}, title), h('div', { class: 'muted small sec-desc' }, desc)), ...kids);
 // 買下拍貼機而且手上有相紙 → 成就「買下拍貼機與相紙」
 const buyBooth = () => { if (S.meta.booth && FILMS.some(f => count(f) > 0)) award('buybooth'); };
 export const setTab = t => { tab = t; if (t === 'shop') shopOpen.add('daily'); }; // 教學導覽要看得到每日進貨
