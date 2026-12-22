@@ -31,5 +31,5 @@ export function mount(view) {
     h('div', { class: 'list' }, ...drafts.map(c => h('div', { class: 'card row' },
       thumb(c, 64), h('div', { class: 'grow' }, h('b', {}, (BASES[c.base] || BASES.blank).name + '草稿'), h('div', { class: 'muted small' }, c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '')),
       h('button', { class: 'btn primary', onclick: () => editCreature(c) }, '繼續畫'),
-      h('button', { class: 'btn ghost', onclick: () => confirmSheet('要丟掉這張草稿嗎？', '丟掉', async () => { await deleteCreature(c); go('draw'); }) }, artEl('trash', 24)))))));
+      h('button', { class: 'btn ghost', onclick: () => confirmSheet(`要刪除這張還沒畫完的${(BASES[c.base] || BASES.blank).name}底稿嗎？畫好的線條會全部清掉，找不回來。`, '刪除', async () => { await deleteCreature(c); go('draw'); }) }, artEl('trash', 24)))))));
 }

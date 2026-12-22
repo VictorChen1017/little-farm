@@ -22,7 +22,7 @@ function brushPreview(b) {
 const LAYER_NAMES = { limb: '腳與尾巴', body: '身體', pat: '花紋' };
 let lastColor = '#4a3b32', lastSize = 10;
 
-// opts: { drawingId, title, done(), back(), del?() }
+// opts: { drawingId, title, done(), back(), del?(), delAsk?（確認視窗的說明）, delLabel?（按鈕字） }
 export function mount(view, opts) {
   const d = S.drawings.get(opts.drawingId);
   const isAcc = d.kind === 'acc' || d.kind === 'item'; // 飾品、自創道具：單一圖層、沒有底稿
@@ -259,7 +259,7 @@ export function mount(view, opts) {
     h('div', { class: 'row scroll palette' }, ...swatches, picker),
     h('div', { class: 'row brushbar between' }, brushToggle, !isAcc && BASES[d.base]?.shapes.length ? h('button', { class: 'chip brushtoggle', onclick: applyGuide }, '＋底稿線條') : null), brushList,
     layerRow,
-    opts.del ? h('div', { class: 'row end' }, h('button', { class: 'btn small warn', onclick: () => confirmSheet('確定要刪除嗎？刪掉就找不回來囉。', '刪除', async () => { clearTimeout(saveT); dead = true; opts.del(); }) }, artEl('trash', 20), ' 刪除這張')) : null);
+    opts.del ? h('div', { class: 'row end' }, h('button', { class: 'btn small warn', onclick: () => confirmSheet(opts.delAsk || '確定要刪除嗎？刪掉就找不回來囉。', '刪除', async () => { clearTimeout(saveT); dead = true; opts.del(); }) }, artEl('trash', 20), ' ' + (opts.delLabel || '刪除這張'))) : null);
   view.append(root);
   undoB.disabled = !d.ops.length && !acts.length; redoB.disabled = true;
   composite();

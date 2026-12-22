@@ -279,6 +279,42 @@ for (const [label, rows] of Object.entries(FIX)) {
   if (!bad) console.log(`   底稿 ${n1 - n0} 筆：上一步一次拿掉、下一步一次加回；回到上一版也能上一步`);
   ui.go('farm'); S.drawings.delete(d.id); document.querySelectorAll('.sheet-back').forEach(e => e.remove());
 }
+// 5.7.0 刪除與放生：底稿在畫畫頁「刪除」，住進農場的動物在圖鑑卡片「放生」，兩種都先確認
+{
+  console.log('\n== 5.7 刪除底稿、放生');
+  const S = store.S, flows = await import(J + 'flows.js');
+  const sheets = () => [...document.querySelectorAll('.sheet')].map(e => e.textContent).join(' ');
+  const clear = () => document.querySelectorAll('.sheet-back').forEach(e => e.remove());
+  const btn = (t, root = document) => [...root.querySelectorAll('button')].find(b => b.textContent.trim() === t || b.textContent.includes(t));
+  const pet = S.creatures.find(c => !c.isDraft && !c.guest && !c.away);
+  if (!pet) fail('測試存檔裡找不到可以放生的動物');
+  else {
+    clear(); flows.editCreature(pet); await tick();
+    if (btn('刪除')) fail('已經住進農場的動物，修改畫像裡還有刪除按鈕');
+    ui.go('codex'); await tick(); S.meta.badges = S.meta.badges.filter(b => b !== 'adopt');
+    [...document.querySelectorAll('.card.pick')].find(e => e.textContent.includes(pet.name))?.click(); await tick();
+    const rel = btn('放生', document.querySelector('.sheet')); if (!rel) fail('圖鑑卡片沒有放生按鈕'); else {
+      rel.click(); await tick();
+      if (!sheets().includes(`要放生${pet.name}嗎？`) || !sheets().includes('找不回來')) fail('放生沒有清楚的確認視窗：' + sheets().slice(-100));
+      btn('留下牠').click(); await tick(); if (!S.creatures.includes(pet)) fail('按「留下牠」動物卻不見了');
+      btn('放生', document.querySelector('.sheet')).click(); await tick(); btn(`放生${pet.name}`).click(); for (let i = 0; i < 5; i++) await tick();
+      if (S.creatures.includes(pet)) fail('確認放生後動物還在'); else if (!S.meta.badges.includes('adopt')) fail('放生沒有解開「領養代替購買」');
+      else console.log(`   放生 ${pet.name}：有確認視窗、留下牠不會刪、放生後解開隱藏成就`);
+    }
+  }
+  const away = { ...(S.creatures.find(c => !c.isDraft) || {}), id: 'away-t', name: '出門的', away: { k: 'x', at: Date.now() } };
+  if (away.drawingId) { S.creatures.push(away); clear(); ui.go('codex'); await tick(); [...document.querySelectorAll('.card.pick')].find(e => e.textContent.includes('出門的'))?.click(); await tick();
+    if (btn('放生', document.querySelector('.sheet'))) fail('借住在朋友家的動物也能放生'); S.creatures = S.creatures.filter(c => c !== away); }
+  // 底稿：畫畫頁可以刪除，確認視窗說清楚是還沒畫完的底稿
+  clear(); const before = S.creatures.length; await flows.newCreature('cat'); await tick();
+  const draft = S.creatures.find(c => c.isDraft); const del = btn('刪除這張底稿');
+  if (!draft || !del) fail('畫畫頁的底稿沒有「刪除這張底稿」'); else {
+    del.click(); await tick(); if (!sheets().includes('還沒畫完') || !sheets().includes('底稿')) fail('刪除底稿的確認沒寫清楚：' + sheets().slice(-80));
+    [...document.querySelectorAll('.sheet button')].find(b => b.textContent === '刪除').click(); for (let i = 0; i < 5; i++) await tick();
+    if (S.creatures.includes(draft) || S.creatures.length !== before) fail('確認刪除底稿後還在'); else console.log('   底稿：有確認視窗、刪除後清掉');
+  }
+  clear(); ui.go('farm');
+}
 const src = fs.readdirSync(new URL('js/', ROOT)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL('js/' + f, ROOT), 'utf8')).join('\n');
 const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').replace(/Date\.parse\(r\.headers\.get\('Date'\)\)/g, ''); // 伺服器時間標頭是標準格式，可以
 if (/Date\.parse\(/.test(code)) fail('程式裡有 Date.parse（iPhone Safari 對 YYYY-M-D 會 NaN）');

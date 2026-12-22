@@ -28,8 +28,15 @@ export function editCreature(c, backTo) {
       if (c.isDraft && !(S.drawings.get(c.drawingId)?.ops.length)) { await deleteCreature(c); toast('沒有畫任何東西，已取消'); return go('draw'); }
       c.isDraft ? nameSheet(c) : back();
     },
-    del: async () => { const was = !c.isDraft; await deleteCreature(c); toast('已刪除'); if (was) award('adopt'); go(c.isDraft ? 'draw' : 'codex'); },
+    // 5.7：修改畫像裡只有還沒畫好的底稿可以刪除；已經住進農場的動物要到圖鑑的卡片「放生」
+    ...(c.isDraft ? { delLabel: '刪除這張底稿', delAsk: `要刪除這張還沒畫完的${(BASES[c.base] || BASES.blank).name}底稿嗎？畫好的線條會全部清掉，找不回來。`,
+      del: async () => { await deleteCreature(c); toast('底稿刪掉了'); go('draw'); } } : {}),
   });
+}
+
+// 5.7 放生：已經住進農場的動物離開農場（畫像、日記、卡片、衣服一起消失）。解開隱藏成就「領養代替購買」
+export async function releaseCreature(c) {
+  await deleteCreature(c); toast(`${c.name || '牠'} 回到大自然了`); award('adopt');
 }
 
 export function nameSheet(c) {

@@ -374,3 +374,4 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .fly-best { margin: 0 0 6px; font-size: 14px; color: #8a6d4c; }
 .fly-best.new { color: #c9822b; font-weight: 600; animation: flybest .9s ease-out; }
 @keyframes flybest { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+.release-row { margin-top: 18px; }

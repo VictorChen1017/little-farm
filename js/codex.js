@@ -8,7 +8,7 @@ import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
 import { thumb } from './acc.js';
 import { makeCard } from './card.js';
-import { editCreature } from './flows.js';
+import { editCreature, releaseCreature } from './flows.js';
 import * as db from './db.js';
 import { lendTour } from './lendtour.js';
 import { exportBackup, importBackup, backupLine, remindPicker, homeHint } from './backup.js';
@@ -71,7 +71,19 @@ export function mount(view, focusId) {
       c.letters?.length ? h('h4', {}, '你寫給牠的卡片') : null,
       c.letters?.length ? h('div', { class: 'letters' }, ...c.letters.map(l => h('div', { class: 'card letter-card' }, h('i', { class: 'tape t2' }), h('div', { class: 'muted small' }, fmtDate(l.t)), l.text))) : null,
       h('h4', {}, '小日記'),
-      h('ul', { class: 'diary' }, ...c.diary.map(e => h('li', {}, h('span', { class: 'muted small' }, fmtDate(e.t) + ' '), e.text)))));
+      h('ul', { class: 'diary' }, ...c.diary.map(e => h('li', {}, h('span', { class: 'muted small' }, fmtDate(e.t) + ' '), e.text))),
+      // 5.7 放生：借住中（在朋友家）和來借住的客人不能放生，客人用「送牠回家」
+      c.away || c.guest ? null : h('div', { class: 'row end release-row' }, h('button', { class: 'btn small warn', onclick: () => release(c, s) }, '放生')),
+      c.away ? h('p', { class: 'muted small release-row' }, `${c.name} 在朋友家，回來之後才能放生。`) : null));
+  }
+  // 放生前的確認：寫清楚會發生什麼，預設選「留下牠」
+  function release(c, ds) {
+    const s = sheet(h('div', { class: 'center' }, h('h3', {}, `要放生${c.name}嗎？`), thumb(c, 110),
+      h('p', {}, `放生之後，${c.name}會離開你的農場，牠的畫像、日記、卡片和衣服都會一起消失，之後找不回來。`),
+      h('p', { class: 'muted small' }, '想留個紀念，可以先「存成小卡」，或到設定匯出備份。'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary grow', onclick: () => s.close() }, '留下牠'),
+        h('button', { class: 'btn warn', onclick: async () => { s.close(); ds.close(); await releaseCreature(c); render(); } }, `放生${c.name}`))));
   }
   async function saveCard(c) {
     const url = await makeCard(c);
