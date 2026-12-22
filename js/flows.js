@@ -6,16 +6,17 @@ import { thumb } from './acc.js';
 import { openList, syncBiomes, bOpen } from './unlock.js';
 import { el as artEl } from './art.js';
 
-// ops：6.0 上傳畫稿轉好的線條（自由創作、全部在身體圖層）；extra 會原樣交給編輯器（batch：這幾筆算一步、tip：進去時的提示）
+// ops：6.0 上傳畫稿轉好的線條（自由創作、全部在身體圖層）；extra 會原樣交給編輯器（batch：這幾筆算一步、tip：進去時的提示），
+// extra.ref：上傳的原圖（512 見方的 JPEG），存在畫稿 d.ref 當描圖底圖（存檔只加欄位）
 export async function newCreature(base, ops, extra) {
-  const b = BASES[base];
-  const d = { id: uid(), kind: 'creature', base, ops: ops || [], history: [], rev: 1 };
+  const b = BASES[base], { ref, ...ed } = extra || {};
+  const d = { id: uid(), kind: 'creature', base, ops: ops || [], history: [], rev: 1, ...(ref ? { ref } : {}) };
   const t1 = pick(TRAITS); let t2 = pick(TRAITS); while (t2 === t1) t2 = pick(TRAITS);
   const c = { id: uid(), drawingId: d.id, base, isDraft: true, name: '', habitat: b.habitat, move: b.move, diet: b.diet || 'omni', traits: [t1, t2],
     affection: 0, full: 70, fullAt: Date.now(), letters: [], createdAt: Date.now(), arrivedAt: 0, outfits: [[], [], []], outfit: 0, diary: [], daily: null, hidden: false };
   S.drawings.set(d.id, d); S.creatures.push(c);
   await saveD(d); await saveC(c);
-  editCreature(c, undefined, extra);
+  editCreature(c, undefined, ed);
 }
 
 export function editCreature(c, backTo, extra) {

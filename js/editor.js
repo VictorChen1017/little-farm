@@ -27,7 +27,9 @@ export function mount(view, opts) {
   const d = S.drawings.get(opts.drawingId);
   const isAcc = d.kind === 'acc' || d.kind === 'item'; // 飾品、自創道具：單一圖層、沒有底稿
   const rev0 = d.rev || 0, snap0 = JSON.stringify(d.ops);
-  let tool = 'pen', brush = lastBrush, color = lastColor, size = lastSize, layer = 'body', guideOn = !isAcc && !!BASES[d.base]?.shapes.length;
+  // 6.0.2 上傳畫稿的原圖（d.ref，只存在自己的存檔、不跟著分享）：淡淡地墊在下面當描圖底圖，跟底稿共用一個開關
+  const hasRef = !isAcc && typeof d.ref === 'string' && d.ref.startsWith('data:image/');
+  let tool = 'pen', brush = lastBrush, color = lastColor, size = lastSize, layer = 'body', guideOn = !isAcc && (!!BASES[d.base]?.shapes.length || hasRef);
   // 上一步／下一步：一般一筆就是一步；「＋底稿線條」一次加很多筆、「回到上一版」整張換掉，這兩種記在 acts，整個動作一起還原（5.6）
   // acts 的 end = 做完時 d.ops 的長度，對得上才代表它在最上面；redo 裡放 { ops: [...] } 或 { replace: 換上的 ops }
   let redo = [], acts = [], stroke = null, saveT = 0, raf = 0, dead = false;
@@ -37,6 +39,7 @@ export function mount(view, opts) {
   // 底稿圖
   const guide = document.createElement('canvas'); guide.width = guide.height = N;
   { const G = makeLayers(R); replay(G, guideOps(d.base)); const gx = guide.getContext('2d'); for (const l of ['limb', 'body', 'pat']) gx.drawImage(G[l].c, 0, 0); }
+  if (hasRef) { const im = new Image(); im.onload = () => { const gx = guide.getContext('2d'); gx.globalCompositeOperation = 'destination-over'; gx.drawImage(im, 0, 0, N, N); gx.globalCompositeOperation = 'source-over'; redraw(); }; im.src = d.ref; }
 
   const live = document.createElement('canvas'); live.width = live.height = N;
   const lx = live.getContext('2d'); lx.setTransform(R, 0, 0, R, 0, 0);
@@ -52,7 +55,7 @@ export function mount(view, opts) {
   function composite() {
     raf = 0;
     cx.globalAlpha = 1; cx.fillStyle = '#fffdf7'; cx.fillRect(0, 0, N, N);
-    if (guideOn) { cx.globalAlpha = 0.22; cx.drawImage(guide, 0, 0); cx.globalAlpha = 1; }
+    if (guideOn) { cx.globalAlpha = hasRef ? 0.3 : 0.22; cx.drawImage(guide, 0, 0); cx.globalAlpha = 1; }
     for (const l of ['limb', 'body', 'pat']) { cx.globalAlpha = isAcc || l === layer ? 1 : 0.85; cx.drawImage(L[l].c, 0, 0); }
     cx.globalAlpha = 1;
     if (stroke && WHOLE.has(stroke.b)) {
@@ -215,7 +218,7 @@ export function mount(view, opts) {
   const setLayer = l => { layer = l; for (const k in layerBtns) layerBtns[k].classList.toggle('on', k === l); redraw(); };
   const layerRow = isAcc ? null : h('div', { class: 'row scroll layers' },
     ...['limb', 'body', 'pat'].map(l => layerBtns[l] = h('button', { class: 'chip', onclick: () => setLayer(l) }, LAYER_NAMES[l])),
-    BASES[d.base]?.shapes.length ? h('button', { class: 'chip', onclick: e => { guideOn = !guideOn; e.currentTarget.classList.toggle('on', guideOn); redraw(); } }, '底稿') : null,
+    BASES[d.base]?.shapes.length || hasRef ? h('button', { class: 'chip', onclick: e => { guideOn = !guideOn; e.currentTarget.classList.toggle('on', guideOn); redraw(); } }, hasRef ? '原圖' : '底稿') : null,
     d.history?.length ? h('button', { class: 'chip', onclick: rollback }, '回到上一版') : null);
   if (layerRow) { setLayer('body'); layerRow.querySelectorAll('.chip')[3]?.classList.toggle('on', guideOn); }
 

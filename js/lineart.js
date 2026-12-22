@@ -10,32 +10,46 @@ export function lineart(img, o = {}) {
 
   // 0. 深色底（深色模式的截圖）先反過來：亮的線、暗的紙 → 暗的線、亮的紙
   if (meanL(data) < 100) for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) data[i * 4 + c] = 255 - data[i * 4 + c];
-  // 1. 紙色
-  const bg = fitPaper(data, W, H);
-  const nrm = new Uint8ClampedArray(N * 3), ink = new Uint8Array(N);
+  // 1. 紙色（6.0.2）：整張的二次曲面（照片的漸層光）＋局部估計（硬邊的影子、不平的光）。
+  //    局部比整張暗、但顏色比例跟紙一樣（只是變暗）→ 當作影子用局部的；顏色不一樣（塗色的區塊）→ 用整張的，塗色才不會被當成紙
+  const bg = fitPaper(data, W, H), loc = localPaper(data, W, H);
+  const nrm = new Uint8ClampedArray(N * 3), dd = new Uint8Array(N), noise = [];
   for (let y = 0, i = 0; y < H; y++) {
     const v = y / H - .5;
     const rowc = bg.map(c => [c[0] + c[2] * v + c[5] * v * v, c[1] + c[4] * v, c[3]]); // 這一列的紙色 = a + b·u + c·u²
     for (let x = 0; x < W; x++, i++) {
-      const u = x / W - .5; let s = 0;
-      for (let c = 0; c < 3; c++) {
-        const r = rowc[c], b = r[0] + r[1] * u + r[2] * u * u;
-        const n = Math.min(255, data[i * 4 + c] * 255 / Math.max(b, 1));
-        nrm[i * 3 + c] = n; s += (255 - n) ** 2;
-      }
-      const a = data[i * 4 + 3] / 255; // 透明背景 PNG：透明處當紙
-      ink[i] = Math.sqrt(s) * a > T ? 1 : 0;
+      const u = x / W - .5, g = [0, 0, 0], l = loc(x, y);
+      for (let c = 0; c < 3; c++) { const r = rowc[c]; g[c] = Math.max(1, r[0] + r[1] * u + r[2] * u * u); }
+      const gl = g[0] + g[1] + g[2], ll = l[0] + l[1] + l[2], k = ll / gl;
+      const shadow = k > .38 && k < .97 && Math.abs(l[0] / g[0] - k) < .1 && Math.abs(l[1] / g[1] - k) < .1 && Math.abs(l[2] / g[2] - k) < .1;
+      const p = shadow ? l : g; let s2 = 0;
+      for (let c = 0; c < 3; c++) { const n = Math.min(255, data[i * 4 + c] * 255 / Math.max(p[c], 1)); nrm[i * 3 + c] = n; s2 += (255 - n) ** 2; }
+      const dv = Math.min(255, Math.sqrt(s2) * data[i * 4 + 3] / 255); // 透明背景 PNG：透明處當紙
+      dd[i] = dv; if (!((x * 7 + y * 13) % 29)) noise.push(dv);
     }
   }
-  // 2. 去雜點
-  dropSmall(ink, W, H, minArea, o.dropBorder ?? true);
-  // 3. 塗滿的區塊 vs 細線
-  const dist = chamfer(ink, W, H);
-  const core = new Uint8Array(N); for (let i = 0; i < N; i++) core[i] = dist[i] >= fillR * 3 ? 1 : 0;
+  // 2. 墨跡：門檻照紙面雜訊自己調（乾淨的數位圖低一點，抓得到淡線；粗糙的紙和照片高一點）；
+  //    淡一點但連著深線的像素也算（雙門檻），斷斷續續的筆畫比較不會變虛線
+  noise.sort((p, q) => p - q);
+  const nz = noise[Math.floor(noise.length * .6)] || 0; // 大部分像素是紙，取中間偏上的值當雜訊大小
+  if (nz > 8) { // 照片、粗糙的紙：輕微模糊（3×3 平均），紙紋和雜訊不會變成一堆小短線
+    const t = Uint8Array.from(dd);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; dd[i] = (t[i - W - 1] + t[i - W] + t[i - W + 1] + t[i - 1] + t[i] * 2 + t[i + 1] + t[i + W - 1] + t[i + W] + t[i + W + 1]) / 10; }
+  }
+  const Thi = o.thresh ?? Math.max(30, Math.min(60, 22 + nz * 2.2)), Tlo = Thi * .6;
+  const ink = new Uint8Array(N), st = [];
+  for (let i = 0; i < N; i++) if (dd[i] > Thi) { ink[i] = 1; st.push(i); }
+  while (st.length) { const p = st.pop(), x = p % W, y = (p / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (!ink[q] && dd[q] > Tlo) { ink[q] = 1; st.push(q); } } }
+  // 3. 去雜點、去照片邊緣的大塊（桌面、影子、籃子：碰到邊而且大部分是實心的）
+  let dist = chamfer(ink, W, H);
+  dropSmall(ink, W, H, minArea, o.dropBorder ?? true, dist, fillR);
+  dist = chamfer(ink, W, H);
+  // 4. 塗滿的區塊 vs 細線：要夠「胖」（中心離邊 ≥ 2 倍 fillR）才算塗色區，粗的麥克筆線還是當線抽中心線
+  const core = new Uint8Array(N); for (let i = 0; i < N; i++) core[i] = dist[i] >= fillR * 6 ? 1 : 0;
   const inv = new Uint8Array(N); for (let i = 0; i < N; i++) inv[i] = core[i] ? 0 : 1;
   const dc = chamfer(inv, W, H);
   const fill = new Uint8Array(N), thin = new Uint8Array(N);
-  for (let i = 0; i < N; i++) if (ink[i]) { if (dc[i] <= fillR * 3 + 3) fill[i] = 1; else thin[i] = 1; }
+  for (let i = 0; i < N; i++) if (ink[i]) { if (dc[i] <= fillR * 6 + 3) fill[i] = 1; else thin[i] = 1; }
 
   const ops = [];
   const colorOf = path => {
@@ -56,12 +70,16 @@ export function lineart(img, o = {}) {
     ops.push({ t: 'stroke', l: 'body', color, width, points: p.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10, .8]) });
   };
 
-  // 4. 細線 → 中心線
+  // 5. 細線 → 中心線（太小的塗色區也當線處理，不丟掉）
+  { const lab = new Int32Array(N).fill(-1); let n = 0;
+    for (let i = 0; i < N; i++) if (fill[i] && lab[i] < 0) { const q = [i], px = []; lab[i] = n;
+      while (q.length) { const p = q.pop(); px.push(p); const x = p % W, y = (p / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const r = yy * W + xx; if (fill[r] && lab[r] < 0) { lab[r] = n; q.push(r); } } }
+      if (px.length < fillR * fillR * 24) for (const p of px) { fill[p] = 0; thin[p] = 1; } n++; } }
   const sk = thinZS(thin, W, H);
-  const paths = tracePaths(sk, W, H, spur, minLen);
+  const paths = bridge(tracePaths(sk, W, H, spur, minLen), o.gap ?? fillR);
   for (const { pts, closed } of paths) emit(pts, colorOf(pts), widthOf(pts), closed);
 
-  // 5. 塗滿的區塊：只描外框（自動補顏色會從線的縫漏出去，留給玩家自己用油漆桶）
+  // 6. 塗滿的區塊：只描外框（自動補顏色會從線的縫漏出去，留給玩家自己用油漆桶）
   let nFill = 0;
   if (fills !== 'skip') {
     const lab = new Int32Array(N).fill(-1), comps = [];
@@ -71,7 +89,6 @@ export function lineart(img, o = {}) {
       comps.push(px);
     }
     for (const px of comps) {
-      if (px.length < fillR * fillR * 6) continue;
       nFill++;
       const edge = new Uint8Array(N);
       for (const p of px) { const x = p % W, y = (p / W) | 0; if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || !ink[p - 1] || !ink[p + 1] || !ink[p - W] || !ink[p + W]) edge[p] = 1; }
@@ -116,14 +133,35 @@ function lsq(rows) {
   for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let j = c; j <= n; j++) A[r][j] -= f * A[c][j]; } }
   return Array.from({ length: n }, (_, i) => A[i][n] / A[i][i]);
 }
-function dropSmall(m, W, H, minArea, border) {
-  const seen = new Uint8Array(W * H);
+function dropSmall(m, W, H, minArea, border, dist, fillR) {
+  const seen = new Uint8Array(W * H), fat = new Uint8Array(W * H), owner = new Uint8Array(W * H); let anyFat = false;
   for (let i = 0; i < m.length; i++) if (m[i] && !seen[i]) {
     const st = [i], px = []; seen[i] = 1;
     while (st.length) { const p = st.pop(); px.push(p); const x = p % W, y = (p / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (m[q] && !seen[q]) { seen[q] = 1; st.push(q); } } }
-    const edgeHit = border && px.some(p => { const x = p % W, y = (p / W) | 0; return x < 2 || y < 2 || x > W - 3 || y > H - 3; });
-    if (px.length < minArea || (edgeHit && px.length > W * H * .004)) for (const p of px) m[p] = 0; // 太小的雜點、碰到照片邊緣的大塊（桌面、陰影）
+    if (px.length < minArea) { for (const p of px) m[p] = 0; continue; } // 太小的雜點
+    if (border) { // 貼著照片邊緣跑的長條（紙邊、桌緣）：大部分像素都在邊緣一小段距離內
+      const R = fillR * 2; let near = 0, touch = false;
+      for (const p of px) { const x = p % W, y = (p / W) | 0, e = Math.min(x, y, W - 1 - x, H - 1 - y); if (e < R) near++; if (e < 2) touch = true; }
+      if (touch && near > px.length * .8) { for (const p of px) m[p] = 0; continue; }
+    }
+    // 碰到照片邊緣的大塊（桌面、影子、籃子）：只拿掉實心的部分，連在上面的線條留著（畫常常跟影子連在一起）
+    if (border && px.length > W * H * .004 && px.some(p => { const x = p % W, y = (p / W) | 0; return x < 2 || y < 2 || x > W - 3 || y > H - 3; })) {
+      let solid = 0; for (const p of px) if (dist[p] >= fillR * 3) solid++;
+      if (solid > px.length * .1) { anyFat = true; for (const p of px) { owner[p] = 1; if (dist[p] >= fillR * 3) fat[p] = 1; } }
+    }
   }
+  if (!anyFat) return;
+  // 實心的部分也要自己碰到邊緣才算（頭髮、眼睛這種塗黑的地方就算跟影子連在一起也留著）
+  const sn = new Uint8Array(W * H), R = fillR * 2;
+  for (let i = 0; i < fat.length; i++) if (fat[i] && !sn[i]) {
+    const st = [i], px = []; sn[i] = 1; let edge = false;
+    while (st.length) { const p = st.pop(); px.push(p); const x = p % W, y = (p / W) | 0; if (x < R || y < R || x >= W - R || y >= H - R) edge = true; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (fat[q] && !sn[q]) { sn[q] = 1; st.push(q); } } }
+    if (!edge) for (const p of px) fat[p] = 0;
+  }
+  const inv = new Uint8Array(W * H); for (let i = 0; i < inv.length; i++) inv[i] = fat[i] ? 0 : 1;
+  const df = chamfer(inv, W, H);
+  for (let i = 0; i < m.length; i++) if (owner[i] && df[i] <= fillR * 5 + 6) m[i] = 0;
+  dropSmall(m, W, H, minArea, false);
 }
 // 3-4 chamfer 距離（離最近的「非前景」多遠，單位約 1/3 像素）
 function chamfer(m, W, H) {
@@ -162,6 +200,59 @@ function thinZS(m0, W, H) {
     if ((N_ && E && !S && !Wd && !SW) || (E && S && !N_ && !Wd && !NW) || (S && Wd && !N_ && !E && !NE) || (Wd && N_ && !S && !E && !SE)) m[i] = 0;
   }
   return m;
+}
+
+// 局部的紙色：切成小格，每格取最亮的一成當紙，再在格子間做「先取亮、再取暗」把小塊墨跡補掉，最後雙線性內插
+function localPaper(d, W, H) {
+  const B = Math.max(8, Math.round(Math.max(W, H) / 32)), gw = Math.ceil(W / B), gh = Math.ceil(H / B);
+  let G = [0, 1, 2].map(() => new Float32Array(gw * gh));
+  for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+    const px = [];
+    for (let y = by * B; y < Math.min(H, by * B + B); y += 2) for (let x = bx * B; x < Math.min(W, bx * B + B); x += 2) { const i = (y * W + x) * 4; px.push([.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2], d[i], d[i + 1], d[i + 2]]); }
+    px.sort((a, b) => b[0] - a[0]); const n = Math.max(1, Math.round(px.length * .15)); const j = by * gw + bx;
+    for (let c = 0; c < 3; c++) { let t = 0; for (let k = 0; k < n; k++) t += px[k][c + 1]; G[c][j] = t / n; }
+  }
+  const morph = (A, r, f) => { const o = new Float32Array(A.length); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let v = A[y * gw + x]; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < gw && yy < gh) v = f(v, A[yy * gw + xx]); } o[y * gw + x] = v; } return o; };
+  G = G.map(A => morph(morph(A, 2, Math.max), 2, Math.min));
+  const out = [0, 0, 0];
+  return (x, y) => {
+    const fx = Math.max(0, Math.min(gw - 1, (x - B / 2) / B)), fy = Math.max(0, Math.min(gh - 1, (y - B / 2) / B));
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), tx = fx - x0, ty = fy - y0;
+    for (let c = 0; c < 3; c++) { const A = G[c]; out[c] = (A[y0 * gw + x0] * (1 - tx) + A[y0 * gw + x1] * tx) * (1 - ty) + (A[y1 * gw + x0] * (1 - tx) + A[y1 * gw + x1] * tx) * ty; }
+    return out;
+  };
+}
+// 把斷成虛線的筆畫接回去：兩個線頭靠得夠近、而且方向對得上（互相指著對方）就接成一筆
+function bridge(paths, gap) {
+  const ends = [];
+  paths.forEach((p, i) => { if (p.closed || p.pts.length < 2) return; for (const e of [0, 1]) {
+    const n = p.pts.length, a = e ? p.pts[n - 1] : p.pts[0], b = e ? p.pts[Math.max(0, n - 6)] : p.pts[Math.min(n - 1, 5)];
+    const dx = a[0] - b[0], dy = a[1] - b[1], L = Math.hypot(dx, dy) || 1; ends.push({ i, e, x: a[0], y: a[1], ux: dx / L, uy: dy / L }); } });
+  const cell = new Map(), key = (x, y) => Math.floor(x / gap) + ',' + Math.floor(y / gap);
+  for (const q of ends) { const k = key(q.x, q.y); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(q); }
+  const pairs = [];
+  for (const a of ends) { const cx = Math.floor(a.x / gap), cy = Math.floor(a.y / gap);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const b of cell.get((cx + dx) + ',' + (cy + dy)) || []) {
+      if (b === a || (b.i === a.i && b.e === a.e) || a.i > b.i || (a.i === b.i && a.e > b.e)) continue;
+      const vx = b.x - a.x, vy = b.y - a.y, D = Math.hypot(vx, vy); if (D > gap || (a.i === b.i && paths[a.i].pts.length < gap * 3)) continue;
+      const ok = D < 2.5 || ((a.ux * vx + a.uy * vy) / D > .55 && -(b.ux * vx + b.uy * vy) / D > .55 && a.ux * b.ux + a.uy * b.uy < -.3);
+      if (ok) pairs.push([D, a, b]);
+    } }
+  pairs.sort((p, q) => p[0] - q[0]);
+  const link = paths.map(() => [null, null]), used = new Set(), uf = paths.map((_, i) => i), find = i => uf[i] === i ? i : (uf[i] = find(uf[i]));
+  for (const [, a, b] of pairs) {
+    const ka = a.i + ':' + a.e, kb = b.i + ':' + b.e; if (used.has(ka) || used.has(kb)) continue;
+    if (find(a.i) === find(b.i) && a.i !== b.i) continue; // 會接成奇怪的圈，不接
+    used.add(ka); used.add(kb); link[a.i][a.e] = [b.i, b.e]; link[b.i][b.e] = [a.i, a.e]; uf[find(a.i)] = find(b.i);
+  }
+  const seen = new Uint8Array(paths.length), out = [];
+  const walk = (i, ent) => { const pts = []; let cur = i, e = ent, closed = false;
+    while (cur != null && !seen[cur]) { seen[cur] = 1; const p = paths[cur].pts; pts.push(...(e === 0 ? p : p.slice().reverse())); const nx = link[cur][1 - e]; if (!nx) break; if (seen[nx[0]]) { closed = nx[0] === i; break; } [cur, e] = nx; }
+    return { pts, closed };
+  };
+  paths.forEach((p, i) => { if (seen[i]) return; if (p.closed) { seen[i] = 1; out.push(p); } else if (!link[i][0]) out.push(walk(i, 0)); else if (!link[i][1]) out.push(walk(i, 1)); });
+  paths.forEach((p, i) => { if (!seen[i]) { const w = walk(i, 0); w.closed = true; out.push(w); } });
+  return out;
 }
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 function tracePaths(m, W, H, spur, minLen) {

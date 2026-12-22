@@ -3,6 +3,7 @@
 // 線條預設深棕、可以先換顏色；線條全部放在身體圖層（想分尾巴、花紋讓玩家自己決定）；不做真實照片去背；不自動上色
 // （線有縫會漏色，玩家自己補線再用油漆桶）；分享碼變長、卡片放不下 QR 沒關係。
 // 這個檔和 lineart.js 只有按「上傳畫稿」才載入，不影響開遊戲的速度；sw.js 也有快取，離線一樣能用。
+// 6.0.2：辨識改成局部找紙色、雙門檻、斷線接回（手繪照片、影子）；原圖存在畫稿 d.ref，畫畫頁淡淡墊著當描圖底圖。
 // 第一次使用先跳 3 張教學小卡（範本 js/tourcard.js），上傳畫面標題旁的「?」和設定的「重看教學」可以再看。
 import { h, sheet, toast } from './ui.js';
 import { lineart } from './lineart.js';
@@ -80,8 +81,11 @@ export function uploadSheet() {
   }
   async function use() {
     const o = ops(); if (!o.length) return;
+    let ref = ''; // 原圖縮成 512 見方、跟線條對齊，存成描圖底圖
+    try { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#fffdf7'; x.fillRect(0, 0, 512, 512);
+      const K = 512 * .92 / Math.max(img.width, img.height), w = img.width * K, hh = img.height * K; x.drawImage(img, (512 - w) / 2, (512 - hh) / 2, w, hh); ref = c.toDataURL('image/jpeg', .72); } catch { }
     s.close();
-    await newCreature('blank', o, { batch: o.length, tip: '線條都在身體圖層：可以擦掉、補線，用油漆桶上色；油漆桶點一下線條能換它的顏色。' });
+    await newCreature('blank', o, { batch: o.length, ref, tip: '原圖淡淡地墊在下面：沒抓到的線照著補、多的擦掉，「原圖」可以開關。線條都在身體圖層，用油漆桶上色。' });
   }
   const s = sheet(h('div', { class: 'upbox' },
     h('div', { class: 'row between' }, h('h3', {}, '上傳畫稿'), h('button', { class: 'qbtn', onclick: () => uploadTour(), title: '怎麼用' }, '?')),
@@ -112,7 +116,7 @@ const PAGES = [
       h('div', { class: 'up-arrow' }, '↓'), h('div', { class: 'up-paper' }, doodle('trace'))] },
   { title: '2. 調整細緻度和顏色', points: ['滑桿往左線條比較少，往右比較細', '大部分的圖用「中等」最好看', '線條預設深棕色，也可以先換一個顏色'],
     stage: () => [h('div', { class: 'up-paper up-p2' }, doodle('lv')), h('div', { class: 'up-slider' }, h('i', { class: 'up-knob' })), h('div', { class: 'up-lvtext' }, h('span', {}, '粗略'), h('span', {}, '中等'), h('span', {}, '細緻')), finger('up-f2')] },
-  { title: '3. 變成新朋友，自己上色', points: ['線條都放在身體圖層；想讓尾巴、花紋分開動，可以擦掉換圖層重畫', '線有缺口先用畫筆補起來，再用油漆桶上色', '用油漆桶點一下線條，就能換那條線的顏色'],
+  { title: '3. 變成新朋友，自己上色', points: ['原圖會淡淡地墊在下面，沒抓到的線照著補畫、多的雜線擦掉', '線條都在身體圖層；想讓尾巴、花紋分開動，可以擦掉換圖層重畫', '線有缺口先補起來再用油漆桶上色；油漆桶點線條能換線的顏色'],
     stage: () => [h('div', { class: 'up-paper up-p3' }, h('i', { class: 'up-fill' }), doodle('done')), h('div', { class: 'up-bucket' }, el('bucket', 30)), finger('up-f3')] },
 ];
 export const uploadTour = done => tourCards({ key: 'upload', subtitle: '上傳畫稿怎麼用', pages: PAGES }, done);
