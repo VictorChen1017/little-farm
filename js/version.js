@@ -14,8 +14,8 @@ export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.
 // 沒有這個次版號的卡就找主版號的 'N.0'。格式：'4.2': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
   '5.8': { title: '5.8 版更新了！', items: [
-    { art: 'leaf', text: '農場的季節會跟著真實的時間變換，第一次遇到換季時會告訴你，還有一枚新的成就章可以拿。' },
     { art: 'sparkle', text: '小農場有自己的主畫面圖示了。iPhone 想加到主畫面的話，設定的「備份」裡有把存檔搬過去的步驟。' },
+    { art: 'medal', text: '備份提醒會照你的手機，建議多久備份一次，也可以自己改。' },
   ] },
   '5.4': { title: '5.4 版更新了！', items: [
     { art: 'backpack', text: '背包的物品分成食物、特殊道具、礦物、珍藏和自創，每一類都可以收起來。' },
