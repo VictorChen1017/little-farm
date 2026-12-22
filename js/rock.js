@@ -1,6 +1,7 @@
 // 敲石頭找礦物：清清河川（常見）和暖沙石園（稀有）各一處，和淘金一樣每 15 分鐘（網路時間）刷新、不累積。
 // 地上 5 顆石頭挑 3 顆；看外觀猜內容（晶洞石→水晶、頁岩→化石、火成岩→黑曜石/硫磺）。
 // 點裂縫尾巴發亮的地方敲下去，裂縫會變長，敲 3～5 下裂開。每下都敲準＝完美敲開，多抽一次；敲歪 3 次石頭會碎掉，只剩小石頭。
+import { goalEvent } from './goals.js';
 import { S, saveMeta, award } from './store.js';
 import { bagFly } from './bagfly.js';
 import { h, sheet, toast, blip } from './ui.js';
@@ -108,7 +109,7 @@ export function openRock(biome, after) {
     if (!alive) return;
     cur = null;
     if (--left > 0) { state = 'choose'; return; }
-    state = 'done'; S.meta.rock[biome] = slot(); saveMeta(); award('rock');
+    state = 'done'; S.meta.rock[biome] = slot(); saveMeta(); award('rock'); goalEvent('game');
     s.box.lastChild.replaceChildren(h('h3', {}, perfects ? `收工！完美敲開 ${perfects} 次` : '收工！'), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
       h('p', { class: 'muted small' }, `礦物可以拿去雜貨攤賣、合成飾品，或拿給動物看看。找到的礦物會記在圖鑑的「礦物標本冊」。${fmtLeft()} 後又會有新的石頭。`),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下'));

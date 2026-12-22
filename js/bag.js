@@ -1,3 +1,4 @@
+import { goalsToday, claimGoal, GOALS } from './goals.js';
 import { ensureReq, reqList, askText, progress, canHand, hand, isItem, decline, goHint } from './request.js';
 import { S, saveMeta, uid, award, todayStr, visible } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
@@ -48,7 +49,12 @@ export function mount(view) {
           isItem(q) ? h('button', { class: 'btn small' + (canHand(q) ? ' primary' : ''), disabled: !canHand(q), onclick: () => { if (hand(q)) render(); } }, '交給牠')
             : h('button', { class: 'btn small primary', onclick: async () => { const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, '去找牠'),
           h('button', { class: 'btn small ghost', onclick: () => confirmSheet(`婉拒 ${c.name} 的委託？`, '婉拒', () => { decline(q); toast(`${c.name} 說沒關係，下次再拜託你`); render(); }) }, '婉拒'))))) : null;
-    page.replaceChildren(h('h2', {}, '背包'), hunt, reqCard, tabs, ({ items, mats, craft, shop, custom })[tab]());
+    const gl = S.creatures.length ? goalsToday() : null;
+    const goalCard = gl ? h('div', { class: 'card req-card' }, h('b', {}, '今日小目標'), h('span', { class: 'muted small' }, gl.bonus ? '　今天全部完成了，明天再來！' : '　完成就能領獎勵，三個都領完再送星星'),
+      ...gl.list.map(q => h('div', { class: 'req-row row', style: 'align-items:center' }, h('span', { class: 'small grow' }, (q.claimed ? '✓ ' : '') + GOALS[q.k].t),
+        h('span', { class: 'muted small' }, `${q.got}/${q.n}　`),
+        q.claimed ? h('span', { class: 'muted small' }, '已領') : h('button', { class: 'btn small' + (q.got >= q.n ? ' primary' : ''), disabled: q.got < q.n, onclick: () => { claimGoal(q); render(); } }, '領獎勵')))) : null;
+    page.replaceChildren(h('h2', {}, '背包'), hunt, goalCard, reqCard, tabs, ({ items, mats, craft, shop, custom })[tab]());
     if (tab === 'shop') coachOnce('shop');
   }
   const cell = (id, n, on) => h('button', { class: 'acc', onclick: on }, iconEl(id, 40), h('span', {}, nameOf(id)), n != null ? h('span', { class: 'muted small' }, `×${n}`) : null);

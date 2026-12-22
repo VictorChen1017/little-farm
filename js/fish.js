@@ -1,4 +1,5 @@
 // 湖邊釣魚：和打獵一樣每 15 分鐘（網路時間）刷新一次。拋竿 → 等浮標往下沉 → 立刻點一下。
+import { goalEvent } from './goals.js';
 import { S, saveMeta, award } from './store.js';
 import { h, sheet, toast, blip } from './ui.js';
 import { claim, bpLeft, food, MATS, drawIcon } from './items.js';
@@ -52,7 +53,7 @@ export function openFish(after) {
     if (state === 'done') return;
     if (state === 'idle') { state = 'wait'; biteAt = t + 1.4 + Math.random() * 2.6; ripple.push({ r: 4, a: 1 }); blip(420, .08, 'triangle'); return; }
     if (state === 'wait') { state = 'idle'; return lose('太早了，魚被嚇跑了'); }
-    if (state === 'bite') { blip(1040, .2); award('fish'); const quick = biteT < .3, raw = rollTable('fish', bpLeft); if (quick) raw.push(...rollTable('fish', bpLeft)); fly(raw); const g = raw.map(claim); got.push(...g);
+    if (state === 'bite') { blip(1040, .2); award('fish'); goalEvent('game'); const quick = biteT < .3, raw = rollTable('fish', bpLeft); if (quick) raw.push(...rollTable('fish', bpLeft)); fly(raw); const g = raw.map(claim); got.push(...g);
       if (++caught >= 2) { state = 'done'; return finish(quick ? '眼明手快！大豐收！' : '兩條都釣到了！', got); }
       state = 'idle'; toast(`${quick ? '眼明手快！' : '釣到了！'}${g.join('、')}　再拋一次竿吧`); }
   });

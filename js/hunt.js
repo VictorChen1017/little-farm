@@ -1,3 +1,4 @@
+import { goalEvent } from './goals.js';
 import { S, saveMeta, award } from './store.js';
 import { bagFly } from './bagfly.js';
 import { seasonNow } from './season.js';
@@ -160,7 +161,7 @@ export function openHunt(i, after) {
     else { shot = null; toast(pro && ly >= 48 && ly <= 196 ? '差一點！看準草叢再射一次' : ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
   }
   function finish(title, got) {
-    (S.meta.gf ||= {}).hunted = 1; award('hunt'); done(i); // 射了就算（中不中都拿得到成就）
+    (S.meta.gf ||= {}).hunted = 1; award('hunt'); done(i); goalEvent('game'); // 射了就算（中不中都拿得到成就）
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, title), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
       h('p', { class: 'muted small' }, `這個草叢 ${fmtLeft()} 後會再有動靜`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, fx.wait(250));
   }

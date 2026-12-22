@@ -1,5 +1,6 @@
 // 河邊淘金：和打獵、釣魚一樣每 15 分鐘（網路時間）刷新一次。
 // 手指左右來回搖盤子把沙洗掉 → 盤底出現閃閃的東西 → 點一下撿起來。共 3 盤。
+import { goalEvent } from './goals.js';
 import { S, saveMeta, award } from './store.js';
 import { bagFly } from './bagfly.js';
 import { h, sheet, toast, blip } from './ui.js';
@@ -66,7 +67,7 @@ export function openGold(after) {
   function nextPan() {
     state = 'next';
     if (++pan < 3) return setTimeout(newPan, 500);
-    S.meta.gold = { slot: slot() }; saveMeta(); if (got.length) award('gold');
+    S.meta.gold = { slot: slot() }; saveMeta(); if (got.length) award('gold'); goalEvent('game');
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, got.length ? '收工！' : '今天河裡只有沙子…'), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
       h('p', { class: 'muted small' }, `砂金和金塊可以拿去雜貨攤賣掉換小星星。河邊 ${fmtLeft()} 後可以再淘。`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, fx.wait(500));
   }

@@ -1,3 +1,4 @@
+import { goalEvent } from './goals.js';
 import { ensureReq, reqOf, reqEvent, askText, progress, canHand, hand, isItem, goHint } from './request.js';
 import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull, curMood, addMood, curEnergy, addEnergy } from './store.js';
 import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON, rollSpot, isKeep } from './items.js';
@@ -274,6 +275,11 @@ function seasonDeco(x, id, BW, H, GT, gy, rnd) {
 }
 
 // 5.1 四項屬性：肚子、心情、精神三條，愛心另外顯示
+// 6.3 數值的實際效果，寫在小卡上
+export function effLine(c, fl = curFull(c)) {
+  const on = [fl >= 70 && '吃飽飽：禮物多送一份材料', curMood(c) >= 80 && '心情很好：親密度加得更多', curEnergy(c) >= 70 && '精神很好：更常跳來跳去'].filter(Boolean);
+  return h('div', { class: 'muted small eff' }, on.length ? on.join('\n') : '肚子、心情、精神高的時候，會有小好處喔');
+}
 export function statBars(c, fl = curFull(c)) {
   const bar = (n, v) => h('div', { class: 'small' }, n + ' ', h('span', { class: 'bar' }, h('i', { style: `width:${Math.round(v)}%` })));
   return [bar('肚子', fl), bar('心情', curMood(c)), bar('精神', curEnergy(c))];
@@ -407,7 +413,7 @@ export function mount(view) {
     if (q < (sleepy ? .35 : .5)) {
       r.state = 'walk';
       [r.tx, r.ty] = spot(r);
-    } else if (q < .72) { const a = pick(BASES[r.c.base]?.acts || BASES.blank.acts); r.state = 'act'; r.act = a; r.timer = 2.2; }
+    } else if (q < (curEnergy(r.c) >= 70 ? .85 : .72)) { const a = pick(BASES[r.c.base]?.acts || BASES.blank.acts); r.state = 'act'; r.act = a; r.timer = 2.2; }
     else { r.state = 'rest'; r.timer = (sleepy ? 4 : 2) + Math.random() * 3; }
   }
   function update(r, dt) {
@@ -507,6 +513,7 @@ export function mount(view) {
       if (kd === 'blush') art.draw(x, 'blush', sx + r.face * s.w * k * .12, topY + s.h * k * scy * .3, 40);
       if (kd === 'sneeze' && r.timer < r.actDur * .45 && !r.sneezed) { r.sneezed = 1; burst(r, 'drop', 5); blip(700, .15); }
     }
+    if (r.pops?.length) { x.save(); x.font = 'bold 15px Iansui, sans-serif'; x.textAlign = 'center'; r.pops = r.pops.filter(p => (p.t -= dtNow) > 0); r.pops.forEach((p, j) => { x.globalAlpha = Math.min(1, p.t * 1.5); x.lineWidth = 3; x.strokeStyle = '#fffaf0'; const py = topY + 10 - (1.6 - p.t) * 22 - j * 18, px = sx + 58; x.strokeText(p.text, px, py); x.fillStyle = '#c0613f'; x.fillText(p.text, px, py); }); x.restore(); }
     if (r.noteT > 0) { r.noteT -= dtNow; x.globalAlpha = Math.min(1, r.noteT * 2); bubble(sx, topY - 44 - (3.2 - r.noteT) * 6, r.note); x.globalAlpha = 1; }
     // 還沒收過第一份禮物（新手）時，睡著也會冒出禮物，晚上開始玩不會卡住
     if (!daily(r.c).gift && reqOf(r.c.id)) art.draw(x, 'letter', sx, topY - 30 + Math.sin(T * 2.4) * 2, 24); // 6.2 有小委託：頭上一封小信
@@ -603,7 +610,7 @@ export function mount(view) {
     let extra = '';
     if (isNight() && BIOMES[sp.biome].id === 'forest' && Math.random() < .6) { give('ginkgo', 1); pops.push({ a: 'ginkgo', x: wx + 4, y: wy - 40, l: 1.4 }); extra += '，還有一片銀杏'; }
     if (isNight() && Math.random() < .5) { const [n] = rollTable('night'); give(n.id, n.n); pops.push({ a: food(n.id)?.i || n.id, x: wx - 26, y: wy - 24, l: 1.4 }); extra = `，夜裡還發現了${nameOf(n.id)}`; award('night'); }
-    award('spot'); blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}${extra}！`);
+    award('spot'); goalEvent('spot'); blip(880, .12, 'triangle'); toast(`撿到了${nameOf(id)}，還有${nameOf(m)} ×${mn}${extra}！`);
   }
   function bubble(bx, by, text, icon) {
     x.font = '15px Iansui, sans-serif'; const tw = x.measureText(text).width, iw = icon ? 22 : 0, w = tw + 16 + iw;
@@ -793,7 +800,7 @@ export function mount(view) {
     if (drag.deco) { drag.deco.x = clampX(drag.deco.x + dx / BW); drag.deco.y = clampY(drag.deco.y + dy / (H - GT)); }
     else if (drag.r && drag.dist > 12) {
       drag.petAcc += Math.hypot(dx, dy);
-      if (drag.petAcc > 70) { drag.petAcc = 0; burst(drag.r, 'heart', 1); blip(700 + Math.random() * 200, .1); drag.r.happy = 3; if (drag.r.state !== 'sleep') { drag.r.state = 'act'; drag.r.act = ['wiggle', '好舒服～', 'heart']; drag.r.timer = drag.r.actDur = 1.2; } if (addAff(drag.r.c, 1) && !drag.r.c._pet) { drag.r.c._pet = 1; } reqEvent('pet', drag.r.c); }
+      if (drag.petAcc > 70) { drag.petAcc = 0; burst(drag.r, 'heart', 1); blip(700 + Math.random() * 200, .1); drag.r.happy = 3; if (drag.r.state !== 'sleep') { drag.r.state = 'act'; drag.r.act = ['wiggle', '好舒服～', 'heart']; drag.r.timer = drag.r.actDur = 1.2; } if (addAff(drag.r.c, 1) && !drag.r.c._pet) { drag.r.c._pet = 1; } reqEvent('pet', drag.r.c); goalEvent('pet'); }
     } else if (!drag.r) { cam -= dx; vel = dx / Math.max(1, e.timeStamp - drag.lt) * 1000; drag.lt = e.timeStamp; }
     drag.lx = e.clientX; drag.ly = e.clientY;
   });
@@ -808,11 +815,13 @@ export function mount(view) {
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
   function note(r, text) { r.note = text; r.noteT = 3.2; }
+  function pop(r, text) { (r.pops ||= []).push({ text, t: 1.6 }); } // 6.3 飄出「＋12 心情」
   function claimGift(r) {
     const n = 1 + levelOf(r.c.affection); daily(r.c).gift = false;
     S.meta.stars += n; const g = pick(GIFTS), m = pick(COMMON); give(m, 1);
-    award('gift'); diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, 'star', 3); blip(990, .18, 'triangle');
-    note(r, `${r.c.name} 送你${g}（+${n}★，${MATS[m][1]} ×1）`);
+    const fullB = curFull(r.c) >= 70, m2 = fullB ? pick(COMMON) : null; if (m2) give(m2, 1); // 6.3 肚子飽飽：禮物多一份材料
+    goalEvent('gift'); award('gift'); diary(r.c, `送了你${g}`); saveC(r.c); saveMeta(); burst(r, 'star', 3); blip(990, .18, 'triangle');
+    note(r, `${r.c.name} 送你${g}（+${n}★，${MATS[m][1]} ×1${m2 ? `，吃飽飽多送${MATS[m2][1]} ×1` : ''}）`);
   }
   function mood(r) {
     if (r.state === 'sleep') return '睡得好香';
@@ -873,7 +882,7 @@ export function mount(view) {
       h('div', { class: 'row' }, thumb(c, 88), h('div', {},
         h('h3', {}, c.name), h('div', { class: 'muted' }, `${b.name}・${mood(r)}`),
         h('div', { class: 'hearts' }, '♥'.repeat(lv) + '♡'.repeat(5 - lv)),
-        ...statBars(c, fl))),
+        ...statBars(c, fl), effLine(c, fl))),
       reqBox(),
       h('div', { class: 'grid4', 'data-coach': 'pet-grid' },
         h('button', { class: 'btn', 'data-coach': 'pet-give', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
@@ -912,7 +921,7 @@ export function mount(view) {
       // 反應型道具吃飽也能給；還有空間時照樣填肚子
       if (!fun && f.full > 0 && now >= 95) { r.state = 'act'; r.act = ['shrink', '吃不下了～']; r.timer = r.actDur = 1.8; return; }
       if (FOODS[k] && !isKeep(k)) take(k);
-      award('feed'); if (QUIRK_FX.includes(f.fx)) award('quirk');
+      award('feed'); goalEvent('feed'); if (QUIRK_FX.includes(f.fx)) award('quirk');
       if (f.full && (!fun || now < 95)) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       if (fun) addMood(c, 12);
       react(r, f.fx, fav);
@@ -938,10 +947,32 @@ export function mount(view) {
     function playMenu() {
       s.box.lastChild.replaceChildren(h('h3', {}, `要和 ${c.name} 玩什麼？`), h('div', { class: 'row' },
         h('button', { class: 'btn grow', onclick: play }, ...ib('ball', '互動')),
-        h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel())));
+        h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel())),
+        h('div', { class: 'grid4 two' },
+          h('button', { class: 'btn', onclick: brush }, ...ib('sparkle', '梳毛')),
+          h('button', { class: 'btn', onclick: lull }, ...ib('zz', '哄睡')),
+          h('button', { class: 'btn', onclick: call }, ...ib('note', '叫名字'))),
+        h('p', { class: 'muted small' }, '梳毛加心情、哄睡加精神（晚上效果加倍），每天前兩次效果最好。'));
+    }
+    // 6.3 新互動：數值看得到變化（飄字），每天前兩次給完整效果，之後只剩一點點，避免一直點
+    function brush() {
+      s.close(); const dl = daily(c); dl.brush = (dl.brush || 0) + 1; const v = dl.brush <= 2 ? 12 : 3;
+      addMood(c, v); saveC(c); goalEvent('care'); award('care'); r.state = 'act'; r.act = ['wiggle', '好舒服～', 'sparkle']; r.timer = r.actDur = 2; burst(r, 'sparkle', 4); blip(820, .12, 'triangle');
+      pop(r, `＋${v} 心情`); if (dl.brush === 1) diary(c, '被你梳得毛茸茸的');
+    }
+    function lull() {
+      s.close(); const dl = daily(c), nt = hour() >= 19 || hour() < 6; dl.lull = (dl.lull || 0) + 1; const v = (dl.lull <= 2 ? 15 : 3) * (nt ? 2 : 1);
+      if (curEnergy(c) >= 97) { r.state = 'act'; r.act = ['wiggle', '我還不睏～']; r.timer = r.actDur = 1.8; return; }
+      addEnergy(c, v); saveC(c); goalEvent('care'); award('care'); r.state = 'sleep'; r.timer = 6 + Math.random() * 4; r.doze = 1; burst(r, 'zz', 2);
+      pop(r, `＋${v} 精神`);
+    }
+    function call() {
+      s.close(); const dl = daily(c); let v = 0; if (!dl.call) { dl.call = 1; v = 3; addMood(c, v); saveC(c); }
+      r.state = 'act'; r.act = ['jump', '我在這！', 'heart']; r.timer = r.actDur = 2; burst(r, 'heart', 2); blip(990, .12, 'triangle');
+      if (v) pop(r, `＋${v} 心情`);
     }
     function play() {
-      s.close(); award('play'); addMood(c, 10); saveC(c); reqEvent('play', c); const i = biomeIdx(c), e = pick(TOYS);
+      s.close(); award('play'); addMood(c, 10); saveC(c); reqEvent('play', c); goalEvent('play'); pop(r, '＋10 心情'); const i = biomeIdx(c), e = pick(TOYS);
       const t = { e, x: Math.min(Math.max(r.x + (Math.random() < .5 ? -1 : 1) * (80 + Math.random() * 80), i * BW + 40), (i + 1) * BW - 40), y: GT + 40 + Math.random() * (GB - GT - 50), r };
       toys = toys.filter(o => o.r !== r); toys.push(t);
       r.state = 'chase'; r.tx = t.x; r.ty = t.y;
@@ -969,7 +1000,7 @@ export function mount(view) {
     const k = Math.min(1, 720 / cv.width), t = document.createElement('canvas');
     t.width = cv.width * k; t.height = cv.height * k; t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
     const id = uid(); await db.set('p:' + id, { id, at: Date.now(), biome: BIOMES[Math.min(NB - 1, Math.floor((cam + W / 2) / BW))].name, data: t.toDataURL('image/jpeg', .82) });
-    S.meta.album.unshift(id); saveMeta(); award('photo');
+    S.meta.album.unshift(id); saveMeta(); award('photo'); goalEvent('photo');
     wrap.classList.add('flash'); setTimeout(() => wrap.classList.remove('flash'), 300); blip(1200, .08, 'square');
     toast('拍好了，收進圖鑑的相簿');
   }

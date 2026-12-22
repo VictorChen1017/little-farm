@@ -2,6 +2,7 @@
 // 一局 20 秒，手指拖著網子揮；螢火蟲一閃一閃，亮著的時候網到才算。每 6 隻裝成 1 罐螢火蟲罐（最多 3 罐）。
 // 偶爾有一隻金色螢火蟲。結束可以選「裝罐帶走」或「放走牠們」（沼澤的朋友親密度 +2，沒有朋友就給星星）。
 // 5.4.5 記最高紀錄 S.meta.flyBest（一般螢火蟲的隻數，金色不算）：開始畫面顯示，破紀錄時結算畫面慶祝一下。
+import { goalEvent } from './goals.js';
 import { S, saveMeta, saveC, award, addAff } from './store.js';
 import { bagFly } from './bagfly.js';
 import { h, sheet, toast, blip } from './ui.js';
@@ -85,7 +86,7 @@ export function openFirefly(after) {
   function end() {
     state = 'end'; net = null; S.meta.firefly = { slot: slot() };
     const record = caught > best0; if (record) S.meta.flyBest = caught;
-    saveMeta(); if (caught || goldGot) award('firefly');
+    saveMeta(); if (caught || goldGot) award('firefly'); goalEvent('game');
     if (record) setTimeout(() => alive && chime(), 300);
     const bestLine = record ? h('p', { class: 'fly-best new' }, best0 ? `新紀錄！之前最多 ${best0} 隻` : '第一個紀錄！之後再來挑戰') : best0 ? h('p', { class: 'fly-best' }, `最高紀錄：${best0} 隻`) : null;
     const jars = Math.min(MAX_JAR, Math.floor(caught / PER_JAR)), extra = [];
