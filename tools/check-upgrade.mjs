@@ -315,6 +315,24 @@ for (const [label, rows] of Object.entries(FIX)) {
   }
   clear(); ui.go('farm');
 }
+// 5.8.0 第一次換季：跳說明卡、解開成就「換季」；第一次打開不算；只跳一次
+{
+  console.log('\n== 5.8 換季');
+  const S = store.S, { seasonNote } = await import(J + 'seasonnote.js');
+  const sheets = () => [...document.querySelectorAll('.sheet')].map(e => e.textContent).join(' ');
+  const clear = () => document.querySelectorAll('.sheet-back').forEach(e => e.remove());
+  clear(); delete S.meta.seKey; delete S.meta.seasonTip; S.meta.badges = S.meta.badges.filter(b => b !== 'season');
+  if (seasonNote() || S.meta.badges.includes('season') || !S.meta.seKey) fail('第一次打開就算換季了');
+  if (seasonNote()) fail('季節沒變也跳了說明卡');
+  S.meta.seKey = 'summer|';
+  if (!seasonNote() || !sheets().includes('換季了') || !sheets().includes('真實的時間')) fail('換季沒有跳說明卡：' + sheets().slice(-80));
+  else if (!S.meta.badges.includes('season')) fail('換季沒有解開成就「換季」');
+  else console.log('   第一次打開不算；換季跳說明卡、解開成就：' + sheets().replace(/\s+/g, ' ').slice(0, 30));
+  scan('換季說明卡'); clear();
+  S.meta.seKey = 'summer|'; if (seasonNote()) fail('第二次換季又跳說明卡'); clear();
+  ui.go('codex'); await tick(); [...document.querySelectorAll('button')].find(b => b.textContent.includes('成就章'))?.click(); await tick();
+  if (!sheets().includes('換季')) fail('成就頁看不到「換季」'); clear(); ui.go('farm');
+}
 const src = fs.readdirSync(new URL('js/', ROOT)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL('js/' + f, ROOT), 'utf8')).join('\n');
 const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').replace(/Date\.parse\(r\.headers\.get\('Date'\)\)/g, ''); // 伺服器時間標頭是標準格式，可以
 if (/Date\.parse\(/.test(code)) fail('程式裡有 Date.parse（iPhone Safari 對 YYYY-M-D 會 NaN）');

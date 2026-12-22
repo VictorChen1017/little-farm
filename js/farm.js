@@ -19,6 +19,7 @@ import * as art from './art.js';
 import { openBooth } from './booth.js';
 import { isNight, weatherOf } from './weather.js';
 import { seasonNow } from './season.js';
+import { seasonNote } from './seasonnote.js';
 import { rollTable } from './loot.js';
 import { farmAPI, coachOnce, coachBusy, hintOnce } from './coach.js';
 import { DECOR, DECOR_IDS, DECOR_MAX } from './decor.js';
@@ -636,7 +637,7 @@ export function mount(view) {
   }
   function frame(t) {
     if (!alive) return;
-    if (t - seT > 60e3) { seT = t; const k = seKey(); if (k !== seNow) { seNow = k; bgs = []; } }
+    if (t - seT > 60e3) { seT = t; const k = seKey(); if (k !== seNow) { seNow = k; bgs = []; if (!coachBusy()) seasonNote(); } }
     const dt = dtNow = Math.min(.05, (t - last) / 1000); last = t;
     if (flyT !== null) { cam += (flyT - cam) * Math.min(1, dt * 6); if (Math.abs(flyT - cam) < 1) flyT = null; }
     else if (!drag && Math.abs(vel) > 5) { cam -= vel * dt; vel *= Math.pow(.04, dt); }
