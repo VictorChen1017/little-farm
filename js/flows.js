@@ -33,6 +33,8 @@ export function editCreature(c, backTo, extra) {
     // 5.7：修改畫像裡只有還沒畫好的底稿可以刪除；已經住進農場的動物要到圖鑑的卡片「放生」
     ...(c.isDraft ? { delLabel: '刪除這張底稿', delAsk: `要刪除這張還沒畫完的${(BASES[c.base] || BASES.blank).name}底稿嗎？畫好的線條會全部清掉，找不回來。`,
       del: async () => { await deleteCreature(c); toast('底稿刪掉了'); go('draw'); } } : {}),
+    // 6.0.4：底稿／原圖只有還沒畫好的時候預設打開，修改已經住進農場的動物時預設收起來（點一下還是能打開）
+    guideOff: !c.isDraft,
     ...(extra || {}),
   });
 }

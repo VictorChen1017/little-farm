@@ -29,7 +29,7 @@ export function mount(view, opts) {
   const rev0 = d.rev || 0, snap0 = JSON.stringify(d.ops);
   // 6.0.2 上傳畫稿的原圖（d.ref，只存在自己的存檔、不跟著分享）：淡淡地墊在下面當描圖底圖，跟底稿共用一個開關
   const hasRef = !isAcc && typeof d.ref === 'string' && d.ref.startsWith('data:image/');
-  let tool = 'pen', brush = lastBrush, color = lastColor, size = lastSize, layer = 'body', guideOn = !isAcc && (!!BASES[d.base]?.shapes.length || hasRef);
+  let tool = 'pen', brush = lastBrush, color = lastColor, size = lastSize, layer = 'body', guideOn = !isAcc && !opts.guideOff && (!!BASES[d.base]?.shapes.length || hasRef);
   // 上一步／下一步：一般一筆就是一步；「＋底稿線條」一次加很多筆、「回到上一版」整張換掉，這兩種記在 acts，整個動作一起還原（5.6）
   // acts 的 end = 做完時 d.ops 的長度，對得上才代表它在最上面；redo 裡放 { ops: [...] } 或 { replace: 換上的 ops }
   let redo = [], acts = [], stroke = null, saveT = 0, raf = 0, dead = false;
