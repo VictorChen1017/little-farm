@@ -396,8 +396,8 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .up-doodle.pencil .up-ln { stroke: #8f8a84; stroke-width: 2.4; }
 .up-doodle.ink .up-ln { stroke: #222; stroke-width: 2.8; }
 .up-doodle.color .up-ln.b { stroke: #e07ba0; } .up-doodle.color .up-ln { stroke: #555; stroke-width: 3; }
-.up-arrow { top: 98px; left: 0; right: 0; text-align: center; font-size: 18px; color: var(--muted); }
-.up-paper { top: 118px; left: 112px; width: 76px; height: 76px; border-radius: 8px; background: #fffdf7; border: 2px dashed #d8cfc2; }
+.up-arrow { top: 100px; left: 0; right: 0; text-align: center; font-size: 18px; color: var(--muted); }
+.up-paper { top: 123px; left: 112px; width: 76px; height: 76px; border-radius: 8px; background: #fffdf7; border: 2px dashed #d8cfc2; }
 .up-paper > * { position: absolute; inset: 0; }
 .up-doodle.trace .up-ln, .up-doodle.done .up-ln { stroke-dasharray: 200; stroke-dashoffset: 200; animation: updraw 4s ease-in-out infinite; }
 @keyframes updraw { 0%, 30% { stroke-dashoffset: 200; } 70%, 100% { stroke-dashoffset: 0; } }
@@ -408,8 +408,8 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .up-slider { top: 76px; left: 168px; width: 112px; height: 6px; border-radius: 3px; background: #e6dccb; }
 .up-knob { position: absolute; top: -8px; left: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); box-sizing: border-box; animation: upknob 4s ease-in-out infinite; }
 @keyframes upknob { 0%, 15% { transform: translateX(0); } 25%, 45% { transform: translateX(112px); } 52%, 66% { transform: translateX(0); } 76%, 100% { transform: translateX(56px); } }
-.up-lvtext { top: 94px; left: 154px; width: 140px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-.up-f2 { top: 76px; left: 152px; opacity: 1; animation: upknob 4s ease-in-out infinite; }
+.up-lvtext { top: 46px; left: 154px; width: 140px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.up-f2 { top: 80px; left: 152px; opacity: 1; animation: upknob 4s ease-in-out infinite; }
 .up-p3 { top: 30px; left: 60px; width: 140px; height: 140px; }
 .up-p3 .up-fill { inset: auto; left: 41px; top: 55px; width: 58px; height: 62px; border-radius: 50%; background: var(--pink); opacity: 0; animation: upfill 4s ease-in-out infinite; }
 @keyframes upfill { 0%, 78% { opacity: 0; transform: scale(.4); } 86%, 100% { opacity: 1; transform: none; } }

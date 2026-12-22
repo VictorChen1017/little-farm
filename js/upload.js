@@ -45,19 +45,19 @@ export function uploadSheet() {
   const lvNames = h('div', { class: 'up-lv' }, ...LEVELS.map((L, i) => h('button', { class: 'linkbtn', onclick: () => { lv = i; range.value = i; syncLv(); run(); } }, L.name)));
   const syncLv = () => [...lvNames.children].forEach((b, i) => b.classList.toggle('on', i === lv));
   const sws = COLORS.map(c => h('button', { class: 'sw' + (c === color ? ' on' : ''), style: `background:${c}`, onclick: () => { color = c; sws.forEach(s => s.classList.toggle('on', s === sws[COLORS.indexOf(c)])); draw(); } }));
-  const srcBtn = h('button', { class: 'chip', onclick: () => { showSrc = !showSrc; srcBtn.classList.toggle('on', showSrc); draw(); } }, '疊原圖');
+  const srcBtn = h('button', { class: 'chip hidden', onclick: () => { showSrc = !showSrc; srcBtn.classList.toggle('on', showSrc); draw(); } }, '疊原圖');
   const pickIn = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
     const f = pickIn.files?.[0]; pickIn.value = ''; if (!f) return;
     try { const r = await loadImg(f); if (url) URL.revokeObjectURL(url); ({ im: img, url } = r); cache.length = 0; pickBtn.textContent = '換一張'; run(); }
     catch { status.textContent = '讀不了這張圖，換一張試試（相片或截圖都可以）。'; }
   } });
   const pickBtn = h('button', { class: 'btn grow', onclick: () => pickIn.click() }, '選一張圖');
-  const useBtn = h('button', { class: 'btn primary grow', disabled: true, onclick: use }, '用這張開始畫');
+  const useBtn = h('button', { class: 'btn primary wide', disabled: true, onclick: use }, '用這張開始畫');
   const ops = () => (cache[lv]?.ops || []).map(o => ({ ...o, color }));
 
   function draw() {
     const r = cache[lv];
-    empty.classList.toggle('hidden', !!img); cv.classList.toggle('hidden', !img);
+    empty.classList.toggle('hidden', !!img); cv.classList.toggle('hidden', !img); srcBtn.classList.toggle('hidden', !img);
     if (!img) return;
     cx.globalAlpha = 1; cx.fillStyle = '#fffdf7'; cx.fillRect(0, 0, N, N);
     if (showSrc) { const K = N * .92 / Math.max(img.width, img.height), w = img.width * K, hh = img.height * K; cx.globalAlpha = .3; cx.drawImage(img, (N - w) / 2, (N - hh) / 2, w, hh); cx.globalAlpha = 1; }
@@ -80,7 +80,7 @@ export function uploadSheet() {
   }
   async function use() {
     const o = ops(); if (!o.length) return;
-    s.close(); if (url) URL.revokeObjectURL(url);
+    s.close();
     await newCreature('blank', o, { batch: o.length, tip: '線條都在身體圖層：可以擦掉、補線，用油漆桶上色；油漆桶點一下線條能換它的顏色。' });
   }
   const s = sheet(h('div', { class: 'upbox' },
@@ -89,7 +89,7 @@ export function uploadSheet() {
     h('div', { class: 'up-row' }, h('span', { class: 'small' }, '細緻度'), h('div', { class: 'grow' }, range, lvNames)),
     h('div', { class: 'up-row' }, h('span', { class: 'small' }, '線條顏色'), h('div', { class: 'row scroll grow' }, ...sws)),
     h('div', { class: 'row' }, pickIn, pickBtn, srcBtn),
-    useBtn), { onClose: () => { if (url && !useBtn.isConnected) URL.revokeObjectURL(url); } });
+    useBtn), { onClose: () => { if (url) URL.revokeObjectURL(url); } });
   syncLv(); draw();
   return s;
 }
