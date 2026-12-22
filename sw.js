@@ -1,6 +1,6 @@
 // 離線快取：先用手機裡存好的版本（秒開），版本號變了才整包換新
 // 每次改版把 V 加 1；新增 js 檔時加進 FILES（漏了也能玩，只是那個檔要上網拿）
-const V = 131;
+const V = 132;
 const PRE = 'little-farm:' + self.registration.scope + ':';
 const C = PRE + V;
 const FILES = [
@@ -9,6 +9,9 @@ const FILES = [
   'style.css',
   'manifest.webmanifest',
   'icon.svg',
+  'icons/apple-touch-icon.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
   'fonts/iansui.css',
   'fonts/iansui-sub.woff2',
   'js/acc.js',

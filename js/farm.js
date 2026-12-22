@@ -323,6 +323,8 @@ export function mount(view) {
   wrap.append(cv, top, resting, decoBtn, dtray); view.append(wrap);
   const x = cv.getContext('2d');
   let W, H, GT, GB, BW, dpr, bgs = [], cam = lastCam, alive = true, runtime = [], parts = [], toys = [], flyT = null, vel = 0;
+  // 5.5 遊戲開著過了換季或節日的那一天（例如 12/26 → 12/27 聖誕換新年），每分鐘看一次，換了就重畫背景
+  const seKey = () => { const q = seasonNow(); return q.season + (q.fest || ''); }; let seNow = seKey(), seT = 0;
 
   function resize() {
     W = wrap.clientWidth; H = wrap.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
@@ -634,6 +636,7 @@ export function mount(view) {
   }
   function frame(t) {
     if (!alive) return;
+    if (t - seT > 60e3) { seT = t; const k = seKey(); if (k !== seNow) { seNow = k; bgs = []; } }
     const dt = dtNow = Math.min(.05, (t - last) / 1000); last = t;
     if (flyT !== null) { cam += (flyT - cam) * Math.min(1, dt * 6); if (Math.abs(flyT - cam) < 1) flyT = null; }
     else if (!drag && Math.abs(vel) > 5) { cam -= vel * dt; vel *= Math.pow(.04, dt); }

@@ -11,7 +11,6 @@ import { MINERALS, MINERAL_IDS, BOOKS } from './minerals.js';
 import { chime } from './sound.js';
 import * as art from './art.js';
 
-export const ROCK_BIOMES = ['river', 'desert'];
 export const rockReady = b => (S.meta.rock ||= {})[b] !== slot();
 const TYPES = { geode: '圓滾滾的晶洞石', shale: '一層層的頁岩', basalt: '黑亮的火成岩' };
 const RARE = new Set(MINERALS.filter(m => m.t === 'rare' || m.t === 'tw').map(m => m.id));

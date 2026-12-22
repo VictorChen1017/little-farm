@@ -1,5 +1,5 @@
 import { CHANGELOG } from './changelog.js';
-import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, HIDDEN, award, checkBadges } from './store.js';
+import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, EXTRA, HIDDEN, award, checkBadges } from './store.js';
 import { give, nameOf, iconEl, FX_LABEL, FOODS, RECIPES } from './items.js';
 import { MINERALS, TIER_NAME, BOOKS } from './minerals.js';
 import { checkBooks } from './rock.js';
@@ -11,7 +11,7 @@ import { makeCard } from './card.js';
 import { editCreature } from './flows.js';
 import * as db from './db.js';
 import { lendTour } from './lendtour.js';
-import { exportBackup, importBackup, backupLine, remindPicker } from './backup.js';
+import { exportBackup, importBackup, backupLine, remindPicker, homeHint } from './backup.js';
 import { tutorial, askOwner } from './intro.js';
 import { GROUPS, BADGE_TOUR, replay } from './coach.js';
 import { questHint } from './guide.js';
@@ -23,7 +23,7 @@ import { statBars } from './farm.js';
 import { shareMenu, callBack, sendHome, pasteSheet, statusOf } from './share.js';
 
 let filter = 'all';
-const ALL_B = () => [...STAGES.flatMap(st => st.ids), ...Object.keys(HIDDEN)];
+const ALL_B = () => [...STAGES.flatMap(st => st.ids), ...EXTRA, ...Object.keys(HIDDEN)];
 export function mount(view, focusId) {
   const page = h('div', { class: 'page' }); view.append(page); award('codex');
   function render() {
@@ -95,7 +95,10 @@ export function mount(view, focusId) {
             BADGE_TOUR[id] != null ? h('button', { class: 'coach-q', title: '看教學', onclick: () => replay(BADGE_TOUR[id]) }, '?') : null))),
           S.meta.stageGot.includes(i) ? h('div', { class: 'muted small center' }, `已領取：${prize}`)
             : h('button', { class: 'btn wide' + (done ? ' primary' : ''), disabled: !done, onclick: () => { S.meta.stars += st.stars; for (const [k, v] of Object.entries(st.items)) give(k, v); S.meta.stageGot.push(i); saveMeta(); toast(`領到了 ${prize}！`); render(); } }, done ? `領取階段獎勵：${prize}` : `階段獎勵：${prize}`));
-      }), h('div', { class: 'bstage hidden-ach' }, h('b', {}, '隱藏成就'), h('div', { class: 'muted small' }, '藏在農場各處的小秘密，找到了才會知道是什麼。'),
+      }), h('div', { class: 'bstage extra-ach' }, h('div', { class: 'row', style: 'align-items:center' }, h('b', { class: 'grow' }, '額外的成就章'), h('span', { class: 'muted small' }, `${EXTRA.filter(got).length} / ${EXTRA.length}`)),
+        h('div', { class: 'muted small' }, '不算在階段裡，什麼時候拿到都可以。'),
+        h('ul', { class: 'badges' }, ...EXTRA.map(id => h('li', { class: got(id) ? 'got' : 'todo', onclick: got(id) ? null : () => questHint(BADGES[id], BADGE_HINT[id]) }, got(id) ? artEl('medal', 22) : artEl('lock', 22), h('span', { class: 'grow' }, ' ' + BADGES[id], got(id) ? null : h('small', { class: 'muted hint' }, BADGE_HINT[id])))))),
+      h('div', { class: 'bstage hidden-ach' }, h('b', {}, '隱藏成就'), h('div', { class: 'muted small' }, '藏在農場各處的小秘密，找到了才會知道是什麼。'),
         h('ul', { class: 'badges' }, ...Object.entries(HIDDEN).map(([id, hd]) => got(id)
           ? h('li', { class: 'got' }, artEl('medal', 22), h('span', { class: 'grow' }, ' ' + hd.name, h('small', { class: 'muted hint' }, hd.note)))
           : h('li', {}, artEl('lock', 22), h('span', { class: 'grow' }, ' ？？？')))))); };
@@ -161,6 +164,7 @@ export function mount(view, focusId) {
       h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱')),
       h('h4', { class: 'set-h' }, '備份'),
       h('p', { class: 'muted small' }, '存檔放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip（含所有畫作、物品和照片），之後再匯入就能接著玩。'),
+      homeHint(),
       line, remindPicker(),
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn primary', onclick: async () => { await exportBackup(); const n = backupLine(); line.replaceWith(n); line = n; } }, '匯出 zip'),

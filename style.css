@@ -314,6 +314,8 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .scan-frame { position: absolute; inset: 14%; border: 3px dashed #fffaf0; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(43,33,27,.35); }
 /* 5.3.3 備份：上次備份、提醒間隔 */
 .backup-ago { margin: 4px 0; } .backup-ago.old { color: #c45a5a; }
+.home-hint { margin: 6px 0; padding: 6px 10px; background: #fff6d8; border: 1.5px dashed #e0c36a; border-radius: 10px; }
+.home-hint p { margin: 2px 0; } .home-hint ol { margin: 4px 0; padding-left: 1.4em; }
 .backup-remind { gap: 6px; margin: 4px 0 8px; flex-wrap: wrap; }
 .backup-remind select, .backup-remind input { font-size: 16px; padding: 4px 8px; border: 1.5px solid #d9c7ad; border-radius: 8px; background: var(--card); }
 .backup-remind input { width: 4.5em; }

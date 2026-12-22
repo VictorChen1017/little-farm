@@ -19,4 +19,3 @@ export const DECOR = {
 };
 export const DECOR_IDS = Object.keys(DECOR);
 export const DECOR_MAX = 20; // 每一區最多擺幾個
-export const isDecor = id => id in DECOR;

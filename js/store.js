@@ -103,6 +103,8 @@ export const STAGES = [
   { name: '農場好幫手', ids: ['letter', 'fish', 'gold', 'sellgold', 'acc', 'lv3', 'ten', 'buybooth', 'booth', 'free'], stars: 20, items: { film_night: 2 } },
   { name: '大農場主', ids: ['twenty', 'lv5', 'night', 'five', 'custom', 'rock', 'firefly'], stars: 30, items: { film_dot: 1, film_tape: 1, film_night: 1 } },
 ];
+// 額外的成就章：不屬於任何階段（不影響階段完成和獎勵），列在階段下面，名稱和提示都看得到
+export const EXTRA = ['draw5', 'fix', 'allmap'];
 // 隱藏成就：成就章最下面，沒拿到前只顯示「？？？」，拿到才知道是什麼（條件只寫在程式裡）
 export const HIDDEN = {
   save: { name: '建立第一個存檔點', note: '匯出了存檔', stars: 5, items: { film_tape: 1 } },     // 匯出 zip

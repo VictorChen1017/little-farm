@@ -9,7 +9,6 @@ import { audioOn, wakeAudio, hush, soundWanted } from './sound.js';
 
 const IN = 1100, HOLD = 2600, OUT = 900, REVEAL = 3600;
 let running = false;
-export const openingOn = () => running;
 
 export async function opening({ slides, intro, music, musicAt = slides.length, note, reveal = true, onEnd }) {
   if (running) return; running = true;

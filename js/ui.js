@@ -83,3 +83,5 @@ export async function saveImage(dataUrl, name) {
 }
 // iPhone / iPad（iPadOS 會假裝成 Mac，用觸控點數分辨）：只跟 iOS 有關的提示才顯示
 export const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// 從主畫面打開的（加到主畫面的網頁 App）
+export const IS_STANDALONE = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch { return false; } };

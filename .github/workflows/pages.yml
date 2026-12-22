@@ -36,18 +36,23 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
       # 確認線上真的換成這次的版本（GitHub 偶爾回報成功但沒生效）；沒換到就讓這次執行失敗
+      # 版本號和 sw.js 的 V 都要對上：只改 V、版本號沒變的改動（例如 5.4.5 的生日彩蛋延期）也驗得到
       - name: Verify live version
         run: |
           base="${{ steps.deploy.outputs.page_url }}"
-          for p in "js/version.js" "beta/js/version.js"; do
-            [ -f "site/$p" ] || continue
-            want=$(grep -o "VERSION = '[^']*'" "site/$p")
+          check() { # $1 檔案 $2 要抓的字樣
+            [ -f "site/$1" ] || return 0
+            want=$(grep -o "$2" "site/$1" | head -1)
             for i in $(seq 1 12); do
-              got=$(curl -fsSL "${base}${p}?t=$(date +%s%N)" | grep -o "VERSION = '[^']*'" || true)
-              [ "$got" = "$want" ] && echo "$p OK: $got" && break
-              echo "$p waiting: live=[$got] want=[$want]"; sleep 15
+              got=$(curl -fsSL "${base}$1?t=$(date +%s%N)" | grep -o "$2" | head -1 || true)
+              [ "$got" = "$want" ] && echo "$1 OK: $got" && return 0
+              echo "$1 waiting: live=[$got] want=[$want]"; sleep 15
             done
-            [ "$got" = "$want" ] || { echo "::error::$p is not live"; exit 1; }
+            echo "::error::$1 is not live (want $want, live $got)"; exit 1
+          }
+          for d in "" "beta/"; do
+            check "${d}js/version.js" "VERSION = '[^']*'"
+            check "${d}sw.js" "const V = [0-9]*"
           done
           # 過一分鐘再看一次，確認沒被別的部署蓋掉
           sleep 60

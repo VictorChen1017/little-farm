@@ -13,7 +13,7 @@ globalThis.self = globalThis;
 
 const D = path.join(path.dirname(new URL(import.meta.url).pathname), '../js/');
 const m = {}; for (const f of ['version','bases','art','acc','decor','minerals','loot','items','unlock','guide','coach','games','special','store','rock','hunt','sound']) Object.assign(m, await import(D + f + '.js'));
-const { FOODS, MATS, ACC, DECOR, MINERALS, BOOKS, FX_LABEL, RECIPES, LOOT, BADGES, BADGE_HINT, STAGES, HIDDEN, REWARD, TOURS, GROUPS, SPOTS, BIOMES, BASES, BASE_ORDER, TREE, WHATS_NEW, MAT_SRC, SHOP, SELL, BARTER, SPECIAL, FILMS, WEARS, CUSTOM_ICONS, SEASONS, TIER_NAME, GAMES, DIETS, MOVES, ACC_ORDER, BIOME_N, BADGE_TOUR: BT } = m;
+const { FOODS, MATS, ACC, DECOR, MINERALS, BOOKS, FX_LABEL, RECIPES, LOOT, BADGES, BADGE_HINT, STAGES, EXTRA, HIDDEN, REWARD, TOURS, GROUPS, SPOTS, BIOMES, BASES, BASE_ORDER, TREE, WHATS_NEW, MAT_SRC, SHOP, SELL, BARTER, SPECIAL, FILMS, WEARS, CUSTOM_ICONS, SEASONS, TIER_NAME, GAMES, DIETS, MOVES, ACC_ORDER, BIOME_N, BADGE_TOUR: BT } = m;
 let bad = 0; const P = (...a) => { bad++; console.log('✗', ...a); };
 const has = m.has;
 const isItem = id => !!(FOODS[id] || MATS[id] || ACC[id] || DECOR[id]) || id === 'meat';
@@ -39,7 +39,8 @@ for (const id of CUSTOM_ICONS) if (!has(id)) P('CUSTOM icon', id);
 // 5 badges
 for (const s of STAGES) { for (const id of s.ids) { if (!BADGES[id]) P('STAGE id not badge', id); if (!BADGE_HINT[id]) P('STAGE id no hint', id); } for (const k of Object.keys(s.items)) if (!isItem(k)) P('STAGE item', k); }
 const staged = new Set(STAGES.flatMap(s => s.ids));
-for (const id of Object.keys(BADGES)) if (!staged.has(id) && !HIDDEN[id]) console.log('  · BADGE not in any stage', id);
+for (const id of EXTRA) { if (!BADGES[id]) P('EXTRA id not badge', id); if (!BADGE_HINT[id]) P('EXTRA id no hint', id); if (staged.has(id) || HIDDEN[id]) P('EXTRA id also in stage/hidden', id); }
+for (const id of Object.keys(BADGES)) if (!staged.has(id) && !HIDDEN[id] && !EXTRA.includes(id)) P('BADGE not shown anywhere (add to a stage, EXTRA or HIDDEN)', id);
 for (const [k, v] of Object.entries(HIDDEN)) for (const it of Object.keys(v.items)) if (!isItem(it)) P('HIDDEN item', k, it);
 for (const id of Object.keys(BADGE_HINT)) if (!BADGES[id]) P('HINT key not badge', id);
 // 6 coach

@@ -52,5 +52,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // 遊戲檔案先用手機裡存的版本；新版在背景下載好之後提示一下，下次打開就是新版
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('新版本準備好了，重新打開就會更新'); });
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js')); // 等畫面載完再開始存檔案，不跟首次載入搶網路
+  // 等畫面載完再開始存檔案，不跟首次載入搶網路
+  // 5.5：加到主畫面的遊戲常常好幾天沒真正關掉，從背景切回來時（最多半小時一次）也問一下有沒有新版
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+    let last = Date.now();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 30 * 60e3) { last = Date.now(); reg.update().catch(() => { }); } });
+  }).catch(() => { }));
 }

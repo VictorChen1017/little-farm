@@ -15,6 +15,5 @@ export const GAMES = [
   { id: 'firefly', icon: 'net', biome: 'swamp', ready: fireflyOn, on: () => '霧霧沼澤的螢火蟲出來了，可以去抓', off: '螢火蟲在休息（晚上才出來）' },
   { id: 'rock2', icon: 'rockpile', biome: 'desert', ready: () => rockReady('desert'), on: () => '暖沙石園有奇怪的石頭，裡面可能有化石', off: '沙石園的石頭都敲完了' },
 ];
-export const readyGames = () => GAMES.filter(g => bOpen(g.biome) && g.ready());
 export const biomeReady = id => bOpen(id) && GAMES.some(g => g.biome === id && g.ready());
 export { fmtLeft };

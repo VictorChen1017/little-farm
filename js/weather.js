@@ -14,4 +14,3 @@ export function weatherOf(biomeId) {
   if (se === 'winter' && r < .05) return 'snow'; // 冬天偶爾寒流下雪
   return r < { spring: .28, summer: .3, autumn: .16, winter: .2 }[se] ? 'rain' : 'clear';
 }
-export const WEATHER_NAME = { clear: '晴', rain: '下雨', snow: '下雪' };

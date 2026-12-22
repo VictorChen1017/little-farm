@@ -18,5 +18,5 @@ IndexedDB（`js/db.js`）一個 key → value 的表：`meta`（玩家資料、�
 ## 備份提醒（5.3.3）
 `meta.flyBest` 抓螢火蟲一局最多抓到幾隻（5.4.5，金色不算）。
 
-`meta.backupAt` 上次匯出時間、`meta.backupNagAt` 上次提醒時間、`meta.backupDays` 提醒間隔（預設 7，設定可選 7、30 或自訂 1～365）。
+`meta.backupAt` 上次匯出時間、`meta.backupNagAt` 上次提醒時間、`meta.backupDays` 提醒間隔（沒有這個欄位＝照裝置的建議天數：iPhone Safari 5、主畫面 iPhone 和 Android 30、其他 7；設定可選建議、7、30 或自訂 1～365）。
 自己的動物 3 隻以上、距離上次備份／提醒／開始玩超過間隔天數，打開遊戲（沒有跳更新說明卡時）跳一張小卡，之後同樣天數內不再跳。

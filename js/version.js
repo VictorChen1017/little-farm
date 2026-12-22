@@ -3,7 +3,7 @@
 //   次版號：開始一批新的動工 +1、修訂號從 0 開始（4.3.0）；這一批驗收後合進正式版（main）
 //   主版號：大改版（5.0.0）
 // 4.2.3 起改用三段：原本的 4.1、4.2 改叫 4.1.1、4.1.2；原本的 4.3（布置農場）和之後的修正改叫 4.2.0～4.2.2
-export const VERSION = '5.4.5';
+export const VERSION = '5.5.0';
 // 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'
 export const cmpVer = (a, b) => { const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] || 0) - (q[i] || 0); if (d) return d; } return 0; };
@@ -13,6 +13,10 @@ export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.
 // 更新說明卡（圖文）：一批更新合進 main 時，用次版號當 key 填寫（例如 '4.2'），玩家更新後第一次打開會跳出一次
 // 沒有這個次版號的卡就找主版號的 'N.0'。格式：'4.2': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
+  '5.5': { title: '5.5 版更新了！', items: [
+    { art: 'sparkle', text: '小農場有自己的主畫面圖示了。iPhone 想加到主畫面的話，設定的「備份」裡有把存檔搬過去的步驟。' },
+    { art: 'medal', text: '成就章最下面多了「額外的成就章」，看看自己收集了幾枚。' },
+  ] },
   '5.4': { title: '5.4 版更新了！', items: [
     { art: 'backpack', text: '背包的物品分成食物、特殊道具、礦物、珍藏和自創，每一類都可以收起來。' },
     { art: 'book', text: '只拿得到一次的珍藏，拿給動物看再多次也不會不見。' },
@@ -23,7 +27,7 @@ export const WHATS_NEW = {
     { art: 'medal', text: '設定裡看得到上次備份是幾天前，也能選多久提醒你備份一次。' },
   ] },
   '5.2': { title: '5.2 版更新了！', items: [
-    { art: 'camera', text: '相紙重新定價，從 5★ 起就買得到；證件照改用專屬的藍白漸層底，無印風拍起來不會霧霧的了。' },
+    { art: 'camera', text: '有些相紙變得更便宜了，證件照也換上專屬的藍白漸層底。' },
     { art: 'gift', text: '雜貨攤每一類可以收起來，背包上面的提示也收成一行「你有幾個新提示」，點一下才打開。' },
   ] },
   '5.1': { title: '5.1 版更新了！', items: [

@@ -151,8 +151,18 @@ for (const [label, rows] of Object.entries(FIX)) {
   const pets = S.creatures.filter(store.mine).length;
   for (let i = pets; i < 3; i++) S.creatures.push({ ...S.creatures[0], id: 'x' + i });
   S.meta.firstAt = 1; delete S.meta.backupNagAt; delete S.meta.backupDays; clear();
-  S.meta.backupAt = Date.now() - 6 * 864e5; if (bk.backupNudge()) fail('6 天前備份過（預設一週）就提醒了');
-  S.meta.backupAt = Date.now() - 8 * 864e5; if (!bk.backupNudge() || !sheetText().includes('要不要備份')) fail('8 天沒備份（預設一週）沒有提醒'); else console.log('   超過一週跳出提醒：' + sheetText().replace(/\s+/g, ' ').slice(0, 50));
+  // 5.5 沒選過間隔：照裝置建議（這裡是 iPhone Safari → 5 天；加到主畫面 → 一個月）
+  if (!/建議（5 天）/.test(bk.remindPicker().textContent)) fail('iPhone Safari 的建議間隔不是 5 天：' + bk.remindPicker().textContent);
+  S.meta.backupAt = Date.now() - 4 * 864e5; if (bk.backupNudge()) fail('iPhone Safari 4 天前備份過就提醒了');
+  S.meta.backupAt = Date.now() - 6 * 864e5; if (!bk.backupNudge() || !sheetText().includes('要不要備份')) fail('iPhone Safari 6 天沒備份（建議 5 天）沒有提醒'); else console.log('   iPhone Safari 超過 5 天跳出提醒：' + sheetText().replace(/\s+/g, ' ').slice(0, 50));
+  { const nav = g.navigator; Object.defineProperty(g, 'navigator', { value: { ...nav, standalone: true }, configurable: true });
+    clear(); S.meta.backupNagAt = 0; S.meta.backupAt = Date.now() - 20 * 864e5;
+    if (bk.backupNudge()) fail('主畫面版 20 天就提醒（建議一個月）');
+    if (!/建議（一個月）/.test(bk.remindPicker().textContent)) fail('主畫面版的建議間隔不是一個月');
+    S.meta.backupDays = 7; if (!bk.backupNudge()) fail('自己選了一週，20 天沒提醒（被建議值蓋掉）'); else console.log('   主畫面版建議一個月；自己選過的一週照樣保留');
+    Object.defineProperty(g, 'navigator', { value: nav, configurable: true });
+    delete S.meta.backupDays; clear(); S.meta.backupNagAt = 0; S.meta.backupAt = Date.now() - 6 * 864e5; bk.backupNudge(); clear(); }
+  S.meta.backupAt = Date.now() - 8 * 864e5;
   scan('備份提醒卡'); clear();
   if (bk.backupNudge()) fail('剛提醒過又提醒');
   S.meta.backupNagAt = 0; S.meta.backupDays = 30; if (bk.backupNudge()) fail('設成一個月，8 天就提醒');
@@ -213,6 +223,40 @@ for (const [label, rows] of Object.entries(FIX)) {
   if (n > 18 && !e1.includes(`裝不下的 ${n - 18} 隻會放回沼澤`)) fail('裝不下的沒寫放回沼澤');
   console.log(`   第一局抓到 ${n} 隻，紀錄 ${b1}；破紀錄局 ${S.meta.flyBest}`);
   document.querySelectorAll('.sheet').forEach(e => e.remove()); g.requestAnimationFrame = keepRAF; delete S.meta.devNight; S.meta.firefly = null;
+}
+// 5.5.0 額外的成就章、iPhone 匯出備份（取消不算備份過）、加到主畫面的提醒
+{
+  console.log('\n== 5.5 額外成就章、iPhone 備份');
+  const bk = await import(J + 'backup.js'), S = store.S;
+  const sheetText = () => [...document.querySelectorAll('.sheet')].map(e => e.textContent).join(' ');
+  const clear = () => document.querySelectorAll('.sheet-back').forEach(e => e.remove());
+  // 成就頁：三枚額外的成就章看得到，也算進總數
+  clear(); for (const id of ['draw5', 'fix', 'allmap']) if (!S.meta.badges.includes(id)) S.meta.badges.push(id);
+  ui.go('codex'); await tick();
+  const stats = document.querySelector('.stats')?.textContent || '';
+  const btn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('成就章')); btn?.click(); await tick();
+  const bt = sheetText();
+  if (!bt.includes('額外的成就章') || !bt.includes('農場有 5 位朋友') || !bt.includes('修改過一次畫像') || !bt.includes('打開所有地圖')) fail('成就頁看不到額外的成就章：' + bt.slice(-120));
+  else console.log('   成就頁：' + (stats.match(/成就章 \d+\/\d+/) || [''])[0] + '，額外的成就章 3 枚都列出來');
+  scan('成就頁'); clear();
+  // 能分享檔案的手機（iPhone）：取消不記、存下才記
+  const nav = g.navigator; let shareResult = 'abort';
+  Object.defineProperty(g, 'navigator', { value: { ...nav, canShare: () => true, share: async () => { if (shareResult === 'abort') { const e = new Error('cancel'); e.name = 'AbortError'; throw e; } } }, configurable: true });
+  const press = t => [...document.querySelectorAll('.sheet button')].find(b => b.textContent === t)?.click();
+  S.meta.backupAt = 1000; let p = bk.exportBackup(); for (let i = 0; i < 10; i++) await tick();
+  if (!sheetText().includes('備份檔做好了')) fail('iPhone 匯出沒有出現「備份檔做好了」：' + sheetText().slice(0, 60));
+  press('存下備份'); for (let i = 0; i < 5; i++) await tick();
+  if (S.meta.backupAt !== 1000) fail('在分享選單按取消，卻記成已備份');
+  if (!sheetText().includes('備份檔做好了')) fail('分享選單取消後，卡片不見了（應該留著可以再按）');
+  press('先不要'); const r1 = await p;
+  if (r1 !== false || S.meta.backupAt !== 1000) fail('按「先不要」卻記成已備份');
+  shareResult = 'ok'; p = bk.exportBackup(); for (let i = 0; i < 10; i++) await tick(); press('存下備份'); const r2 = await p;
+  if (r2 !== true || !(S.meta.backupAt > 1000)) fail('真的存下了卻沒有記成已備份'); else console.log('   iPhone 匯出：取消不算，存下才記成已備份');
+  // 主畫面提醒：Safari 裡有、從主畫面打開沒有
+  const hint = bk.homeHint(); if (!hint || !/匯出 zip/.test(hint.textContent) || !/匯入存檔/.test(hint.textContent)) fail('iPhone Safari 沒有加到主畫面、搬存檔的提醒');
+  Object.defineProperty(g, 'navigator', { value: { ...nav, standalone: true }, configurable: true });
+  if (bk.homeHint()) fail('從主畫面打開還在提醒加到主畫面'); else console.log('   主畫面提醒：Safari 有、主畫面沒有');
+  Object.defineProperty(g, 'navigator', { value: nav, configurable: true }); clear();
 }
 const src = fs.readdirSync(new URL('js/', ROOT)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL('js/' + f, ROOT), 'utf8')).join('\n');
 const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').replace(/Date\.parse\(r\.headers\.get\('Date'\)\)/g, ''); // 伺服器時間標頭是標準格式，可以
