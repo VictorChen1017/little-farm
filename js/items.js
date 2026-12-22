@@ -64,7 +64,7 @@ export const FOODS = {
   firefly: { n: '螢火蟲罐', i: 'firefly', aff: 3, full: 0, fx: 'obsess', d: '裝了幾隻螢火蟲的小玻璃罐，看著看著就入迷了。看完會把牠們放走。' },
   goldfly: { n: '金色螢火蟲', i: 'goldfly', aff: 6, full: 0, fx: 'glow', d: '沼澤裡難得一見的金色螢火蟲，給動物看會讓牠全身發金光。看完會放牠回家。' },
   chatlog: { n: '簡教授與陳市長的對話紀錄', i: 'chatlog', aff: 1, full: 0, fx: 'eyeroll', d: '讀著讀著，白眼就翻上去了。' },
-  latebell: { n: '郭老師的晚下課通知', i: 'latebell', aff: 0, full: 0, fx: 'faint', d: '「再講五分鐘就好」…' },
+  latebell: { n: '地圖學的晚下課通知', i: 'latebell', aff: 0, full: 0, fx: 'faint', d: '「再講五分鐘就好」…' },
   cookerdoll: { n: '閱覽室的電鍋娃娃', i: 'cookerdoll', aff: 3, full: 0, fx: 'happy', keep: true, d: '閱覽室那隻圓滾滾的電鍋娃娃，抱了會很開心。用了不會消失。' },
   resmap: { n: '研究用的地圖', i: 'resmap', aff: 1, full: 5, fx: 'chew', d: '一張很重要的研究用地圖…被當成點心了。' },
   alcohol: { n: '可食用消毒酒精', i: 'alcohol', aff: 0, full: 0, fx: 'drunk', d: '說是可食用…喝了會醉倒一下下，睡醒就沒事。' },

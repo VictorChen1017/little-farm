@@ -50,8 +50,14 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // 遊戲檔案先用手機裡存的版本；新版在背景下載好之後提示一下，下次打開就是新版
-  const had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('新版本準備好了，重新打開就會更新'); });
+  // 5.5：剛打開、還沒碰畫面（20 秒內）就換好新版的話，直接重新整理一次，打開一次就是新版；已經在玩了就只提示，不打斷
+  const had = !!navigator.serviceWorker.controller, t0 = Date.now(); let touched = false, reloading = false;
+  addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || reloading) return;
+    if (!touched && Date.now() - t0 < 20e3) { reloading = true; toast('換成新版本…'); setTimeout(() => location.reload(), 400); }
+    else toast('新版本準備好了，重新打開就會更新');
+  });
   // 等畫面載完再開始存檔案，不跟首次載入搶網路
   // 5.5：加到主畫面的遊戲常常好幾天沒真正關掉，從背景切回來時（最多半小時一次）也問一下有沒有新版
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
