@@ -28,10 +28,12 @@ export async function claimKey() {
     u.searchParams.delete('k'); history.replaceState(null, '', u.pathname + u.search + u.hash);
   } catch { }
 }
+const LAST_YEAR = 2026;
 async function isToday() {
   const y = new Date().getFullYear();
   if (S.meta.spSeen === y) return false;
   if (fakeBday()) return true;
+  if (y > LAST_YEAR) return false; // 6.1.1：只在今年播，明年起不再出現
   if (!S.meta.vip || !crypto.subtle) return false;
   const d = new Date(), md = String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   return DAYS.includes(await hs('lf-d:' + md));
