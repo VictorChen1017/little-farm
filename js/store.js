@@ -102,7 +102,7 @@ export const BADGE_HINT = {
 export const STAGES = [
   { name: '新手農夫', ids: ['first', 'feed', 'gift', 'spot', 'play', 'dress', 'hunt', 'craft', 'map'], stars: 10, items: { film_dot: 2 } },
   { name: '小小探險家', ids: ['codex', 'shop', 'sell', 'barter', 'craft5', 'quirk', 'salmon', 'rename', 'bname', 'photo'], stars: 15, items: { film_tape: 2 } },
-  { name: '農場好幫手', ids: ['letter', 'fish', 'gold', 'sellgold', 'acc', 'lv3', 'ten', 'buybooth', 'booth', 'free'], stars: 20, items: { film_night: 2 } },
+  { name: '農場好幫手', ids: ['letter', 'fish', 'gold', 'sellgold', 'acc', 'buybooth', 'booth', 'free'], stars: 20, items: { film_night: 2 } },
   { name: '大農場主', ids: ['custom', 'fix', 'rock'], stars: 30, items: { film_dot: 1, film_tape: 1, film_night: 1 } },
   // 6.1：第 5 階段，都是做一次就完成的新玩法（要等待、要累積的成就一律放隱藏成就，主線才不會卡住）
   { name: '農場的日常', ids: ['decor', 'share', 'upload'], stars: 30, items: { film_tape: 1, film_night: 1 } },
@@ -118,6 +118,8 @@ export const HIDDEN = {
   freefly: { name: '螢火蟲回家了', note: '把抓到的螢火蟲放走', stars: 5, items: { moonberry: 2 } },  // 抓螢火蟲結束選放走
   geologist: { name: '小小地質學家', note: '收齊了礦物標本冊', stars: 20, items: { film_night: 2 } }, // 20 種礦物全找到
   // 6.1：原本在第 4 階段、要等很久或只有晚上能做的，移到這裡
+  lv3: { name: '和一位朋友變成好朋友', note: '和一位朋友的親密度到了 3 顆心', stars: 5, items: { starcandy: 1 } },
+  ten: { name: '農場有 10 位朋友', note: '農場住了 10 位朋友', stars: 10, items: { film_tape: 1 } },
   twenty: { name: '農場有 20 位朋友', note: '農場住了 20 位朋友', stars: 15, items: { film_night: 1 } },
   five: { name: '每個生態區都有住民', note: '十個生態區都有朋友住', stars: 15, items: { film_tape: 1 } },
   lv5: { name: '和一位朋友親密度滿格', note: '和一位朋友親密度滿格', stars: 10, items: { starcandy: 2 } },
