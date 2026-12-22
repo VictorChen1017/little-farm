@@ -417,3 +417,6 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .up-bucket { top: 28px; left: 236px; width: 30px; height: 30px; }
 .up-f3 { top: 44px; left: 246px; animation: upf3 4s ease-in-out infinite; }
 @keyframes upf3 { 0%, 50% { opacity: 0; transform: none; } 56% { opacity: 1; transform: none; } 74% { opacity: 1; transform: translate(-112px, 66px); } 78% { transform: translate(-112px, 66px) scale(.85); } 84%, 92% { opacity: 1; transform: translate(-112px, 66px); } 100% { opacity: 0; transform: translate(-112px, 66px); } }
+
+/* 6.0.6 字體還沒下載好的提示（可以點） */
+.toast.fonthint { pointer-events: auto; font: inherit; color: inherit; cursor: pointer; }
