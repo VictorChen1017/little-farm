@@ -5,6 +5,7 @@ import { h, sheet, toast, blip } from './ui.js';
 import { rollLoot, rollPro, claim } from './items.js';
 import * as art from './art.js';
 import { coachOnce } from './coach.js';
+import { PRO, proTgt, proShot } from './huntmath.js';
 
 // 網路時間：讀取網站回應的 Date 標頭；離線時用手機時間
 let offset = 0;
@@ -33,7 +34,7 @@ export function openHunt(i, after) {
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const INFO = ['按住畫面往後拉弓，拉越多射越遠，弓上的紅色記號指向箭的方向。射進草叢就算中，射到閃閃發亮的地方會多一份獎勵。',
-    '挑戰模式：草叢跑得很快，箭要剛好射到草叢身上才算中，記得往它要跑去的方向射。射中拿兩份好東西，正中紅心拿三份，再加 2★。'];
+    '挑戰模式：草叢跑得很快，紅心標的是「現在放箭，箭飛到時草叢會在的地方」，瞄著紅心射。射進淡紅圈就算中，拿兩份好東西；正中紅心拿三份，再加 2★。'];
   const info = h('p', { class: 'muted small' }, INFO[0]);
   const modeRow = h('div', { class: 'row', style: 'justify-content:center' });
   const renderMode = () => modeRow.replaceChildren(...(proOk ? [['一般', false], ['挑戰', true]].map(([n, v]) => h('button', { class: 'chip' + (pro === v ? ' on' : ''), onclick: () => { if (shot || arrows < 3) return; pro = v; info.textContent = INFO[+v]; title.textContent = v ? '挑戰：草叢跑得好快！' : '草叢裡有動靜！'; renderMode(); } }, n))
@@ -43,7 +44,7 @@ export function openHunt(i, after) {
   let froze = null, shake = null, bits = [], arrows = 3, pull = null, shot = null, stuck = [], over = false, t = 0, last = performance.now(), alive = true;
   const s = sheet(h('div', { class: 'center' }, title, modeRow, cv, info), { onClose: () => { alive = false; } });
   const BX = W / 2, BY = H - 34, MAXP = 130, fx = bagFly(W, H, 'tl'); // 5.1 射中的東西也飛進背包
-  const tgtAt = tt => pro ? [W / 2 + Math.sin(tt * 2.3) * 112 + Math.sin(tt * 5.1) * 22, 118 + Math.sin(tt * 3.1) * 36] : [W / 2 + Math.sin(tt * 1.2) * 100 + Math.sin(tt * 2.7) * 16, 118 + Math.sin(tt * 1.7) * 26];
+  const tgtAt = tt => pro ? proTgt(tt) : [W / 2 + Math.sin(tt * 1.2) * 100 + Math.sin(tt * 2.7) * 16, 118 + Math.sin(tt * 1.7) * 26];
   const tgt = () => tgtAt(t);
   // 5.1 打獵畫面跟著林間小徑換季：春天嫩綠開小白花、夏天照舊、秋天黃葉、冬天積雪的草叢
   const SE = seasonNow().season, P = {
@@ -80,7 +81,14 @@ export function openHunt(i, after) {
       x.globalAlpha = fade;
       for (let k = -1; k <= 1; k++) leaf(tx + k * 14 + sh + Math.sin(t * 45 + k) * a, ty + Math.abs(k) * 6 + Math.cos(t * 40 + k) * a * .5, 13, C.tgt);
       if (!froze) art.draw(x, 'sparkle', tx + sh, ty - 18, 16);
-      if (pro && !froze) { x.strokeStyle = 'rgba(217,108,108,.7)'; x.lineWidth = 1.5; x.beginPath(); x.arc(tx + sh, ty, 10, 0, 7); x.stroke(); }
+      if (pro && !froze && !shot) { // 5.7.1 紅心畫在「現在放箭的話，箭飛到時草叢會在的地方」，外面淡淡一圈是射中的範圍；草叢和紅心之間連一條虛線
+        const [px, py] = proTgt(t + PRO.LEAD);
+        x.setLineDash([3, 4]); x.strokeStyle = 'rgba(217,108,108,.45)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(tx, ty); x.lineTo(px, py); x.stroke();
+        x.beginPath(); x.arc(px, py, PRO.HIT_R, 0, 7); x.stroke(); x.setLineDash([]);
+        x.fillStyle = 'rgba(217,108,108,.12)'; x.fill();
+        x.strokeStyle = 'rgba(217,108,108,.85)'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, PRO.BULL_R, 0, 7); x.stroke();
+        x.fillStyle = 'rgba(217,108,108,.85)'; x.beginPath(); x.arc(px, py, 2.5, 0, 7); x.fill();
+      }
       x.globalAlpha = 1;
     }
     // 射進草叢的箭：畫在前排葉子後面，再往裡鑽、淡出
@@ -140,7 +148,7 @@ export function openHunt(i, after) {
     const range = 30 + pw * 240;
     const to = [BX + Math.cos(ang) * range, BY + Math.sin(ang) * range];
     // 一般：落在草叢那一帶就算中（草叢當場停住）；挑戰：要射到箭飛到時草叢所在的位置附近
-    if (pro) { const fr = tgtAt(t + .35); shot = { to, ang, p: 0, fr, hit: Math.hypot(to[0] - fr[0], to[1] - fr[1]) < 24 }; }
+    if (pro) { const r = proShot(t, [BX, BY], to); shot = { to: r.to, ang, p: 0, fr: r.fr, hit: r.hit }; }
     else { shot = { to, ang, p: 0, hit: to[1] >= 48 && to[1] <= 196 }; if (shot.hit) froze = tgt(); }
     arrows--; modeRow.replaceChildren(); blip(300 + pw * 500, .12, 'triangle');
   };
@@ -150,14 +158,14 @@ export function openHunt(i, after) {
     if (hit) {
       over = true; blip(1040, .2); S.meta.huntHits = huntHits() + 1;
       if (pro) {
-        const bull = d < 10, got = [cl(rollPro()), cl(rollPro())]; if (bull) got.push(cl(rollPro()));
+        const bull = d < PRO.BULL_R, got = [cl(rollPro()), cl(rollPro())]; if (bull) got.push(cl(rollPro()));
         S.meta.stars += 2; got.push('小星星 ×2');
         return finish(bull ? '正中紅心！太厲害了！' : '挑戰成功，射中了！', got);
       }
       const got = [cl(rollLoot())]; if (d < 30) got.push(cl(rollLoot()));
       finish(d < 30 ? '正中沙沙作響的地方！' : '射進草叢了！', got);
     } else if (!arrows) { over = true; finish('沒射中…草叢裡掉出一點東西', [cl({ id: 'leaf', n: 1 })]); }
-    else { shot = null; toast(pro && ly >= 48 && ly <= 196 ? '差一點！往草叢要跑去的方向射射看' : ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
+    else { shot = null; toast(pro && ly >= 48 && ly <= 196 ? '差一點！瞄著紅心射射看' : ly > 196 ? '太近了，再多拉一點弓' : '太遠了，放鬆一點'); }
   }
   function finish(title, got) {
     (S.meta.gf ||= {}).hunted = 1; award('hunt'); done(i); // 射了就算（中不中都拿得到成就）
