@@ -25,13 +25,14 @@ const MAX_STROKES = 1500; // 再多通常是照片或風景，畫起來會卡、
 // c：框選範圍（原圖像素 {x, y, w, h}）；沒框就是整張
 const full = img => ({ x: 0, y: 0, w: img.width, h: img.height });
 export function convert(img, lv, c = full(img)) {
-  const L = LEVELS[lv], s = Math.min(2, L.P / Math.max(c.w, c.h));
+  const cut = c.w < img.width || c.h < img.height; // 框過範圍：邊上的線是使用者要的，不當紙邊、影子拿掉；小範圍放大多一點
+  const L = LEVELS[lv], s = Math.min(cut ? 4 : 2, L.P / Math.max(c.w, c.h));
   const w = Math.max(1, Math.round(c.w * s)), hh = Math.max(1, Math.round(c.h * s));
   const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
   const x = cv.getContext('2d', { willReadFrequently: true });
   x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(img, c.x, c.y, c.w, c.h, 0, 0, w, hh); // 透明底的 PNG 當白紙
   const f = Math.max(w, hh) / 1024, K = 512 * .92 / Math.max(w, hh);
-  return lineart(x.getImageData(0, 0, w, hh), { mode: 'guide', ink: INK, guideW: 5, scale: K, ox: (512 - w * K) / 2, oy: (512 - hh * K) / 2,
+  return lineart(x.getImageData(0, 0, w, hh), { dropBorder: !cut, mode: 'guide', ink: INK, guideW: 5, scale: K, ox: (512 - w * K) / 2, oy: (512 - hh * K) / 2,
     eps: L.eps, minLen: Math.round(L.ml * f), spur: Math.max(3, Math.round(6 * f)), fillR: Math.max(4, Math.round(11 * f)), minArea: Math.round(30 * f * f) });
 }
 const loadImg = file => new Promise((ok, no) => { const url = URL.createObjectURL(file), im = new Image(); im.onload = () => ok({ im, url }); im.onerror = () => { URL.revokeObjectURL(url); no(); }; im.src = url; });
