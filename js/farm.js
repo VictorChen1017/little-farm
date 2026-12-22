@@ -755,7 +755,7 @@ export function mount(view) {
     if (count(id) <= 0) return;
     take(id, 1);
     const d = { id, b: bid, x: clampX((cam + W / 2 - ci * BW) / BW), y: .45, s: 1, f: 1 };
-    S.meta.decor.push(d); dsel = d; saveMeta(); blip(880, .1, 'triangle'); renderTray();
+    S.meta.decor.push(d); award('decor'); dsel = d; saveMeta(); blip(880, .1, 'triangle'); renderTray();
   }
 
   // ---- 觸控

@@ -93,7 +93,7 @@ export function mount(view, focusId) {
         h('button', { class: 'btn primary grow', onclick: () => shareImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '分享'),
         h('button', { class: 'btn grow', onclick: () => saveImage(url, dlName(`${S.meta.owner || '我'}的小屋-${c.name || '小動物'}的圖鑑`)) }, '下載圖片'))));
   }
-  // 成就章：四個階段，前一階段全部完成才看得到下一階段；完成一階段可以領獎勵
+  // 成就章：五個階段，前一階段全部完成才看得到下一階段；完成一階段可以領獎勵
   function badges() {
     checkBadges(); S.meta.stageGot ||= [];
     const got = id => S.meta.badges.includes(id), body = h('div', {});

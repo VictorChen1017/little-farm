@@ -4,7 +4,7 @@
 // 種類 t：'a' 分享複本（朋友收養一份，原主不變）、'l' 借住（原主那邊標成借住中）、'r' 回寄碼（朋友送回家時產生）。
 // 存檔只加欄位：c.adopted = { from, src, at }（收養來的複本）、c.away = { k, at }（借出去了）、
 // c.guest = { from, k, src, at, aff0 }（借住在我家的客人）；S.meta.sentHome = [{ k, name, code, at }]（最近產生的回寄碼，防止沒複製到）。
-import { S, uid, saveC, saveD, saveMeta, diary, deleteCreature } from './store.js';
+import { S, uid, saveC, saveD, saveMeta, diary, deleteCreature, award } from './store.js';
 import { h, sheet, toast, confirmSheet, go, fmtDate, saveImage, dlName, IS_IOS } from './ui.js';
 import { BASES, BIOMES, MOVES } from './bases.js';
 import { ACC, thumb } from './acc.js';
@@ -163,6 +163,7 @@ async function copy(text) {
 // 顯示卡片（5.3.0）：卡片圖＋分享卡片／存到相簿；代碼放在下面「用代碼分享」裡（卡片裝不下代碼時直接打開）
 // card = makeShareCard 的 Promise（回寄卡要在客人離開前先畫好）
 function codeSheet(title, note, code, onClose, card, { kind = 'a', name = '', preview = null } = {}) {
+  if (kind === 'a' || kind === 'l') award('share');
   const text = shareText(code, kind, name);
   const link = linkOf(code), ta = h('textarea', { class: 'input codebox', readonly: true, rows: 4 }); ta.value = code;
   ta.addEventListener('focus', () => ta.select());
