@@ -44,7 +44,7 @@ export function uploadSheet() {
   const cache = [];
   const area = () => crop || full(img);
   const fit = c => { const K = N * .92 / Math.max(c.w, c.h); return { K, ox: (N - c.w * K) / 2, oy: (N - c.h * K) / 2 }; };
-  const N = 512, cv = h('canvas', { class: 'up-prev' }); cv.width = cv.height = N;
+  const N = 512, cv = h('canvas', { class: 'up-prev', role: 'img', 'aria-label': '轉換預覽' }); cv.width = cv.height = N;
   const cx = cv.getContext('2d');
   const empty = h('div', { class: 'up-empty' }, el('paper', 44), h('span', { class: 'muted small' }, '還沒選圖'));
   const status = h('p', { class: 'muted small center up-status' }, '手繪拍照、線稿、繪圖 App 截圖都可以，白底或淺色紙最清楚。');
