@@ -1,3 +1,4 @@
+import { ensureReq, reqOf, reqEvent, askText, progress, canHand, hand, isItem, goHint } from './request.js';
 import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull, curMood, addMood, curEnergy, addEnergy } from './store.js';
 import { FOODS, food, count, take, give, claim, iconEl, drawIcon, MATS, SPOTS, SPOT_CD, nameOf, COMMON, rollSpot, isKeep } from './items.js';
 import { BUSHES, ready, readyCount, openHunt, fmtLeft, netNow } from './hunt.js';
@@ -285,6 +286,7 @@ export function renameBiome(i, after) {
   setTimeout(() => inp.focus(), 50);
 }
 export function mount(view) {
+  ensureReq();
   const wrap = h('div', { class: 'farm' }), cv = h('canvas', { class: 'farm-cv' });
   const ICON = { snow: 'snowflake', taiga: 'pine', house: 'house', meadow: 'flower', forest: 'tree', swamp: 'reedicon', river: 'river', pond: 'lotus', savanna: 'acacia', desert: 'cactus' }, ICONS = BIOMES.map(b => ICON[b.id] || 'flower'), NB = BIOMES.length, FI = BIOMES.findIndex(b => b.id === 'forest');
   const curB = () => Math.max(0, Math.min(NB - 1, Math.floor((cam + W / 2) / BW)));
@@ -507,6 +509,7 @@ export function mount(view) {
     }
     if (r.noteT > 0) { r.noteT -= dtNow; x.globalAlpha = Math.min(1, r.noteT * 2); bubble(sx, topY - 44 - (3.2 - r.noteT) * 6, r.note); x.globalAlpha = 1; }
     // 還沒收過第一份禮物（新手）時，睡著也會冒出禮物，晚上開始玩不會卡住
+    if (!daily(r.c).gift && reqOf(r.c.id)) art.draw(x, 'letter', sx, topY - 30 + Math.sin(T * 2.4) * 2, 24); // 6.2 有小委託：頭上一封小信
     if (daily(r.c).gift && (r.state !== 'sleep' || !S.meta.badges.includes('gift'))) { const gy = topY - 24 + Math.sin(T * 3) * 3; art.draw(x, 'gift', sx, gy - 10, 30); r.gift = [sx - 18, gy - 30, sx + 18, gy + 6]; } else r.gift = null;
   }
   const BUSH_X = [.22, .52, .8], bushPos = j => [FI * BW + BW * BUSH_X[j], GT + (GB - GT) * (j === 1 ? .32 : .62)];
@@ -790,7 +793,7 @@ export function mount(view) {
     if (drag.deco) { drag.deco.x = clampX(drag.deco.x + dx / BW); drag.deco.y = clampY(drag.deco.y + dy / (H - GT)); }
     else if (drag.r && drag.dist > 12) {
       drag.petAcc += Math.hypot(dx, dy);
-      if (drag.petAcc > 70) { drag.petAcc = 0; burst(drag.r, 'heart', 1); blip(700 + Math.random() * 200, .1); drag.r.happy = 3; if (drag.r.state !== 'sleep') { drag.r.state = 'act'; drag.r.act = ['wiggle', '好舒服～', 'heart']; drag.r.timer = drag.r.actDur = 1.2; } if (addAff(drag.r.c, 1) && !drag.r.c._pet) { drag.r.c._pet = 1; } }
+      if (drag.petAcc > 70) { drag.petAcc = 0; burst(drag.r, 'heart', 1); blip(700 + Math.random() * 200, .1); drag.r.happy = 3; if (drag.r.state !== 'sleep') { drag.r.state = 'act'; drag.r.act = ['wiggle', '好舒服～', 'heart']; drag.r.timer = drag.r.actDur = 1.2; } if (addAff(drag.r.c, 1) && !drag.r.c._pet) { drag.r.c._pet = 1; } reqEvent('pet', drag.r.c); }
     } else if (!drag.r) { cam -= dx; vel = dx / Math.max(1, e.timeStamp - drag.lt) * 1000; drag.lt = e.timeStamp; }
     drag.lx = e.clientX; drag.ly = e.clientY;
   });
@@ -871,6 +874,7 @@ export function mount(view) {
         h('h3', {}, c.name), h('div', { class: 'muted' }, `${b.name}・${mood(r)}`),
         h('div', { class: 'hearts' }, '♥'.repeat(lv) + '♡'.repeat(5 - lv)),
         ...statBars(c, fl))),
+      reqBox(),
       h('div', { class: 'grid4', 'data-coach': 'pet-grid' },
         h('button', { class: 'btn', 'data-coach': 'pet-give', onclick: () => giveMenu() }, ...ib('cookie', '給牠')),
         h('button', { class: 'btn', 'data-coach': 'pet-play', onclick: playMenu }, ...ib('ball', '玩耍')),
@@ -882,6 +886,12 @@ export function mount(view) {
         h('button', { class: 'btn', onclick: pocket }, ...ib('pouch', '收起來'))),
       h('p', { class: 'muted small', 'data-coach': 'pet-tip' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
     (S.meta.gf ||= {}).card = 1; coachOnce('pet');
+    function reqBox() { // 6.2 小委託
+      const q = reqOf(c.id); if (!q) return null;
+      return h('div', { class: 'card req-card' }, h('b', {}, '小委託'), h('p', { class: 'small' }, `「${askText(q, c)}」`),
+        h('div', { class: 'row between' }, h('span', { class: 'muted small' }, progress(q) || goHint[q.kind] || ''),
+          isItem(q) ? h('button', { class: 'btn small' + (canHand(q) ? ' primary' : ''), disabled: !canHand(q), onclick: () => { if (hand(q)) { s.close(); r.state = 'act'; r.act = ['jump', '謝謝你！', 'heart']; r.timer = r.actDur = 2.4; burst(r, 'heart', 4); } } }, '交給牠') : null));
+    }
     function giveMenu() {
       const QUIRK = QUIRK_FX; void ['doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
       const cat = k => !FOODS[k] ? 'custom' : QUIRK.includes(FOODS[k].fx) ? 'fun' : 'food';
@@ -920,7 +930,7 @@ export function mount(view) {
         const t = ta.value.trim(); if (!t) return ta.focus();
         c.letters ||= []; c.letters.unshift({ t: Date.now(), text: t });
         const dl = daily(c); if (!dl.letter) { dl.letter = 1; addAff(c, 3); }
-        diary(c, '收到了你寫的卡片，偷偷收進小窩'); saveC(c); award('letter'); s.close();
+        diary(c, '收到了你寫的卡片，偷偷收進小窩'); saveC(c); award('letter'); s.close(); reqEvent('letter', c);
         r.state = 'act'; r.act = ['jump', '謝謝你！', 'letter']; r.timer = r.actDur = 2.4; burst(r, 'letter', 3); blip(880);
       } }, '寄出'));
       ta.focus();
@@ -931,7 +941,7 @@ export function mount(view) {
         h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel())));
     }
     function play() {
-      s.close(); award('play'); addMood(c, 10); saveC(c); const i = biomeIdx(c), e = pick(TOYS);
+      s.close(); award('play'); addMood(c, 10); saveC(c); reqEvent('play', c); const i = biomeIdx(c), e = pick(TOYS);
       const t = { e, x: Math.min(Math.max(r.x + (Math.random() < .5 ? -1 : 1) * (80 + Math.random() * 80), i * BW + 40), (i + 1) * BW - 40), y: GT + 40 + Math.random() * (GB - GT - 50), r };
       toys = toys.filter(o => o.r !== r); toys.push(t);
       r.state = 'chase'; r.tx = t.x; r.ty = t.y;

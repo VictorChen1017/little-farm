@@ -138,6 +138,7 @@ textarea.input.codebox { width: 100%; min-height: 96px; font: 13px/1.35 ui-monos
 .loot { list-style: none; padding: 0; font-size: 19px; } .loot li { margin: 6px 0; }
 .lack { color: #c45a5a; } .card.dim { opacity: .6; }
 .hunt-card { margin: 10px 0; }
+.req-card { margin: 10px 0; } .req-card .req-row { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #d9c9ae; } .req-card p { margin: 4px 0; }
 #tabs button { font-size: 12px; } #tabs button b { font-size: 20px; }
 /* 教學 */
 .tut { text-align: center; } .tut p { line-height: 1.6; text-align: left; }

@@ -1,3 +1,4 @@
+import { reqEvent } from './request.js';
 import { S, saveC, saveMeta, award, daily, addMood } from './store.js';
 import { h, go, toast, confirmSheet, blip, ib } from './ui.js';
 import { ACC, ACC_ORDER, drawItem, drawCreature, thumb } from './acc.js';
@@ -45,7 +46,7 @@ export function mount(view, cid) {
 
   function add(a) {
     outfit().push({ a, x: Math.round(s.ox + s.w * .68), y: Math.round(s.oy + 35), s: 1, r: 0 });
-    sel = outfit().length - 1; save(); draw(); award('dress'); blip(880);
+    sel = outfit().length - 1; save(); draw(); award('dress'); reqEvent('dress', c); blip(880);
   }
   const slots = h('div', { class: 'row', 'data-coach': 'w-slots' });
   function renderSlots() {

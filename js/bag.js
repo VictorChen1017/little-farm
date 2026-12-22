@@ -1,3 +1,4 @@
+import { ensureReq, reqList, askText, progress, canHand, hand, isItem, decline, goHint } from './request.js';
 import { S, saveMeta, uid, award, todayStr, visible } from './store.js';
 import { h, go, sheet, toast, confirmSheet, blip } from './ui.js';
 import { MATS, FOODS, RECIPES, FX_LABEL, CUSTOM_ICONS, WEARS, count, give, take, canCraft, known, nameOf, iconEl, food, SHOP, SHOP_DAILY, SELL, SELL_DAILY, MAT_SRC, isKeep, ITEM_GROUPS, itemGroup, SELL_MATS, SELL_MAT_DAILY, BARTER, BARTER_DAILY, SPECIAL, SPECIAL_PRICE, COMMON, FILMS, filmPrice } from './items.js';
@@ -39,7 +40,15 @@ export function mount(view) {
     );
     const tabs = h('div', { class: 'row' }, ...[['items', '物品'], ['mats', '材料'], ['craft', '合成'], ['shop', '雜貨攤'], ['custom', '自創']].map(([k, n]) =>
       h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
-    page.replaceChildren(h('h2', {}, '背包'), hunt, tabs, ({ items, mats, craft, shop, custom })[tab]());
+    ensureReq();
+    const reqs = reqList().map(q => [q, S.creatures.find(c => c.id === q.cid)]).filter(([, c]) => c);
+    const reqCard = reqs.length ? h('div', { class: 'card req-card' }, h('b', {}, '小委託'), h('span', { class: 'muted small' }, '　朋友們拜託你的事，不急，也可以婉拒'),
+      ...reqs.map(([q, c]) => h('div', { class: 'req-row' }, h('div', { class: 'small' }, h('b', {}, c.name), `：「${askText(q, c)}」`),
+        h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'muted small grow' }, progress(q) || goHint[q.kind] || ''),
+          isItem(q) ? h('button', { class: 'btn small' + (canHand(q) ? ' primary' : ''), disabled: !canHand(q), onclick: () => { if (hand(q)) render(); } }, '交給牠')
+            : h('button', { class: 'btn small primary', onclick: async () => { const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, '去找牠'),
+          h('button', { class: 'btn small ghost', onclick: () => confirmSheet(`婉拒 ${c.name} 的委託？`, '婉拒', () => { decline(q); toast(`${c.name} 說沒關係，下次再拜託你`); render(); }) }, '婉拒'))))) : null;
+    page.replaceChildren(h('h2', {}, '背包'), hunt, reqCard, tabs, ({ items, mats, craft, shop, custom })[tab]());
     if (tab === 'shop') coachOnce('shop');
   }
   const cell = (id, n, on) => h('button', { class: 'acc', onclick: on }, iconEl(id, 40), h('span', {}, nameOf(id)), n != null ? h('span', { class: 'muted small' }, `×${n}`) : null);
