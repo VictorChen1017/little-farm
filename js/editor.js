@@ -28,7 +28,9 @@ export function mount(view, opts) {
   const isAcc = d.kind === 'acc' || d.kind === 'item'; // 飾品、自創道具：單一圖層、沒有底稿
   const rev0 = d.rev || 0, snap0 = JSON.stringify(d.ops);
   let tool = 'pen', brush = lastBrush, color = lastColor, size = lastSize, layer = 'body', guideOn = !isAcc && !!BASES[d.base]?.shapes.length;
-  let redo = [], stroke = null, saveT = 0, raf = 0, dead = false;
+  // 上一步／下一步：一般一筆就是一步；「＋底稿線條」一次加很多筆、「回到上一版」整張換掉，這兩種記在 acts，整個動作一起還原（5.6）
+  // acts 的 end = 做完時 d.ops 的長度，對得上才代表它在最上面；redo 裡放 { ops: [...] } 或 { replace: 換上的 ops }
+  let redo = [], acts = [], stroke = null, saveT = 0, raf = 0, dead = false;
   const R = 2, L = makeLayers(R); replay(L, d.ops);
   const N = SIZE * R;
 
@@ -62,7 +64,7 @@ export function mount(view, opts) {
   function changed() {
     d.rev = (d.rev || 0) + 1;
     clearTimeout(saveT); saveT = setTimeout(() => saveD(d), 400);
-    undoB.disabled = !d.ops.length; redoB.disabled = !redo.length;
+    undoB.disabled = !d.ops.length && !acts.length; redoB.disabled = !redo.length;
   }
   const flush = () => { clearTimeout(saveT); return dead || !S.drawings.has(d.id) ? Promise.resolve() : saveD(d); };
 
@@ -166,8 +168,18 @@ export function mount(view, opts) {
   };
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 
-  function undo() { if (!d.ops.length) return; redo.push(d.ops.pop()); replay(L, d.ops); redraw(); changed(); }
-  function redoF() { if (!redo.length) return; const op = redo.pop(); d.ops.push(op); drawOp(L, op); redraw(); changed(); }
+  function undo() {
+    const a = acts.at(-1);
+    if (a && a.end === d.ops.length) { acts.pop(); if (a.prev) { redo.push({ replace: d.ops }); d.ops = a.prev; } else redo.push({ ops: d.ops.splice(d.ops.length - a.n) }); }
+    else if (d.ops.length) redo.push({ ops: [d.ops.pop()] }); else return;
+    replay(L, d.ops); redraw(); changed();
+  }
+  function redoF() {
+    const r = redo.pop(); if (!r) return;
+    if (r.replace) { acts.push({ prev: d.ops, end: r.replace.length }); d.ops = r.replace; replay(L, d.ops); }
+    else { d.ops.push(...r.ops); if (r.ops.length > 1) acts.push({ n: r.ops.length, end: d.ops.length }); for (const op of r.ops) drawOp(L, op); }
+    redraw(); changed();
+  }
 
   // ---- 工具列
   const undoB = h('button', { class: 'tool', onclick: undo, title: '復原' }, '↶');
@@ -208,13 +220,14 @@ export function mount(view, opts) {
   if (layerRow) { setLayer('body'); layerRow.querySelectorAll('.chip')[3]?.classList.toggle('on', guideOn); }
 
   function applyGuide() {
-    for (const op of guideOps(d.base)) { d.ops.push(op); drawOp(L, op); }
+    const ops = guideOps(d.base); for (const op of ops) { d.ops.push(op); drawOp(L, op); }
+    if (ops.length) acts.push({ n: ops.length, end: d.ops.length });
     redo = []; redraw(); changed();
-    toast('已加上底稿線條，可以擦掉或改顏色');
+    toast('已加上底稿線條，可以擦掉、改顏色，或按上一步整個拿掉');
   }
   function rollback() {
     confirmSheet('要回到上一次存的版本嗎？目前的樣子會被取代。', '回到上一版', () => {
-      d.ops = d.history.shift(); redo = []; replay(L, d.ops); redraw(); changed(); toast('回到上一版了');
+      const prev = d.ops; d.ops = d.history.shift(); acts.push({ prev, end: d.ops.length }); redo = []; replay(L, d.ops); redraw(); changed(); toast('回到上一版了');
     });
   }
   function help() {
@@ -248,7 +261,7 @@ export function mount(view, opts) {
     layerRow,
     opts.del ? h('div', { class: 'row end' }, h('button', { class: 'btn small warn', onclick: () => confirmSheet('確定要刪除嗎？刪掉就找不回來囉。', '刪除', async () => { clearTimeout(saveT); dead = true; opts.del(); }) }, artEl('trash', 20), ' 刪除這張')) : null);
   view.append(root);
-  undoB.disabled = !d.ops.length; redoB.disabled = true;
+  undoB.disabled = !d.ops.length && !acts.length; redoB.disabled = true;
   composite();
 
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };

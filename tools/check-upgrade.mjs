@@ -258,6 +258,27 @@ for (const [label, rows] of Object.entries(FIX)) {
   if (bk.homeHint()) fail('從主畫面打開還在提醒加到主畫面'); else console.log('   主畫面提醒：Safari 有、主畫面沒有');
   Object.defineProperty(g, 'navigator', { value: nav, configurable: true }); clear();
 }
+// 5.6.0 畫畫頁「＋底稿線條」整個可以用上一步拿掉、下一步加回來；回到上一版也能上一步
+{
+  console.log('\n== 5.6 底稿線條的上一步');
+  const S = store.S, { BASES } = await import(J + 'bases.js');
+  const base = Object.keys(BASES).find(k => BASES[k].shapes?.length > 3);
+  const d = { id: 'undo-test', kind: 'creature', base, ops: [{ t: 'stroke', l: 'body', color: '#000', width: 5, points: [[10, 10, 1], [20, 20, 1]] }], history: [[]], rev: 1, createdAt: 1 };
+  S.drawings.set(d.id, d); document.querySelectorAll('.sheet-back').forEach(e => e.remove());
+  ui.go('editor', { drawingId: d.id, title: '測試', done() { }, back() { } }); await tick();
+  const btn = t => [...document.querySelectorAll('button')].find(b => b.textContent.includes(t) || b.title === t);
+  const n0 = d.ops.length; btn('＋底稿線條').click(); const n1 = d.ops.length;
+  if (n1 <= n0 + 1) fail('＋底稿線條沒有加上多筆線條');
+  btn('復原').click(); if (d.ops.length !== n0) fail(`加上底稿後按一次上一步，應該回到 ${n0} 筆，現在 ${d.ops.length} 筆`);
+  btn('重做').click(); if (d.ops.length !== n1) fail(`下一步應該加回底稿 ${n1} 筆，現在 ${d.ops.length} 筆`);
+  btn('復原').click(); btn('復原').click(); if (d.ops.length !== 0) fail('底稿拿掉後再上一步，原本那一筆沒有拿掉');
+  btn('重做').click(); btn('重做').click(); if (d.ops.length !== n1) fail('連按兩次下一步沒有回到加完底稿的樣子');
+  btn('回到上一版').click(); await tick(); [...document.querySelectorAll('.sheet button')].find(b => b.textContent === '回到上一版')?.click(); await tick();
+  if (d.ops.length !== 0) fail('回到上一版沒有換成上一版');
+  btn('復原').click(); if (d.ops.length !== n1) fail('回到上一版後按上一步，沒有回到換之前的樣子');
+  if (!bad) console.log(`   底稿 ${n1 - n0} 筆：上一步一次拿掉、下一步一次加回；回到上一版也能上一步`);
+  ui.go('farm'); S.drawings.delete(d.id); document.querySelectorAll('.sheet-back').forEach(e => e.remove());
+}
 const src = fs.readdirSync(new URL('js/', ROOT)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL('js/' + f, ROOT), 'utf8')).join('\n');
 const code = src.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n').replace(/Date\.parse\(r\.headers\.get\('Date'\)\)/g, ''); // 伺服器時間標頭是標準格式，可以
 if (/Date\.parse\(/.test(code)) fail('程式裡有 Date.parse（iPhone Safari 對 YYYY-M-D 會 NaN）');
