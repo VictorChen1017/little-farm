@@ -379,7 +379,7 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 /* 6.0 上傳畫稿（js/upload.js） */
 .upbox h3 { margin: 0; }
 .up-stage { position: relative; width: min(280px, 70vw); aspect-ratio: 1; margin: 6px auto 0; border: 2px solid #d8cfc2; border-radius: 12px; background: #fffdf7; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.up-prev { width: 100%; height: 100%; }
+.up-prev { width: 100%; height: 100%; } .up-prev.cropping { touch-action: none; cursor: crosshair; }
 .up-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .up-status { min-height: 2.8em; margin: 6px 0; }
 .up-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; } .up-row > .small { flex: 0 0 4.6em; }

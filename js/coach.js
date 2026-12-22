@@ -86,7 +86,7 @@ function start(...args) {
   if (first) paid[args[0]] = 1; // 獎勵另外記，重看時清掉 seen 也不會再送
   for (const [id, n] of prize) if (id === '★') S.meta.stars += n; else give(id, n);
   saveMeta();
-  let i = 0, raf = 0, alive = true, rect = null, slideT = 0;
+  let i = 0, raf = 0, alive = true, rect = null, slideT = 0, refixT = 0;
   const hole = h('div', { class: 'coach-hole' }), arrow = h('div', { class: 'coach-arrow' }),
     finger = h('div', { class: 'coach-finger' }, el('hand', 40)),
     title = h('b', {}), text = h('p', {}), cnt = h('span', { class: 'muted small' }),
@@ -112,7 +112,12 @@ function start(...args) {
   }
   function place() {
     if (!alive) return;
-    const r = measure(), vw = innerWidth, vh = innerHeight, p = 8;
+    const vw = innerWidth, vh = innerHeight, p = 8; let r = measure();
+    // 6.0.3：目標被捲到畫面外（例如提示出現前玩家剛好往下捲）→ 再捲回來；還沒回來之前提示框放中間，「跳過」一定按得到
+    if (r && (r.bottom < 24 || r.top > vh - 24)) {
+      const now = performance.now(); if (now - refixT > 600) { refixT = now; const t = steps[i].t?.(); if (t?.scrollIntoView) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      r = null;
+    }
     root.classList.toggle('nohole', !r);
     const bh = bub.offsetHeight, bw = Math.min(340, vw - 24);
     bub.style.width = bw + 'px';
@@ -121,7 +126,7 @@ function start(...args) {
       Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px' });
       const cx = x + w / 2, below = vh - safeB - (y + hh) >= bh + 70 || y - safeT < bh + 70 && vh - (y + hh) > y;
       const by = below ? Math.min(vh - safeB - bh - 10, y + hh + 58) : Math.max(safeT + 10, y - bh - 58);
-      bub.style.top = by + 'px'; bub.style.left = Math.max(12, Math.min(vw - bw - 12, cx - bw / 2)) + 'px';
+      bub.style.top = Math.max(safeT + 10, Math.min(vh - safeB - bh - 10, by)) + 'px'; bub.style.left = Math.max(12, Math.min(vw - bw - 12, cx - bw / 2)) + 'px';
       arrow.style.left = Math.max(16, Math.min(vw - 50, cx - 17)) + 'px';
       arrow.style.top = (below ? y + hh + 4 : y - 52) + 'px'; arrow.classList.toggle('up', below);
       finger.style.left = cx - 20 + 'px'; finger.style.top = y + hh / 2 - 6 + 'px';
