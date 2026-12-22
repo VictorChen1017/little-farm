@@ -276,6 +276,19 @@ function seasonDeco(x, id, BW, H, GT, gy, rnd) {
 }
 
 // 5.1 四項屬性：肚子、心情、精神三條，愛心另外顯示
+// 6.4.1 摸摸的樣子依動物種類：數值、次數都一樣，只換名稱和特效
+const PET_STYLE = {
+  fur: { n: '梳梳毛', fx: 'sparkle', say: ['好舒服～', '毛變得蓬蓬的！'] },
+  shell: { n: '擦擦殼', fx: 'sparkle', say: ['亮晶晶～', '殼好乾淨！'] },
+  water: { n: '潑潑水', fx: 'drop', say: ['好涼～', '再潑一下！'] },
+  feather: { n: '順順羽毛', fx: 'feather', say: ['羽毛好整齊～', '輕飄飄的！'] },
+  scale: { n: '拍拍背', fx: 'heart', say: ['嘿嘿～', '好癢喔！'] },
+  any: { n: '摸摸', fx: 'heart', say: ['好舒服～', '再摸一下！'] },
+};
+const PET_KIND = { cat: 'fur', dog: 'fur', rabbit: 'fur', deer: 'fur', bear: 'fur', polarbear: 'fur', zebra: 'fur', giraffe: 'fur', antelope: 'fur',
+  turtle: 'shell', beetle: 'shell', salmon: 'water', tilapia: 'water', cod: 'water', seal: 'water', hippo: 'water',
+  penguin: 'feather', dragonfly: 'feather', gecko: 'scale', newt: 'scale', frog: 'scale', snake: 'scale' };
+export const petStyle = c => PET_STYLE[PET_KIND[c.base]] || PET_STYLE.any;
 // 6.3 數值的實際效果，寫在小卡上
 export function effLine(c, fl = curFull(c)) {
   const on = [fl >= 70 && '吃飽飽：禮物多送一份材料', curMood(c) >= 80 && '心情很好：親密度加得更多', curEnergy(c) >= 70 && '精神很好：更常跳來跳去'].filter(Boolean);
@@ -530,7 +543,7 @@ export function mount(view) {
       if (kd === 'blush') art.draw(x, 'blush', sx + r.face * s.w * k * .12, topY + s.h * k * scy * .3, 40);
       if (kd === 'sneeze' && r.timer < r.actDur * .45 && !r.sneezed) { r.sneezed = 1; burst(r, 'drop', 5); blip(700, .15); }
     }
-    if (r.pops?.length) { x.save(); x.font = 'bold 15px Iansui, sans-serif'; x.textAlign = 'center'; r.pops = r.pops.filter(p => (p.t -= dtNow) > 0); r.pops.forEach((p, j) => { x.globalAlpha = Math.min(1, p.t * 1.5); x.lineWidth = 3; x.strokeStyle = '#fffaf0'; const py = topY + 10 - (1.6 - p.t) * 22 - j * 18, px = sx + 58; x.strokeText(p.text, px, py); x.fillStyle = '#c0613f'; x.fillText(p.text, px, py); }); x.restore(); }
+    if (r.pops?.length) { x.save(); x.font = 'bold 15px Iansui, sans-serif'; x.textAlign = 'center'; r.pops = r.pops.filter(p => (p.t -= dtNow) > 0); r.pops.forEach((p, j) => { x.globalAlpha = Math.min(1, p.t * 1.5); x.lineWidth = 3; x.strokeStyle = '#fffaf0'; const py = topY - 62 - (1.6 - p.t) * 22 - j * 18, px = sx; x.strokeText(p.text, px, py); x.fillStyle = '#c0613f'; x.fillText(p.text, px, py); }); x.restore(); }
     if (r.noteT > 0) { r.noteT -= dtNow; x.globalAlpha = Math.min(1, r.noteT * 2); bubble(sx, topY - 44 - (3.2 - r.noteT) * 6, r.note); x.globalAlpha = 1; }
     // 還沒收過第一份禮物（新手）時，睡著也會冒出禮物，晚上開始玩不會卡住
     if (!daily(r.c).gift && reqOf(r.c.id)) art.draw(x, 'letter', sx, topY - 30 + Math.sin(T * 2.4) * 2, 24); // 6.2 有小委託：頭上一封小信
@@ -817,7 +830,7 @@ export function mount(view) {
     if (drag.deco) { drag.deco.x = clampX(drag.deco.x + dx / BW); drag.deco.y = clampY(drag.deco.y + dy / (H - GT)); }
     else if (drag.r && drag.dist > 12) {
       drag.petAcc += Math.hypot(dx, dy);
-      if (drag.petAcc > 70) { drag.petAcc = 0; burst(drag.r, 'heart', 1); blip(700 + Math.random() * 200, .1); drag.r.happy = 3; if (drag.r.state !== 'sleep') { drag.r.state = 'act'; drag.r.act = ['wiggle', '好舒服～', 'heart']; drag.r.timer = drag.r.actDur = 1.2; } if (addAff(drag.r.c, 1) && !drag.r.c._pet) { drag.r.c._pet = 1; } reqEvent('pet', drag.r.c); goalEvent('pet'); }
+      if (drag.petAcc > 70) { drag.petAcc = 0; petOnce(drag.r); }
     } else if (!drag.r) { cam -= dx; vel = dx / Math.max(1, e.timeStamp - drag.lt) * 1000; drag.lt = e.timeStamp; }
     drag.lx = e.clientX; drag.ly = e.clientY;
   });
@@ -832,6 +845,16 @@ export function mount(view) {
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
   function note(r, text) { r.note = text; r.noteT = 3.2; }
+  // 6.3.1 摸摸：在動物身上滑動，和小卡「玩耍」裡的「摸摸」是同一個動作、同一套規則。
+  // 每一下：親密度 +1（每日上限照舊）；心情 +2，每隻每天最多從摸摸拿到 12 點心情。
+  // 名稱和特效依動物種類變化（Victor：有些動物沒有毛），數值和次數都一樣；自創、上傳的用通用「摸摸」
+  function petOnce(r, long) {
+    const c = r.c, st = petStyle(c); burst(r, st.fx, long ? 3 : 1); blip(700 + Math.random() * 200, .1); r.happy = 3;
+    if (r.state !== 'sleep') { r.state = 'act'; r.act = ['wiggle', pick(st.say), st.fx]; r.timer = r.actDur = long ? 2 : 1.2; }
+    if (addAff(c, 1) && !c._pet) c._pet = 1;
+    const dl = daily(c); if ((dl.petMood || 0) < 12) { dl.petMood = (dl.petMood || 0) + 2; addMood(c, 2); pop(r, '＋2 心情'); }
+    saveC(c); reqEvent('pet', c); goalEvent('pet');
+  }
   function pop(r, text) { (r.pops ||= []).push({ text, t: 1.6 }); } // 6.3 飄出「＋12 心情」
   function claimGift(r) {
     const n = 1 + levelOf(r.c.affection); daily(r.c).gift = false;
@@ -967,17 +990,12 @@ export function mount(view) {
         h('button', { class: 'btn grow', onclick: play }, ...ib('ball', '互動')),
         h('button', { class: 'btn primary grow', onclick: () => { s.close(); enterBooth({ withId: c.id, cur: curB(), biomeImg: biomeImage }); } }, ...boothLabel())),
         h('div', { class: 'grid4 two' },
-          h('button', { class: 'btn', onclick: brush }, ...ib('sparkle', '梳毛')),
+          h('button', { class: 'btn', onclick: () => { s.close(); petOnce(r, true); } }, ...ib(petStyle(c).fx, petStyle(c).n)),
           h('button', { class: 'btn', onclick: lull }, ...ib('zz', '哄睡')),
           h('button', { class: 'btn', onclick: call }, ...ib('note', '叫名字'))),
-        h('p', { class: 'muted small' }, '梳毛加心情、哄睡加精神（晚上效果加倍），每天前兩次效果最好。'));
+        h('p', { class: 'muted small' }, `${petStyle(c).n}（也可以直接在牠身上來回滑動）加心情；哄睡加精神，晚上效果加倍。`));
     }
-    // 6.3 新互動：數值看得到變化（飄字），每天前兩次給完整效果，之後只剩一點點，避免一直點
-    function brush() {
-      s.close(); const dl = daily(c); dl.brush = (dl.brush || 0) + 1; const v = dl.brush <= 2 ? 12 : 3;
-      addMood(c, v); saveC(c); goalEvent('care'); award('care'); r.state = 'act'; r.act = ['wiggle', '好舒服～', 'sparkle']; r.timer = r.actDur = 2; burst(r, 'sparkle', 4); blip(820, .12, 'triangle');
-      pop(r, `＋${v} 心情`); if (dl.brush === 1) diary(c, '被你梳得毛茸茸的');
-    }
+    // 6.3 新互動：數值看得到變化（飄字）；哄睡每天前兩次給完整效果，之後只剩一點點
     function lull() {
       s.close(); const dl = daily(c), nt = hour() >= 19 || hour() < 6; dl.lull = (dl.lull || 0) + 1; const v = (dl.lull <= 2 ? 15 : 3) * (nt ? 2 : 1);
       if (curEnergy(c) >= 97) { r.state = 'act'; r.act = ['wiggle', '我還不睏～']; r.timer = r.actDur = 1.8; return; }

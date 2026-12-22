@@ -13,7 +13,7 @@ export const GOALS = {
   play: { n: 1, t: '陪朋友玩一次' },
   game: { n: 1, t: '玩一次小遊戲（射箭、釣魚、淘金、敲石頭…）' },
   photo: { n: 1, t: '拍一張照片' },
-  care: { n: 2, t: '幫朋友梳毛或哄睡 2 次' },
+  care: { n: 1, t: '哄一位朋友睡覺' },
 };
 const COMMON = ['twig', 'pebble', 'clay', 'leaf', 'petal', 'rice'];
 const PER = 2, BONUS = 5; // 每個目標：常見材料 ×2；三個都領完：5★
