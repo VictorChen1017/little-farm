@@ -338,6 +338,9 @@ export function mount(view) {
   }
   resize();
   fontReady(BIOMES.map(b => b.name).join('') + '新地圖再畫隻0123456789', '20px Iansui').then(() => { bgs = []; });
+  // 6.0.6：第一次打開、網路慢的時候字體可能晚好幾秒才到，到了就把畫在背景上的地名重畫一次（不用重新整理）
+  const onFont = () => { if (!alive) return document.fonts?.removeEventListener?.('loadingdone', onFont); bgs = []; };
+  document.fonts?.addEventListener?.('loadingdone', onFont);
   if (lastCam == null) cam = BIOMES.findIndex(b => b.id === 'house') * BW + BW / 2 - W / 2;
   const ro = new ResizeObserver(() => { const ow = W, oh = H; resize(); if (ow !== W || oh !== H) placeAll(); }); ro.observe(wrap);
 
@@ -752,7 +755,7 @@ export function mount(view) {
     if (count(id) <= 0) return;
     take(id, 1);
     const d = { id, b: bid, x: clampX((cam + W / 2 - ci * BW) / BW), y: .45, s: 1, f: 1 };
-    S.meta.decor.push(d); dsel = d; saveMeta(); blip(880, .1, 'triangle'); renderTray();
+    S.meta.decor.push(d); award('decor'); dsel = d; saveMeta(); blip(880, .1, 'triangle'); renderTray();
   }
 
   // ---- 觸控
@@ -999,5 +1002,5 @@ export function mount(view) {
     showPet: () => { const r = runtime.find(q => q.x - cam > 30 && q.x - cam < W - 30) || runtime[0]; if (r) flyTo(r.x - W / 2); },
     canvas: () => cv,
   });
-  return { unmount() { alive = false; ro.disconnect(); stopScene(); } };
+  return { unmount() { alive = false; ro.disconnect(); stopScene(); document.fonts?.removeEventListener?.('loadingdone', onFont); } };
 }

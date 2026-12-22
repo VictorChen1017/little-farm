@@ -1,6 +1,6 @@
 // 離線快取：先用手機裡存好的版本（秒開），版本號變了才整包換新
 // 每次改版把 V 加 1；新增 js 檔時加進 FILES（漏了也能玩，只是那個檔要上網拿）
-const V = 148;
+const V = 151;
 const PRE = 'little-farm:' + self.registration.scope + ':';
 const C = PRE + V;
 const FILES = [
@@ -16,7 +16,6 @@ const FILES = [
   'fonts/iansui-sub.woff2',
   'js/acc.js',
   'js/art.js',
-  'js/moon.js',
   'js/bag.js',
   'js/backup.js',
   'js/bases.js',
@@ -46,6 +45,8 @@ const FILES = [
   'js/intro.js',
   'js/items.js',
   'js/lendtour.js',
+  'js/lineart.js', 'js/moon.js',
+  'js/upload.js',
   'js/loot.js',
   'js/main.js',
   'js/render.js',

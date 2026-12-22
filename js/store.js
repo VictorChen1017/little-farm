@@ -88,6 +88,7 @@ export const BADGES = {
   season: '換季', first: '畫出第一位朋友', feed: '第一次餵東西', gift: '收下動物的小禮物', spot: '第一次採集', play: '和動物玩耍', dress: '第一次換裝',
   hunt: '第一次射箭', craft: '第一次合成', craft5: '合成 5 次東西', quirk: '給朋友一個特殊道具', bname: '幫地方取名字', shop: '在雜貨攤買東西', draw5: '農場有 5 位朋友', map: '打開新地圖', photo: '拍下第一張照片', rename: '幫朋友取名字', salmon: '解鎖鮭魚',
   fish: '第一次釣到魚', gold: '第一次淘到金', letter: '寫了第一張卡片', barter: '第一次以物易物', sell: '把材料賣給雜貨攤', booth: '完成一次拍貼照', buybooth: '買下拍貼機與相紙', sellgold: '把砂金或金塊賣給雜貨攤', fix: '修改過一次畫像', acc: '畫了自己的飾品', lv3: '和一位朋友變成好朋友', ten: '農場有 10 位朋友',
+  decor: '布置一件小物', share: '分享一位朋友', upload: '用上傳畫稿畫出一位朋友',
   rock: '第一次敲開石頭', firefly: '第一次抓螢火蟲', lv5: '和一位朋友親密度滿格', night: '在夜裡撿到特別的東西', twenty: '農場有 20 位朋友', allmap: '打開所有地圖', five: '每個生態區都有住民',
 };
 export const BADGE_HINT = {
@@ -95,16 +96,19 @@ export const BADGE_HINT = {
   season: '季節跟著真實的時間變，換季的時候回農場看看', first: '到「畫畫」選一個底稿開始畫', feed: '在農場點一隻動物，選「給東西」', gift: '動物頭上冒出禮物時，點一下禮物', spot: '農場裡發亮、冒星星的地方可以點', play: '點一隻動物，選「玩耍」', dress: '到「衣櫃」幫動物戴飾品',
   hunt: '林間小徑的草叢沙沙作響時，點它拉弓射一次', craft: '背包裡的「合成」，用材料做東西', shop: '背包裡的「雜貨攤」', draw5: '再多畫幾位朋友', map: '畫的動物變多，右邊的新地圖就會打開', photo: '按農場右上角的相機', rename: '在圖鑑點一隻動物，幫牠改名字', bname: '點農場上方的地名或地圖，幫生態區改名字', craft5: '背包裡的「合成」，累計做 5 次東西', quirk: '給動物「特殊道具」分類裡的東西，看看會發生什麼', salmon: '畫滿 2 隻範例動物並打開清清河川',
   fish: '荷花池塘的碼頭可以釣魚', gold: '清清河川可以淘金', letter: '在圖鑑點一隻動物，寫卡片給牠', barter: '雜貨攤的「以物易物」', sell: '雜貨攤最下面的「收購」，把多的材料賣掉', booth: '買下拍貼機後，用相紙拍一張拍貼照（試用不算）', buybooth: '雜貨攤的「特別道具」買拍貼機和相紙', sellgold: '雜貨攤的「收購」可以賣砂金和金塊', fix: '在圖鑑點「修改畫像」', acc: '到衣櫃畫一個自己的飾品', lv3: '每天餵牠、陪牠玩，親密度到 3 級', ten: '農場有 10 位朋友',
+  decor: '農場右下角的「布置」，從收納盤放一件小物（小物在雜貨攤買或合成）', share: '在圖鑑點一隻動物，選「分享／借住」', upload: '到「畫畫」最下面的「自由」，選「上傳畫稿」',
   rock: '清清河川的石頭堆，拿地質錘敲敲看', firefly: '晚上到霧霧沼澤，拿網子抓螢火蟲', lv5: '親密度到滿格 5 級', night: '晚上 7 點後去採集看看', twenty: '畫滿 20 位朋友', allmap: '一路往右、再往左，打開所有生態區', five: '讓每個生態區都住著朋友',
 };
 export const STAGES = [
   { name: '新手農夫', ids: ['first', 'feed', 'gift', 'spot', 'play', 'dress', 'hunt', 'craft', 'map'], stars: 10, items: { film_dot: 2 } },
   { name: '小小探險家', ids: ['codex', 'shop', 'sell', 'barter', 'craft5', 'quirk', 'salmon', 'rename', 'bname', 'photo'], stars: 15, items: { film_tape: 2 } },
   { name: '農場好幫手', ids: ['letter', 'fish', 'gold', 'sellgold', 'acc', 'lv3', 'ten', 'buybooth', 'booth', 'free'], stars: 20, items: { film_night: 2 } },
-  { name: '大農場主', ids: ['twenty', 'lv5', 'night', 'five', 'custom', 'rock', 'firefly'], stars: 30, items: { film_dot: 1, film_tape: 1, film_night: 1 } },
+  { name: '大農場主', ids: ['custom', 'fix', 'rock'], stars: 30, items: { film_dot: 1, film_tape: 1, film_night: 1 } },
+  // 6.1：第 5 階段，都是做一次就完成的新玩法（要等待、要累積的成就一律放隱藏成就，主線才不會卡住）
+  { name: '農場的日常', ids: ['decor', 'share', 'upload'], stars: 30, items: { film_tape: 1, film_night: 1 } },
 ];
 // 額外的成就章：不屬於任何階段（不影響階段完成和獎勵），列在階段下面，名稱和提示都看得到
-export const EXTRA = ['draw5', 'fix', 'allmap', 'season']; // 5.8 換季：要等真實的季節換，放在階段裡會卡住階段
+export const EXTRA = ['draw5', 'allmap', 'season']; // 5.8 換季：要等真實的季節換，放在階段裡會卡住階段
 // 隱藏成就：成就章最下面，沒拿到前只顯示「？？？」，拿到才知道是什麼（條件只寫在程式裡）
 export const HIDDEN = {
   save: { name: '建立第一個存檔點', note: '匯出了存檔', stars: 5, items: { film_tape: 1 } },     // 匯出 zip
@@ -113,6 +117,12 @@ export const HIDDEN = {
   history: { name: '發現歷史的秘密', note: '翻開了改版紀錄', stars: 5, items: { film_night: 1 } }, // 打開改版紀錄
   freefly: { name: '螢火蟲回家了', note: '把抓到的螢火蟲放走', stars: 5, items: { moonberry: 2 } },  // 抓螢火蟲結束選放走
   geologist: { name: '小小地質學家', note: '收齊了礦物標本冊', stars: 20, items: { film_night: 2 } }, // 20 種礦物全找到
+  // 6.1：原本在第 4 階段、要等很久或只有晚上能做的，移到這裡
+  twenty: { name: '農場有 20 位朋友', note: '農場住了 20 位朋友', stars: 15, items: { film_night: 1 } },
+  five: { name: '每個生態區都有住民', note: '十個生態區都有朋友住', stars: 15, items: { film_tape: 1 } },
+  lv5: { name: '和一位朋友親密度滿格', note: '和一位朋友親密度滿格', stars: 10, items: { starcandy: 2 } },
+  night: { name: '在夜裡撿到特別的東西', note: '晚上的採集點撿到了夜間限定的東西', stars: 5, items: { moonberry: 1 } },
+  firefly: { name: '第一次抓螢火蟲', note: '晚上在霧霧沼澤抓到螢火蟲', stars: 5, items: { film_dot: 1 } },
   ginkgo: { name: '多吃銀杏', note: '回頭重看了教學', stars: 5, items: { ginkgo: 2 } },          // 點開重看教學
 };
 for (const [k, v] of Object.entries(HIDDEN)) BADGES[k] = v.name;

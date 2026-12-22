@@ -375,3 +375,48 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 .fly-best.new { color: #c9822b; font-weight: 600; animation: flybest .9s ease-out; }
 @keyframes flybest { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
 .release-row { margin-top: 18px; }
+
+/* 6.0 上傳畫稿（js/upload.js） */
+.upbox h3 { margin: 0; }
+.up-stage { position: relative; width: min(280px, 70vw); aspect-ratio: 1; margin: 6px auto 0; border: 2px solid #d8cfc2; border-radius: 12px; background: #fffdf7; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.up-prev { width: 100%; height: 100%; } .up-prev.cropping { touch-action: none; cursor: crosshair; }
+.up-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.up-status { min-height: 2.8em; margin: 6px 0; }
+.up-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; } .up-row > .small { flex: 0 0 4.6em; }
+.up-row .row.scroll { margin: 0; padding: 4px 2px; }
+.up-range { width: 100%; margin: 0; accent-color: var(--accent); }
+.up-lv { display: flex; justify-content: space-between; } .up-lv .linkbtn { padding: 2px; text-decoration: none; } .up-lv .linkbtn.on { color: var(--ink); font-weight: bold; }
+/* 教學小卡動畫 */
+.up-doodle { width: 100%; height: 100%; }
+.up-ln { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.up-tile { top: 4px; width: 78px; height: 78px; border-radius: 8px; border: 2px solid #d8cfc2; animation-name: uptile; }
+.up-tile span { position: absolute; left: -10px; right: -10px; top: 80px; text-align: center; font-size: 12px; color: var(--muted); }
+.up-t1 { left: 10px; background: #f3ead6; } .up-t2 { left: 111px; background: #fff; animation-delay: .35s; } .up-t3 { left: 212px; background: #e9f1ff; animation-delay: .7s; }
+@keyframes uptile { 0%, 100% { transform: none; } 6% { transform: translateY(-5px) scale(1.05); } 14% { transform: none; } }
+.up-doodle.pencil .up-ln { stroke: #8f8a84; stroke-width: 2.4; }
+.up-doodle.ink .up-ln { stroke: #222; stroke-width: 2.8; }
+.up-doodle.color .up-ln.b { stroke: #e07ba0; } .up-doodle.color .up-ln { stroke: #555; stroke-width: 3; }
+.up-arrow { top: 100px; left: 0; right: 0; text-align: center; font-size: 18px; color: var(--muted); }
+.up-paper { top: 123px; left: 112px; width: 76px; height: 76px; border-radius: 8px; background: #fffdf7; border: 2px dashed #d8cfc2; }
+.up-paper > * { position: absolute; inset: 0; }
+.up-doodle.trace .up-ln, .up-doodle.done .up-ln { stroke-dasharray: 200; stroke-dashoffset: 200; animation: updraw 4s ease-in-out infinite; }
+@keyframes updraw { 0%, 30% { stroke-dashoffset: 200; } 70%, 100% { stroke-dashoffset: 0; } }
+.up-p2 { top: 22px; left: 18px; width: 130px; height: 130px; }
+.up-doodle.lv .up-ln.d { animation: upd 4s ease-in-out infinite; } .up-doodle.lv .up-ln.x { animation: upx 4s ease-in-out infinite; }
+@keyframes upd { 0%, 18% { opacity: 0; } 25%, 45% { opacity: 1; } 52%, 66% { opacity: 0; } 76%, 100% { opacity: 1; } }
+@keyframes upx { 0%, 18% { opacity: 0; } 25%, 45% { opacity: 1; } 52%, 100% { opacity: 0; } }
+.up-slider { top: 76px; left: 168px; width: 112px; height: 6px; border-radius: 3px; background: #e6dccb; }
+.up-knob { position: absolute; top: -8px; left: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); box-sizing: border-box; animation: upknob 4s ease-in-out infinite; }
+@keyframes upknob { 0%, 15% { transform: translateX(0); } 25%, 45% { transform: translateX(112px); } 52%, 66% { transform: translateX(0); } 76%, 100% { transform: translateX(56px); } }
+.up-lvtext { top: 46px; left: 154px; width: 140px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.up-f2 { top: 80px; left: 152px; opacity: 1; animation: upknob 4s ease-in-out infinite; }
+.up-p3 { top: 30px; left: 60px; width: 140px; height: 140px; }
+.up-p3 .up-fill { inset: auto; left: 41px; top: 55px; width: 58px; height: 62px; border-radius: 50%; background: var(--pink); opacity: 0; animation: upfill 4s ease-in-out infinite; }
+@keyframes upfill { 0%, 78% { opacity: 0; transform: scale(.4); } 86%, 100% { opacity: 1; transform: none; } }
+.up-p3 .up-doodle.done .up-ln { animation-name: updraw3; } @keyframes updraw3 { 0%, 5% { stroke-dashoffset: 200; } 45%, 100% { stroke-dashoffset: 0; } }
+.up-bucket { top: 28px; left: 236px; width: 30px; height: 30px; }
+.up-f3 { top: 44px; left: 246px; animation: upf3 4s ease-in-out infinite; }
+@keyframes upf3 { 0%, 50% { opacity: 0; transform: none; } 56% { opacity: 1; transform: none; } 74% { opacity: 1; transform: translate(-112px, 66px); } 78% { transform: translate(-112px, 66px) scale(.85); } 84%, 92% { opacity: 1; transform: translate(-112px, 66px); } 100% { opacity: 0; transform: translate(-112px, 66px); } }
+
+/* 6.0.6 字體還沒下載好的提示（可以點） */
+.toast.fonthint { pointer-events: auto; font: inherit; color: inherit; cursor: pointer; }

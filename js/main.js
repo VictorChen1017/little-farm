@@ -1,6 +1,7 @@
+import { syncBiomes } from './unlock.js';
 import { load, S } from './store.js';
 import { restoreOnce } from './items.js';
-import { registerPages, go, toast } from './ui.js';
+import { registerPages, go, toast, h } from './ui.js';
 import { tick } from './sound.js';
 import { el as artEl } from './art.js';
 import * as farm from './farm.js';
@@ -37,6 +38,7 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();
+  syncBiomes(); // 6.1：解鎖門檻降低，舊存檔打開時補開已經達到的生態區
   restoreOnce(); // 5.4：拿過但用掉的珍藏補回來
   if (!S.meta.seKey) seasonNote(); // 5.8：第一次打開（或剛更新）只記下現在的季節，不算換季
   await claimKey();
@@ -49,7 +51,19 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
   checkSpecial(() => { if (!S.meta.owner || !S.meta.tut) intro(() => { go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw'); fromLink(); }); else if (!fromLink() && !whatsNew() && !seasonNote()) backupNudge(); });
   if (IS_BETA) document.body.classList.add('beta');
   syncTime(); startGuide();
+  fontHint();
 })();
+// 6.0.6 字體提示：字體下載完畫面會自己換好；過了 10 秒還沒下載好（網路很慢或斷線），才跳一條可以點的提示，點了重新整理
+function fontHint() {
+  const ok = () => { try { return document.fonts.check('16px Iansui', '小農場'); } catch { return true; } };
+  setTimeout(() => {
+    if (ok()) return;
+    const bar = h('button', { class: 'toast fonthint', onclick: () => location.reload() }, '字體還在下載，字看起來怪怪的話，點這裡重新整理');
+    document.body.append(bar);
+    const done = () => { if (!ok()) return; bar.classList.add('out'); setTimeout(() => bar.remove(), 500); document.fonts.removeEventListener('loadingdone', done); };
+    document.fonts.addEventListener('loadingdone', done); setTimeout(() => bar.remove(), 30e3);
+  }, 10e3);
+}
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // 遊戲檔案先用手機裡存的版本；新版在背景下載好之後提示一下，下次打開就是新版
   // 5.5：剛打開、還沒碰畫面（20 秒內）就換好新版的話，直接重新整理一次，打開一次就是新版；已經在玩了就只提示，不打斷

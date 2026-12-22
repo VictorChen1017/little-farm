@@ -3,7 +3,7 @@
 //   次版號：開始一批新的動工 +1、修訂號從 0 開始（4.3.0）；這一批驗收後合進正式版（main）
 //   主版號：大改版（5.0.0）
 // 4.2.3 起改用三段：原本的 4.1、4.2 改叫 4.1.1、4.1.2；原本的 4.3（布置農場）和之後的修正改叫 4.2.0～4.2.2
-export const VERSION = '5.8.1';
+export const VERSION = '6.1.0';
 // 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'
 export const cmpVer = (a, b) => { const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] || 0) - (q[i] || 0); if (d) return d; } return 0; };
@@ -13,6 +13,14 @@ export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.
 // 更新說明卡（圖文）：一批更新合進 main 時，用次版號當 key 填寫（例如 '4.2'），玩家更新後第一次打開會跳出一次
 // 沒有這個次版號的卡就找主版號的 'N.0'。格式：'4.2': { title: '…', items: [{ art: 'sprout', text: '…' }], img: '可選的圖片路徑' }
 export const WHATS_NEW = {
+  '6.1': { title: '6.1 版更新了！', items: [
+    { art: 'medal', text: '成就章打開第 5 階段「農場的日常」了！完成上一階段就看得到，跟著它玩玩看新東西吧。' },
+    { art: 'tree', text: '新的生態區打開得更快了，多畫幾位朋友，就能走到更遠的地方。' },
+  ] },
+  '6.0': { title: '6.0 版更新了！', items: [
+    { art: 'paper', text: '畫畫頁的「自由」多了「上傳畫稿」：選一張手繪、線稿或截圖，就能變成底稿線條，畫成一位新朋友。' },
+    { art: 'bucket', text: '可以框選範圍、用滑桿調線條多細；轉好之後原圖會淡淡地墊在下面，照著補線、再用油漆桶上色。' },
+  ] },
   '5.8': { title: '5.8 版更新了！', items: [
     { art: 'sparkle', text: '小農場有自己的主畫面圖示了。iPhone 想加到主畫面的話，設定的「備份」裡有把存檔搬過去的步驟。' },
     { art: 'medal', text: '備份提醒會照你的手機，建議多久備份一次，也可以自己改。' },
