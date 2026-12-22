@@ -164,7 +164,7 @@ export function mount(view, focusId) {
     const file = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden', onchange: () => { const f = file.files[0]; file.value = ''; if (f) importBackup(f); } });
     let line = backupLine();
     // 5.4.1：分成音量、改名、備份三塊；重看教學、改版紀錄和版本號放在最下面一列，離備份按鈕遠一點免得誤按
-    const tutSheet = () => { s.close(); award('ginkgo'); const t = sheet(h('div', {}, h('h3', {}, '重看教學'), h('div', { class: 'list' }, h('button', { class: 'btn wide', onclick: () => { t.close(); tutorial(); } }, '新手介紹'), ...GROUPS.map(([n], gi) => h('button', { class: 'btn wide', onclick: () => replay(gi) }, n)), h('button', { class: 'btn wide', onclick: () => { t.close(); lendTour(); } }, '分享與借住')))); };
+    const tutSheet = () => { s.close(); award('ginkgo'); const t = sheet(h('div', {}, h('h3', {}, '重看教學'), h('div', { class: 'list' }, h('button', { class: 'btn wide', onclick: () => { t.close(); tutorial(); } }, '新手介紹'), ...GROUPS.map(([n], gi) => h('button', { class: 'btn wide', onclick: () => replay(gi) }, n)), h('button', { class: 'btn wide', onclick: () => { t.close(); lendTour(); } }, '分享與借住'), h('button', { class: 'btn wide', onclick: () => { t.close(); import('./upload.js').then(m => m.uploadTour()).catch(() => toast('需要連上網路才能打開')); } }, '上傳畫稿')))); };
     const logSheet = () => { award('history'); sheet(h('div', {}, h('h3', {}, '改版紀錄'), h('div', { class: 'list' }, ...CHANGELOG.map(([v, t]) => h('div', { class: 'cl-row' }, h('b', {}, v), h('span', { class: 'small' }, t)))))); };
     const s = sheet(h('div', { class: 'settings' }, h('h3', {}, '設定'),
       h('h4', { class: 'set-h' }, '音量'),

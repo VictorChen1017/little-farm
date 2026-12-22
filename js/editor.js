@@ -261,8 +261,10 @@ export function mount(view, opts) {
     layerRow,
     opts.del ? h('div', { class: 'row end' }, h('button', { class: 'btn small warn', onclick: () => confirmSheet(opts.delAsk || '確定要刪除嗎？刪掉就找不回來囉。', '刪除', async () => { clearTimeout(saveT); dead = true; opts.del(); }) }, artEl('trash', 20), ' ' + (opts.delLabel || '刪除這張'))) : null);
   view.append(root);
+  if (opts.batch > 0 && opts.batch <= d.ops.length) acts.push({ n: opts.batch, end: d.ops.length }); // 6.0 上傳畫稿：轉好的線條按一次上一步整個拿掉
   undoB.disabled = !d.ops.length && !acts.length; redoB.disabled = true;
   composite();
+  if (opts.tip) toast(opts.tip);
 
   const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
   document.addEventListener('visibilitychange', onHide);
