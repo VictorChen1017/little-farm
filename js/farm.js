@@ -17,6 +17,7 @@ import { editCreature } from './flows.js';
 import * as db from './db.js';
 import * as art from './art.js';
 import { openBooth } from './booth.js';
+import { moonAge, drawMoon } from './moon.js';
 import { isNight, weatherOf } from './weather.js';
 import { seasonNow } from './season.js';
 import { seasonNote } from './seasonnote.js';
@@ -98,7 +99,8 @@ function buildBiome(i, BW, H, GT, dpr) {
   const b = BIOMES[i], rnd = rng(({ house: 0, meadow: 1, forest: 2, river: 3, pond: 4, desert: 5 }[BIOMES[i].id] ?? 10 + i) * 977 + 13), GH = H - GT;
   const sky = x.createLinearGradient(0, 0, 0, GT); sky.addColorStop(0, '#cfe6ee'); sky.addColorStop(1, '#f7efe0');
   x.fillStyle = sky; x.fillRect(0, 0, BW + 2, GT + 30);
-  for (let k = 0; k < 3; k++) { const cx = 70 + rnd() * (BW - 170), cy = GT * (.15 + rnd() * .35); for (let j = 0; j < 3; j++) blob(x, cx + j * 28 - 28, cy + (j === 1 ? -10 : 0), 30, 20, '#fffdf8', rnd, 1.5); }
+  c.clouds = []; // 6.0.5：記下雲的位置，晚上的月亮避開
+  for (let k = 0; k < 3; k++) { const cx = 70 + rnd() * (BW - 170), cy = GT * (.15 + rnd() * .35); c.clouds.push([cx, cy]); for (let j = 0; j < 3; j++) blob(x, cx + j * 28 - 28, cy + (j === 1 ? -10 : 0), 30, 20, '#fffdf8', rnd, 1.5); }
   // 遠山
   const hillY = px => { const g = i * BW + px; return GT - 26 - 22 * Math.sin(g / 230) - 12 * Math.sin(g / 97 + 1); };
   const se = seOf(b.id), hillOf = j => BIOMES[j] ? sHill(BIOMES[j].id, BIOMES[j].hill) : null, bh = hillOf(i);
@@ -612,14 +614,27 @@ export function mount(view) {
   // ---- 夜空、螢火蟲、雨、雪
   const STARS = Array.from({ length: 40 }, (_, k) => [((k * 97) % 100) / 100, ((k * 53) % 100) / 100, 1 + (k % 3) * .6]);
   let drops = [];
+  // 6.0.5 月亮：照真實月相畫；位置挑一個離雲最遠的地方（雲畫在背景圖裡，月亮畫在上面會壓到）
+  const moonAt = []; let moonA = moonAge(), moonT = 0;
+  function moonSpot(i) {
+    const cl = bgs[i]?.clouds; if (cl && moonAt[i]?.cl === cl) return moonAt[i].p; // 換尺寸會重畫背景，雲換了就重找
+    const R = 17, y = Math.max(R + 14, GT * .2);
+    let best = null, bd = -1;
+    for (const fx of [.78, .6, .9, .4, .22, .1]) { const mx = BW * fx;
+      const d = Math.min(1e9, ...(cl || []).map(([cx, cy]) => Math.max(Math.abs(mx - cx) - 58 - R, Math.abs(y - cy) - 30 - R)));
+      if (d > 8) { best = [mx, y]; break; } if (d > bd) { bd = d; best = [mx, y]; } }
+    if (cl) moonAt[i] = { cl, p: best };
+    return best;
+  }
   function drawSkyFx(T, i0, i1, dt) {
     const hr = hour(), nightNow = hr >= 20 || hr < 6;
+    if (T - moonT > 600) { moonT = T; moonA = moonAge(); }
     if (nightNow) {
       const sg = x.createLinearGradient(0, 0, 0, GT + 30); sg.addColorStop(0, 'rgba(28,36,84,.62)'); sg.addColorStop(1, 'rgba(28,36,84,0)'); x.fillStyle = sg; x.fillRect(0, 0, W, GT + 30);
       for (let i = i0; i <= i1; i++) { const bx = i * BW - cam;
         for (const [fx, fy, r] of STARS) { x.globalAlpha = .5 + .5 * Math.sin(T * 2 + fx * 40); x.fillStyle = '#fffbe0'; x.beginPath(); x.arc(bx + fx * BW, 8 + fy * (GT - 20), r, 0, 7); x.fill(); }
         x.globalAlpha = 1;
-        if (i % 3 === 2) { x.save(); x.beginPath(); x.arc(bx + BW * .78, GT * .3, 16, 0, 7); x.arc(bx + BW * .78 + 8, GT * .3 - 5, 14, 0, 7, true); x.fillStyle = '#fff3c4'; x.fill('evenodd'); x.restore(); }
+        if (i % 3 === 2) { const [mx, my] = moonSpot(i); drawMoon(x, bx + mx, my, 17, moonA); }
         if (!['snow', 'desert'].includes(BIOMES[i].id)) for (let k = 0; k < 7; k++) { const fx = bx + ((k * 131 + T * 9 * (k % 2 ? 1 : -1)) % BW + BW) % BW, fy = GT + (GB - GT) * (.2 + ((k * 37) % 60) / 100) + Math.sin(T * 1.5 + k) * 14;
           x.globalAlpha = .4 + .6 * Math.abs(Math.sin(T * 2.4 + k)); const g = x.createRadialGradient(fx, fy, 0, fx, fy, 9); g.addColorStop(0, 'rgba(255,250,170,1)'); g.addColorStop(1, 'rgba(255,250,170,0)'); x.fillStyle = g; x.fillRect(fx - 9, fy - 9, 18, 18); }
         x.globalAlpha = 1; }
