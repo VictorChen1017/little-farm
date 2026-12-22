@@ -1,3 +1,4 @@
+import { syncBiomes } from './unlock.js';
 import { load, S } from './store.js';
 import { restoreOnce } from './items.js';
 import { registerPages, go, toast, h } from './ui.js';
@@ -37,6 +38,7 @@ document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').re
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();
+  syncBiomes(); // 6.1：解鎖門檻降低，舊存檔打開時補開已經達到的生態區
   restoreOnce(); // 5.4：拿過但用掉的珍藏補回來
   if (!S.meta.seKey) seasonNote(); // 5.8：第一次打開（或剛更新）只記下現在的季節，不算換季
   await claimKey();
