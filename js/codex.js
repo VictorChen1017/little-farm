@@ -1,3 +1,4 @@
+import { palsOf } from './pals.js';
 import { CHANGELOG } from './changelog.js';
 import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, EXTRA, HIDDEN, award, checkBadges } from './store.js';
 import { give, nameOf, iconEl, FX_LABEL, FOODS, RECIPES } from './items.js';
@@ -57,6 +58,7 @@ export function mount(view, focusId) {
         h('tr', {}, h('th', {}, '住在'), h('td', {}, hab)),
         h('tr', {}, h('th', {}, '移動'), h('td', {}, mv)),
         h('tr', {}, h('th', {}, '生日'), h('td', {}, `${fmtDate(c.arrivedAt)}（來到農場那天）`)),
+        palsOf(c).length ? h('tr', {}, h('th', {}, '好朋友'), h('td', {}, palsOf(c).map(o => o.name).join('、'))) : null,
         h('tr', {}, h('th', {}, '個性'), h('td', {}, (c.traits || []).join('、')))),
       h('div', { class: 'grid4 two' },
         c.guest || c.away ? null : h('button', { class: 'btn', onclick: () => editCreature(c) }, ...ib('pencil', '修改畫像')),

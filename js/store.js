@@ -126,6 +126,7 @@ export const HIDDEN = {
   lv5: { name: '和一位朋友親密度滿格', note: '和一位朋友親密度滿格', stars: 10, items: { starcandy: 2 } },
   night: { name: '在夜裡撿到特別的東西', note: '晚上的採集點撿到了夜間限定的東西', stars: 5, items: { moonberry: 1 } },
   firefly: { name: '第一次抓螢火蟲', note: '晚上在霧霧沼澤抓到螢火蟲', stars: 5, items: { film_dot: 1 } },
+  pal: { name: '形影不離', note: '兩位朋友變成了好朋友', stars: 5, items: { starcandy: 2 } }, // 6.4
   ginkgo: { name: '多吃銀杏', note: '回頭重看了教學', stars: 5, items: { ginkgo: 2 } },          // 點開重看教學
 };
 for (const [k, v] of Object.entries(HIDDEN)) BADGES[k] = v.name;

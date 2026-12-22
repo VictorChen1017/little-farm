@@ -1,3 +1,4 @@
+import { isPal, addBond } from './pals.js';
 import { goalEvent } from './goals.js';
 import { ensureReq, reqOf, reqEvent, askText, progress, canHand, hand, isItem, goHint } from './request.js';
 import { S, saveC, saveMeta, addAff, daily, diary, levelOf, visible, uid, award, curFull, setFull, curMood, addMood, curEnergy, addEnergy } from './store.js';
@@ -401,12 +402,19 @@ export function mount(view) {
   function pickNext(r) {
     if (r.boostT > 0) { r.state = 'walk'; [r.tx, r.ty] = spot(r); return; }
     const i = biomeIdx(r.c), sleepy = r.c.traits?.includes('愛睡覺');
-    if (night() && Math.random() < .8) { r.state = 'sleep'; r.timer = 8 + Math.random() * 10; return; }
+    if (night() && Math.random() < .8) {
+      // 6.4 好朋友晚上會走過去靠在一起睡
+      const p = !r.slept && runtime.find(o => o !== r && o.c.habitat === r.c.habitat && isPal(r.c, o.c) && Math.hypot(o.x - r.x, o.y - r.y) > 60);
+      if (p) { r.slept = 1; r.state = 'walk'; r.tx = p.x + (p.x > r.x ? -50 : 50); r.ty = p.y; r.after = 'sleep'; return; }
+      r.state = 'sleep'; r.timer = 8 + Math.random() * 10; return;
+    }
     if ((S.meta.decor || []).some(d => d.b === r.c.habitat) && !daily(r.c).decor) { daily(r.c).decor = 1; addMood(r.c, 6); saveC(r.c); } // 5.1 住的地方有布置，一天加一次心情
     if (curEnergy(r.c) < 62 && Math.random() < .25) { r.state = 'sleep'; r.timer = 7 + Math.random() * 6; r.doze = 1; addEnergy(r.c, 6); saveC(r.c); return; } // 5.1 累了白天打個盹，睡一下補精神
-    // 感情好（親密度 3 級以上）的動物偶爾會跑去找同一區的好朋友一起玩
-    if (levelOf(r.c.affection) >= 3 && Math.random() < .18) {
-      const f = runtime.find(o => o !== r && o.c.habitat === r.c.habitat && levelOf(o.c.affection) >= 3 && o.state !== 'sleep' && !o.meet && Math.hypot(o.x - r.x, o.y - r.y) < BW * .6);
+    // 6.4 同一區的動物偶爾會跑去找別人玩；已經是好朋友的更常互相找（原本要親密度 3 級以上才會）
+    const mr = Math.random();
+    if (mr < .22) {
+      const cands = runtime.filter(o => o !== r && o.c.habitat === r.c.habitat && o.state !== 'sleep' && !o.meet && Math.hypot(o.x - r.x, o.y - r.y) < BW * .6);
+      const f = cands.find(o => isPal(r.c, o.c)) || (mr < .09 ? cands[0] : null);
       if (f) { r.meet = f; r.state = 'walk'; r.tx = f.x + (f.x > r.x ? -46 : 46); r.ty = f.y; return; }
     }
     const q = Math.random();
@@ -425,7 +433,16 @@ export function mount(view) {
       if (r.state === 'chase') sp = Math.max(sp, 60);
       if (dist < 4) {
         if (r.state === 'chase') { const ty = toys.find(t => t.r === r); toys = toys.filter(t => t.r !== r); if (ty) { r.state = 'act'; r.act = ['jump', '好好玩！', ty.e]; r.timer = r.actDur = 1.6; addAff(r.c, 2); burst(r, 'heartYellow'); blip(880); return; } }
-        if (r.meet) { const f = r.meet; r.meet = null; if (f.state !== 'sleep') { for (const o of [r, f]) { o.state = 'act'; o.act = ['jump', '一起玩！', 'heartRed']; o.timer = o.actDur = 2.4; burst(o, 'heartRed', 3); }
+        if (r.after === 'sleep') { r.after = null; r.state = 'sleep'; r.timer = 10 + Math.random() * 10; return; } // 6.4 走到好朋友旁邊睡
+        if (Array.isArray(r.after)) { r.state = 'act'; r.act = r.after; r.after = null; r.timer = r.actDur = 2; return; }
+        if (r.meet) { const f = r.meet; r.meet = null; if (f.state !== 'sleep') {
+          const was = isPal(r.c, f.c), nowPal = addBond(r.c, f.c);
+          if (was) { // 6.4 好朋友：一起跑一段，到了再一起跳
+            const [tx, ty] = spot(r); r.state = 'walk'; r.tx = tx; r.ty = ty; r.boostT = 2; r.after = ['jump', '追到你了！', 'heartRed'];
+            f.state = 'walk'; f.tx = tx + 44; f.ty = ty; f.boostT = 2; f.after = ['jump', '好好玩！', 'heartRed'];
+            burst(r, 'heartRed', 2); blip(990, .12); note(r, pick(['追我呀～', '一起跑！', '好朋友！'])); return;
+          }
+          for (const o of [r, f]) { o.state = 'act'; o.act = ['jump', nowPal ? '好朋友！' : '一起玩！', 'heartRed']; o.timer = o.actDur = 2.4; burst(o, 'heartRed', 3); }
           blip(990, .12); note(r, `${r.c.name} 和 ${f.c.name} 玩在一起`);
           for (const [a, b] of [[r, f], [f, r]]) { const dl = daily(a.c); if (!(dl.played || []).includes(b.c.id)) { dl.played = [...(dl.played || []), b.c.id]; diary(a.c, `和${b.c.name}一起玩了好久`); saveC(a.c); } }
           return; } }
@@ -925,6 +942,7 @@ export function mount(view) {
       if (f.full && (!fun || now < 95)) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       if (fun) addMood(c, 12);
       react(r, f.fx, fav);
+      for (const o of runtime) if (o !== r && o.c.habitat === c.habitat && o.state !== 'sleep' && isPal(c, o.c)) { o.state = 'walk'; o.tx = r.x + (o.x > r.x ? 52 : -52); o.ty = r.y; o.after = ['wiggle', '我也要～']; } // 6.4 好朋友湊過來
       const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
       let aff = meh ? 0 : f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
       const g = addAff(c, aff);
