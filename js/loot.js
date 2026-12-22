@@ -23,7 +23,7 @@ export const LOOT = {
   },
   // 挑戰模式：草叢跑得快、要射準才算中，所以稀有材料多、數量多、圖紙和肉比較常見
   huntPro: {
-    name: '打獵挑戰（每射中一次抽兩份，正中紅心抽三份）',
+    name: '打獵挑戰（每射中一次抽兩份，射中草叢正中央抽三份）',
     pools: [{ rolls: 1, entries: [
       { bp: 1, w: 14 },
       { id: 'feather', w: 12, n: [2, 3] }, { id: 'cloth', w: 12, n: [2, 3] }, { id: 'honey', w: 6, n: [2, 3] }, { id: 'bean', w: 6, n: [2, 3] },
