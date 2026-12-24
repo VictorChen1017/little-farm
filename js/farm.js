@@ -23,6 +23,8 @@ import { openBooth } from './booth.js';
 import { moonAge, drawMoon } from './moon.js';
 import { isNight, weatherOf } from './weather.js';
 import { seasonNow } from './season.js';
+import { IS_BETA } from './version.js';
+export const FAKE_NIGHT = 'little-farm-beta:fake-night';
 import { seasonNote } from './seasonnote.js';
 import { rollTable } from './loot.js';
 import { farmAPI, coachOnce, coachBusy, hintOnce } from './coach.js';
@@ -229,7 +231,7 @@ function buildBiome(i, BW, H, GT, dpr) {
     },
   };
   D[b.id]();
-  seasonDeco(x, b.id, BW, H, GT, gy, rng(i * 131 + 7));
+  c.glows = seasonDeco(x, b.id, BW, H, GT, gy, rng(i * 131 + 7)) || [];
   // 告示牌（紙卡＋紙膠帶）
   x.font = '20px Iansui, "PingFang TC", sans-serif'; const sw = Math.max(108, x.measureText(b.name).width + 32), sx = BW * .5, sy = Math.max(70, GT * .3);
   x.save(); x.translate(sx + sw / 2, sy + 22); x.rotate(-0.04);
@@ -248,11 +250,18 @@ function seasonDeco(x, id, BW, H, GT, gy, rnd) {
   else if (season === 'autumn') for (let k = 0; k < 30; k++) blob(x, inX(), gy(.05 + rnd() * .92), 4, 2.6, pick(['#e8b04a', '#e8956b', '#d9a441', '#c9a27e']), rnd, 0, 8); // 落葉
   else if (season === 'winter' && !['river', 'pond'].includes(id)) for (let k = 0; k < 9; k++) blob(x, inX(), gy(.1 + rnd() * .85), 18 + rnd() * 20, 6 + rnd() * 5, 'rgba(251,253,255,.92)', rnd, 1.2); // 地面積雪
   // 節日裝飾：只掛在小屋（門口、屋簷）和花草原的柵欄上，其他區域就是一般冬天
-  if (!fest) return;
+  if (!fest) return [];
+  const G = []; // 6.5.1 晚上會發亮的點 [x, y, 半徑]（萬聖節南瓜燈），buildBiome 存到 c.glows
   const bulbs = (pts, n) => { for (let k = 0; k < n; k++) { const t = k / (n - 1), seg = t * (pts.length - 1), a = Math.floor(Math.min(seg, pts.length - 2)), f = seg - a, px = pts[a][0] + (pts[a + 1][0] - pts[a][0]) * f, py = pts[a][1] + (pts[a + 1][1] - pts[a][1]) * f;
     blob(x, px, py + 4, 3.5, 4.5, ['#d9534f', '#f3d36b', '#9bb7e8', '#9ed39b'][k % 4], rnd, 1.1, 8); } };
   const pointAt = (pts, t) => { const seg = t * (pts.length - 1), a = Math.floor(Math.min(seg, pts.length - 2)), f = seg - a; return [pts[a][0] + (pts[a + 1][0] - pts[a][0]) * f, pts[a][1] + (pts[a + 1][1] - pts[a][1]) * f]; };
   const along = (pts, n, f) => { for (let i = 0; i < n; i++) f(...pointAt(pts, i / (n - 1)), i); };
+  // 6.5.1 萬聖節：jack 南瓜燈（晚上會亮，記在 G）、pumpkin 一般南瓜、pumpkinPatch 一小片南瓜田（藤蔓＋幾顆南瓜，其中一些是南瓜燈）
+  const jack = (px, py, z) => { art.draw(x, 'jackolantern', px, py, z); G.push([px, py + z * .05, z]); };
+  const pumpkin = (px, py, z) => { blob(x, px, py, z * .5, z * .38, pick(['#f0a35e', '#e8956b', '#f3b46a']), rnd, 2, 14); for (const d of [-.22, .22]) wline(x, [[px + d * z, py - z * .34], [px + d * z * 1.4, py], [px + d * z, py + z * .34]], rnd, 1.4); wline(x, [[px, py - z * .36], [px + z * .08, py - z * .56]], rnd, 3, '#6f9e5a'); };
+  const pumpkinPatch = (cx, cy, w, h, n, z) => { wline(x, [[cx - w / 2, cy], [cx - w / 4, cy - h * .3], [cx, cy + h * .1], [cx + w / 4, cy - h * .25], [cx + w / 2, cy]], rnd, 2.2, '#6f9e5a'); for (let k = 0; k < 5; k++) blob(x, cx - w / 2 + rnd() * w, cy - h * .2 + rnd() * h * .4, 7, 4.5, '#7fb06c', rnd, 1.2, 8);
+    const pts = []; for (let k = 0; k < n; k++) pts.push([cx - w / 2 + (k + .5) / n * w + (rnd() - .5) * 10, cy - h / 2 + rnd() * h]); pts.sort((a, b) => a[1] - b[1]);
+    pts.forEach(([px, py], k) => { const zz = z * (.75 + rnd() * .45); k % 3 === 1 ? jack(px, py - zz * .3, zz) : pumpkin(px, py - zz * .2, zz * .9); }); };
   const accAt = (aid, ax, ay, sc) => { x.save(); x.translate(ax, ay); x.scale(sc, sc); ACC[aid].draw(x); x.restore(); };
   const lantern = (lx, ly, s = 1) => { wline(x, [[lx, ly - 12 * s], [lx, ly - 6 * s]], rnd, 1.4); blob(x, lx, ly + 4 * s, 9 * s, 8 * s, '#e0544c', rnd, 1.4, 12); x.fillStyle = '#f3d36b'; x.fillRect(lx - 4 * s, ly - 5 * s, 8 * s, 2.5 * s); x.fillRect(lx - 4 * s, ly + 11 * s, 8 * s, 2.5 * s); wline(x, [[lx, ly + 13 * s], [lx, ly + 19 * s]], rnd, 1.4, '#e0544c'); };
   if (id === 'house') {
@@ -275,16 +284,19 @@ function seasonDeco(x, id, BW, H, GT, gy, rnd) {
       else if (fest === 'duanwu') { for (const t of [.18, .5, .82]) { const [px, py] = pointAt(eave, t); art.draw(x, 'sachet', px, py + 16 * k, 26 * k + 6); } for (const sx of sides) accAt('mugwort', sx, dy + dh * .3, .3 * k + .1); }
       else if (fest === 'zhongyuan') { const tx = hx - 4, tw = 54 * k + 10; wrect(x, tx - tw / 2, by - 22 * k - 4, tw, 6, '#b98a64', rnd); for (const sx of [tx - tw * .4, tx + tw * .4]) wline(x, [[sx, by - 22 * k + 2], [sx, by + 4]], rnd, 2.4); art.draw(x, 'offering', tx, by - 22 * k - 14 * k - 6, 34 * k + 8); for (const sx of sides) art.draw(x, 'lotuslamp', sx, by - 10 * k, 26 * k + 6); }
       else if (fest === 'midautumn') { for (const lx of [hx + hw * .2, hx + hw * .85]) { wline(x, [[lx, by - hh + 2], [lx, by - hh + 10]], rnd, 1.4); art.draw(x, 'rabbitlantern', lx, by - hh + 24 * k + 8, 34 * k + 8); } for (const [ox, oy] of [[-10, 0], [8, 0], [-1, -11]]) art.draw(x, 'pomelo', sides[1] + 10 * k + ox * k, by - 8 * k + oy * k, 22 * k + 6); }
-      else if (fest === 'halloween') { for (const sx of sides) art.draw(x, 'jackolantern', sx, by - 10 * k, 28 * k + 6); art.draw(x, 'ghost', hx - 20 * k, by - hh * .45, 32 * k + 8); }
+      else if (fest === 'halloween') { for (const sx of sides) jack(sx, by - 10 * k, 28 * k + 6); pumpkinPatch(hx + hw + 30 * k, by + 4, 130 * k + 40, 26 * k + 10, 7, 26 * k + 8); for (const [ox, oy, z] of [[-14, 0, 26], [14, 0, 26], [0, -18, 22]]) jack(hx - 30 * k + ox * k, by - 4 * k + oy * k, z * k + 6); art.draw(x, 'ghost', hx - 20 * k, by - hh * .45, 32 * k + 8); }
     }
   }
   if (id === 'meadow') { // 花草原的柵欄：聖誕沿著上面那條橫木掛燈泡、新年每隔幾根柱子綁紅燈籠
     if (fest === 'xmas') { bulbs([[40, GT - 22], [BW - 40, GT - 22]], Math.max(6, Math.round(BW / 34))); for (let px = 40; px < BW - 40; px += 84) blob(x, px + 4, GT - 32, 6, 4, '#5d9a55', rnd, 1.1, 8); }
     else if (fest === 'ny') for (let px = 82; px < BW - 40; px += 126) lantern(px + 4, GT - 26, .9);
     else { const it = { valentine: ['heartRed', -30, 18], duanwu: ['sachet', -20, 22], zhongyuan: ['lotuslamp', -6, 22], midautumn: ['rabbitlantern', -18, 26], halloween: ['jackolantern', -34, 22] }[fest]; // 6.5 其他節日掛在柱子上
-      if (it) for (let px = 82; px < BW - 40; px += 126) { if (fest === 'duanwu' || fest === 'midautumn') wline(x, [[px + 4, GT - 32], [px + 4, GT - 28]], rnd, 1.4); art.draw(x, it[0], px + 4, GT + it[1], it[2]); } }
+      if (it) for (let px = 82; px < BW - 40; px += 126) { if (fest === 'duanwu' || fest === 'midautumn') wline(x, [[px + 4, GT - 32], [px + 4, GT - 28]], rnd, 1.4); if (fest === 'halloween') jack(px + 4, GT + it[1], it[2]); else art.draw(x, it[0], px + 4, GT + it[1], it[2]); }
+      if (fest === 'halloween') { pumpkinPatch(BW * .18, gy(.62), BW * .22, 30, 8, 30); pumpkinPatch(BW * .72, gy(.78), BW * .2, 28, 7, 30); } }
   }
 
+  if (id === 'forest' && fest === 'halloween') { for (let k = 0; k < 5; k++) jack(BW * (.12 + k * .19) + (rnd() - .5) * 30, gy(.08 + rnd() * .12), 24 + rnd() * 8); pumpkinPatch(BW * .5, gy(.7), BW * .25, 26, 6, 28); } // 6.5.1 萬聖節林間小徑路邊也有南瓜燈
+  return G;
 }
 
 // 5.1 四項屬性：肚子、心情、精神三條，愛心另外顯示
@@ -410,7 +422,7 @@ export function mount(view) {
   if (focusB >= 0) { cam = focusB * BW + BW / 2 - W / 2; focusB = -1; }
   cam = clampCam(cam);
 
-  const hour = () => new Date().getHours();
+  const hour = () => { try { if (IS_BETA && localStorage.getItem(FAKE_NIGHT)) return 22; } catch { } return new Date().getHours(); }; // 6.5.1 測試版可以假裝現在是晚上
   const night = () => hour() < 6; // 動物睡覺時間：半夜 12 點到早上 6 點（Victor 3.9）
   const speed = r => ({ walk: 34, hop: 46, crawl: 11, dash: 120, float: 26, swim: 30, slither: 22 }[r.c.move] || 30) * (r.boostT > 0 ? 3 : 1) * (r.c.traits?.includes('活潑') ? 1.35 : r.c.traits?.includes('慢條斯理') ? .7 : 1);
 
@@ -681,6 +693,15 @@ export function mount(view) {
     if (cl) moonAt[i] = { cl, p: best };
     return best;
   }
+  // 6.5.1 中元節晚上，清清河川的河面上會有水燈慢慢往下游漂
+  let festGlow = [];
+  function drawWaterLanterns(T, i0, i1) {
+    for (let i = i0; i <= i1; i++) { if (BIOMES[i].id !== 'river') continue; const bx = i * BW - cam;
+      for (let k = 0; k < 9; k++) { const u = (k / 9 + T * .008) % 1, yf = .04 + u * .96, [cx, hw] = riverBand(BW, yf), z = 16 + yf * 24;
+        const lx = bx + cx + Math.sin(k * 2.39) * .42 * hw + Math.sin(T * .6 + k) * 4, ly = GT + (H - GT) * yf + Math.sin(T * 1.3 + k) * 1.5;
+        x.globalAlpha = Math.min(1, u / .08, (1 - u) / .06); x.fillStyle = 'rgba(255,236,150,.25)'; x.beginPath(); x.ellipse(lx, ly + z * .32, z * .7, z * .14, 0, 0, 7); x.fill(); art.draw(x, 'waterlantern', lx, ly, z); x.globalAlpha = 1;
+        festGlow.push([lx, ly - z * .05, z, 'rgba(255,214,120,', .5 * Math.min(1, u / .08, (1 - u) / .06)]); } }
+  }
   function drawSkyFx(T, i0, i1, dt) {
     const hr = hour(), nightNow = hr >= 20 || hr < 6;
     if (T - moonT > 600) { moonT = T; moonA = moonAge(); }
@@ -717,6 +738,8 @@ export function mount(view) {
     const i0 = Math.floor(cam / BW), i1 = Math.min(NB - 1, Math.floor((cam + W) / BW));
     x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, W, H);
     for (let i = i0; i <= i1; i++) { bgs[i] ||= buildBiome(i, BW, H, GT, dpr); x.drawImage(bgs[i], Math.round(i * BW - cam), 0, BW + 1, H); }
+    const dusk = hour() >= 18 || hour() < 6, fest = seasonNow().fest; festGlow = [];
+    if (dusk && fest === 'zhongyuan') drawWaterLanterns(t / 1000, i0, i1);
     drawBushes(t / 1000); drawFishing(t / 1000); drawGold(t / 1000); drawRocks(t / 1000); drawFlyNet(t / 1000); drawSpots(t / 1000);
     autoCoach();
     if (!coachBusy()) for (const r of runtime) update(r, dt); // 引導進行中動物先停下來，聚光框才不會追著跑、抖動
@@ -731,6 +754,10 @@ export function mount(view) {
     drawSkyFx(t / 1000, i0, i1, dt);
     const hr = hour(), tint = hr >= 21 || hr < 6 ? 'rgba(40,50,110,.32)' : hr >= 19 ? 'rgba(80,70,140,.18)' : hr >= 17 ? 'rgba(240,150,80,.12)' : null;
     if (tint) { x.fillStyle = tint; x.fillRect(0, 0, W, H); }
+    if (dusk) { // 6.5.1 節日的燈：萬聖節南瓜燈、中元節河邊水燈，晚上才亮
+      const T = t / 1000; if (fest === 'halloween') for (let i = i0; i <= i1; i++) for (const [gx, gy, z] of bgs[i]?.glows || []) festGlow.push([i * BW - cam + gx, gy, z, 'rgba(255,160,60,', .55 + .12 * Math.sin(T * 3 + gx)]);
+      for (const [gx, gy, z, col, a] of festGlow) { const rr = z * 1.4, g = x.createRadialGradient(gx, gy, 1, gx, gy, rr); g.addColorStop(0, col + a + ')'); g.addColorStop(1, col + '0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2);
+        const c = x.createRadialGradient(gx, gy, 0, gx, gy, z * .32); c.addColorStop(0, 'rgba(255,238,170,' + (a + .25) + ')'); c.addColorStop(1, 'rgba(255,238,170,0)'); x.fillStyle = c; x.fillRect(gx - z * .32, gy - z * .32, z * .64, z * .64); } }
     if (hr >= 18 || hr < 6) for (const [lx, ly, z] of lamps) { const rr = z * .7, g = x.createRadialGradient(lx, ly, 2, lx, ly, rr); g.addColorStop(0, 'rgba(255,236,160,.7)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(lx - rr, ly - rr, rr * 2, rr * 2); }
     drawLocks(i0, i1);
     for (const r of runtime) if (r.glowT > 0 && r.box) { const gx = (r.box[0] + r.box[2]) / 2, gy = (r.box[1] + r.box[3]) / 2, rr = 140, g = x.createRadialGradient(gx, gy, 10, gx, gy, rr); g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)'); x.fillStyle = g; x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); }

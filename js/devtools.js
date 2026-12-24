@@ -34,6 +34,8 @@ export function devPanel() {
       act('立刻可敲石頭', () => { S.meta.rock = {}; }),
       act('立刻可抓螢火蟲（白天也行）', () => { S.meta.firefly = null; S.meta.devNight = 1; }),
       act('雜貨攤重新進貨', () => { delete S.meta.shop; }),
+      // 6.5.1 假裝現在是晚上（農場的夜色、路燈、節日的燈；存在這支手機）
+      h('button', { class: 'btn', onclick: () => { const K = 'little-farm-beta:fake-night', on = !localStorage.getItem(K); if (on) localStorage.setItem(K, '1'); else localStorage.removeItem(K); toast(on ? '假裝現在是晚上 10 點' : '照真實時間'); } }, '假裝現在是晚上（開／關）'),
       // 6.5 季節和節日多了，改成一張選單直接選
       h('button', { class: 'btn', onclick: async () => { const se = await import('./season.js'), cur = localStorage.getItem(se.FAKE_SEASON);
         const name = k => k ? (se.SEASON_NAME[k] || se.FEST_NAME[k]) : '照真實日期';
