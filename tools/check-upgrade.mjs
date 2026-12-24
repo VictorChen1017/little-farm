@@ -136,10 +136,10 @@ for (const [label, rows] of Object.entries(FIX)) {
   await tryImport({ name: 'old.json', type: 'application/json', text: async () => JSON.stringify(old) }, 'ok');
   if (DATA.has('c:junk')) fail('5.3.2 以前的 v:1 存檔沒有匯入'); else console.log('   舊格式（v:1、沒有 game）匯入 OK');
   const keep = JSON.stringify([...DATA.entries()].sort());
-  await tryImport(zipFile('future.zip', JSON.stringify({ ...out, v: store.SAVE_FORMAT + 1, game: '9.0.0' })), '請先把遊戲關掉再打開');
+  await tryImport(zipFile('future.zip', JSON.stringify({ ...out, v: store.SAVE_FORMAT + 1, game: '9.0.0' })), '請關掉遊戲再打開');
   await tryImport({ name: 'bad.json', type: '', text: async () => '{nope' }, '讀不懂');
   await tryImport({ name: 'other.json', type: '', text: async () => '{"app":"x","rows":[]}' }, '不是小農場');
-  await tryImport({ name: 'v0.json', type: '', text: async () => JSON.stringify({ ...out, v: 'abc' }) }, '格式看不懂');
+  await tryImport({ name: 'v0.json', type: '', text: async () => JSON.stringify({ ...out, v: 'abc' }) }, '看不懂這份存檔的格式');
   await tryImport({ name: 'nosave.zip', type: 'application/zip', arrayBuffer: () => zip([{ name: 'x.txt', data: new Uint8Array(1) }]).arrayBuffer() }, '找不到 save.json');
   if (JSON.stringify([...DATA.entries()].sort()) !== keep) fail('匯入失敗時動到了目前的資料'); else console.log('   看不懂的存檔都有說明，資料沒動');
   // 設定那一行、提醒間隔、提醒卡
