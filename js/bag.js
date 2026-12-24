@@ -161,7 +161,7 @@ export function mount(view) {
     const icon = id => { const c = h('canvas', { width: 80, height: 80, style: 'width:40px;height:40px' }), x = c.getContext('2d'); x.translate(40, 40); x.scale(.62, .62); drawItem(x, { a: id, x: 0, y: 0, s: 1 }); return c; };
     const open = inSeason(season === 'basic' ? null : season);
     return [sec('acc', '飾品櫃', `現在是${seasonLabel()}，季節飾品當季才上架`, h('div', { class: 'row wrap' }, ...[...Object.entries(SEASONS), ['basic', '經典']].map(([k, n]) => h('button', { class: 'chip' + (season === k ? ' on' : ''), onclick: () => { season = k; render(); } }, n + (k !== 'basic' && k !== 'bday' && inSeason(k) ? '・當季' : '')))),
-      open ? null : h('p', { class: 'muted small' }, `「${SEASONS[season]}」的飾品還沒上架，到了那個季節再來看看。`),
+      open ? null : h('p', { class: 'muted small' }, `「${SEASONS[season]}」的飾品還沒上架，${['spring', 'summer', 'autumn', 'winter'].includes(season) ? '到了那個季節' : '快到節日的時候'}再來看看。`),
       h('div', { class: 'list' }, ...ids.map(id => { const a = ACC[id], own = S.meta.owned.includes(id);
         return h('div', { class: 'card row' }, icon(id), h('div', { class: 'grow' }, h('b', {}, a.name), h('div', { class: 'muted small' }, own ? '已經有了' : `${a.price}★`)),
           h('button', { class: 'btn small primary', disabled: own || !open || S.meta.stars < a.price, onclick: () => confirmSheet(`用 ${a.price}★ 買「${a.name}」？`, '買！', () => {

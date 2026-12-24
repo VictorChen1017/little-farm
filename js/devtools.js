@@ -34,8 +34,12 @@ export function devPanel() {
       act('立刻可敲石頭', () => { S.meta.rock = {}; }),
       act('立刻可抓螢火蟲（白天也行）', () => { S.meta.firefly = null; S.meta.devNight = 1; }),
       act('雜貨攤重新進貨', () => { delete S.meta.shop; }),
-      h('button', { class: 'btn', onclick: async () => { const se = await import('./season.js'), L = [null, 'spring', 'summer', 'autumn', 'winter', 'xmas', 'ny'], cur = localStorage.getItem(se.FAKE_SEASON), nx = L[(L.indexOf(cur) + 1) % L.length];
-        if (nx) localStorage.setItem(se.FAKE_SEASON, nx); else localStorage.removeItem(se.FAKE_SEASON); delete S.meta.seasonTip; saveMeta(); toast(`假裝現在是：${nx ? se.seasonLabel() : '照真實日期（' + se.seasonLabel() + '）'}。重新整理（或在農場等一分鐘）就會換景色、跳換季說明卡`); } }, '假裝現在是某季（切換）'),
+      // 6.5 季節和節日多了，改成一張選單直接選
+      h('button', { class: 'btn', onclick: async () => { const se = await import('./season.js'), cur = localStorage.getItem(se.FAKE_SEASON);
+        const name = k => k ? (se.SEASON_NAME[k] || se.FEST_NAME[k]) : '照真實日期';
+        const s = sheet(h('div', {}, h('h3', {}, '假裝現在是…'), h('div', { class: 'row wrap' }, ...se.FAKE_LIST.map(k => h('button', { class: 'chip' + ((cur || null) === k ? ' on' : ''), onclick: () => {
+          if (k) localStorage.setItem(se.FAKE_SEASON, k); else localStorage.removeItem(se.FAKE_SEASON); delete S.meta.seasonTip; saveMeta(); s.close();
+          toast(`假裝現在是：${k ? se.seasonLabel() : '照真實日期（' + se.seasonLabel() + '）'}。重新整理（或在農場等一分鐘）就會換景色、跳換季說明卡`); } }, name(k)))))); } }, '假裝現在是某季（選）'),
       act('動物今天的禮物和好感上限重置', () => Promise.all(S.creatures.map(c => { c.daily = null; return saveC(c); })))),
     h('h4', {}, '其他'),
     h('div', { class: 'row wrap' },

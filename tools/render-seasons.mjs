@@ -19,10 +19,10 @@ const { biomeImage } = await import(J + 'farm.js');
 const { BIOMES } = await import(J + 'bases.js');
 const { FAKE_SEASON } = await import(J + 'season.js');
 const pick = (process.argv[3] || 'house,meadow,forest,river,desert,snow').split(',');
-for (const se of ['spring', 'summer', 'autumn', 'winter', 'xmas', 'ny']) {
+for (const se of (process.argv[4] || 'spring,summer,autumn,winter,xmas,ny,valentine,duanwu,zhongyuan,midautumn,halloween').split(',')) {
   localStorage.setItem(FAKE_SEASON, se);
-  const sheet = createCanvas(300 * pick.length, 300), sx = sheet.getContext('2d');
-  pick.forEach((id, k) => { const i = BIOMES.findIndex(b => b.id === id); sx.drawImage(biomeImage(i, 300, 300), k * 300, 0); });
+  const W = +(process.env.W || 300), sheet = createCanvas(W * pick.length, 300), sx = sheet.getContext('2d');
+  pick.forEach((id, k) => { const i = BIOMES.findIndex(b => b.id === id); sx.drawImage(biomeImage(i, W, 300), k * W, 0); });
   fs.writeFileSync(`${out}/${se}.jpg`, sheet.toBuffer('image/jpeg', 70));
 }
 console.log('寫好', out);

@@ -11,7 +11,7 @@ import { fireflyOn, openFirefly } from './firefly.js';
 import { biomeReady } from './games.js';
 import { bRange, bOpenIdx, bHint, bNeed } from './unlock.js';
 import { spriteOf } from './render.js';
-import { drawCreature, thumb } from './acc.js';
+import { drawCreature, thumb, ACC } from './acc.js';
 import { BASES, BIOMES, TOYS, pick } from './bases.js';
 import { h, sheet, toast, blip, go, ib, fontReady, confirmSheet } from './ui.js';
 import { applyBiomeNames } from './store.js';
@@ -251,6 +251,9 @@ function seasonDeco(x, id, BW, H, GT, gy, rnd) {
   if (!fest) return;
   const bulbs = (pts, n) => { for (let k = 0; k < n; k++) { const t = k / (n - 1), seg = t * (pts.length - 1), a = Math.floor(Math.min(seg, pts.length - 2)), f = seg - a, px = pts[a][0] + (pts[a + 1][0] - pts[a][0]) * f, py = pts[a][1] + (pts[a + 1][1] - pts[a][1]) * f;
     blob(x, px, py + 4, 3.5, 4.5, ['#d9534f', '#f3d36b', '#9bb7e8', '#9ed39b'][k % 4], rnd, 1.1, 8); } };
+  const pointAt = (pts, t) => { const seg = t * (pts.length - 1), a = Math.floor(Math.min(seg, pts.length - 2)), f = seg - a; return [pts[a][0] + (pts[a + 1][0] - pts[a][0]) * f, pts[a][1] + (pts[a + 1][1] - pts[a][1]) * f]; };
+  const along = (pts, n, f) => { for (let i = 0; i < n; i++) f(...pointAt(pts, i / (n - 1)), i); };
+  const accAt = (aid, ax, ay, sc) => { x.save(); x.translate(ax, ay); x.scale(sc, sc); ACC[aid].draw(x); x.restore(); };
   const lantern = (lx, ly, s = 1) => { wline(x, [[lx, ly - 12 * s], [lx, ly - 6 * s]], rnd, 1.4); blob(x, lx, ly + 4 * s, 9 * s, 8 * s, '#e0544c', rnd, 1.4, 12); x.fillStyle = '#f3d36b'; x.fillRect(lx - 4 * s, ly - 5 * s, 8 * s, 2.5 * s); x.fillRect(lx - 4 * s, ly + 11 * s, 8 * s, 2.5 * s); wline(x, [[lx, ly + 13 * s], [lx, ly + 19 * s]], rnd, 1.4, '#e0544c'); };
   if (id === 'house') {
     const hx = BW * .12, hw = Math.min(200, BW * .32), hh = hw * .62, by = GT + 18, dx = hx + hw * .58, dw = hw * .22, dy = by - hh * .62, dh = hh * .62;
@@ -260,17 +263,26 @@ function seasonDeco(x, id, BW, H, GT, gy, rnd) {
       for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28; blob(x, dx + dw / 2 + Math.cos(a) * dw * .3, dy + dh * .32 + Math.sin(a) * dw * .3, 2.2, 2.2, '#d9534f', rnd, 0, 6); }
       blob(x, dx + dw / 2, dy + dh * .32 + dw * .3, 4, 3, '#d9534f', rnd, 1, 8);
       const tx = BW * .9, ty = GT + 6; x.beginPath(); x.moveTo(tx, ty - 90); x.lineTo(tx - 30, ty - 10); x.lineTo(tx + 30, ty - 10); x.closePath(); x.fillStyle = '#5d9a55'; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); wrect(x, tx - 5, ty - 10, 10, 12, '#9a7356', rnd); blob(x, tx, ty - 92, 6, 6, '#f3d36b', rnd, 1.4, 8); for (const [ox, oy, c] of [[-10, -40, '#d9534f'], [10, -55, '#9bb7e8'], [-14, -22, '#f3d36b'], [14, -24, '#d9534f']]) blob(x, tx + ox, ty + oy, 4, 4, c, rnd, 1, 8);
-    } else { // 新年：門兩邊春聯、門上橫批、門中間福字、屋簷下兩盞燈籠
+    } else if (fest === 'ny') { // 新年：門兩邊春聯、門上橫批、門中間福字、屋簷下兩盞燈籠
       for (const sx of [dx - 9, dx + dw + 2]) { x.fillStyle = '#e0544c'; x.fillRect(sx, dy + 4, 7, dh * .85); x.lineWidth = 1; x.strokeStyle = INK; x.strokeRect(sx, dy + 4, 7, dh * .85); }
       x.fillStyle = '#e0544c'; x.fillRect(dx - 6, dy - 9, dw + 12, 7); x.strokeRect(dx - 6, dy - 9, dw + 12, 7);
       const fx = dx + dw / 2, fy = dy + dh * .4, r = Math.max(6, dw * .22); x.beginPath(); x.moveTo(fx, fy - r); x.lineTo(fx + r, fy); x.lineTo(fx, fy + r); x.lineTo(fx - r, fy); x.closePath(); x.fillStyle = '#e0544c'; x.fill(); x.stroke();
       x.fillStyle = '#3d2b22'; x.font = `bold ${Math.round(r * 1.1)}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('福', fx, fy + .5);
       lantern(hx + hw * .2, by - hh + 14); lantern(hx + hw * .85, by - hh + 14);
+    } else { // 6.5 其他節日：小圖放在屋簷、門邊和門前地上（k = 小屋大小）
+      const k = hw / 200, eave = [[hx - 16, by - hh + 2], [hx + hw / 2, by - hh - hw * .38 + 4], [hx + hw + 16, by - hh + 2]], sides = [dx - 14 * k, dx + dw + 14 * k];
+      if (fest === 'valentine') { along(eave, 11, (px, py, i) => art.draw(x, i % 2 ? 'heart' : 'heartRed', px, py + 8, 15 * k + 6)); art.draw(x, 'heartRed', dx + dw / 2, dy + dh * .3, dw * .55); for (const sx of sides) art.draw(x, 'rose', sx, by - 12 * k, 26 * k + 6); }
+      else if (fest === 'duanwu') { for (const t of [.18, .5, .82]) { const [px, py] = pointAt(eave, t); art.draw(x, 'sachet', px, py + 16 * k, 26 * k + 6); } for (const sx of sides) accAt('mugwort', sx, dy + dh * .3, .3 * k + .1); }
+      else if (fest === 'zhongyuan') { const tx = hx - 4, tw = 54 * k + 10; wrect(x, tx - tw / 2, by - 22 * k - 4, tw, 6, '#b98a64', rnd); for (const sx of [tx - tw * .4, tx + tw * .4]) wline(x, [[sx, by - 22 * k + 2], [sx, by + 4]], rnd, 2.4); art.draw(x, 'offering', tx, by - 22 * k - 14 * k - 6, 34 * k + 8); for (const sx of sides) art.draw(x, 'lotuslamp', sx, by - 10 * k, 26 * k + 6); }
+      else if (fest === 'midautumn') { for (const lx of [hx + hw * .2, hx + hw * .85]) { wline(x, [[lx, by - hh + 2], [lx, by - hh + 10]], rnd, 1.4); art.draw(x, 'rabbitlantern', lx, by - hh + 24 * k + 8, 34 * k + 8); } for (const [ox, oy] of [[-10, 0], [8, 0], [-1, -11]]) art.draw(x, 'pomelo', sides[1] + 10 * k + ox * k, by - 8 * k + oy * k, 22 * k + 6); }
+      else if (fest === 'halloween') { for (const sx of sides) art.draw(x, 'jackolantern', sx, by - 10 * k, 28 * k + 6); art.draw(x, 'ghost', hx - 20 * k, by - hh * .45, 32 * k + 8); }
     }
   }
   if (id === 'meadow') { // 花草原的柵欄：聖誕沿著上面那條橫木掛燈泡、新年每隔幾根柱子綁紅燈籠
     if (fest === 'xmas') { bulbs([[40, GT - 22], [BW - 40, GT - 22]], Math.max(6, Math.round(BW / 34))); for (let px = 40; px < BW - 40; px += 84) blob(x, px + 4, GT - 32, 6, 4, '#5d9a55', rnd, 1.1, 8); }
-    else for (let px = 82; px < BW - 40; px += 126) lantern(px + 4, GT - 26, .9);
+    else if (fest === 'ny') for (let px = 82; px < BW - 40; px += 126) lantern(px + 4, GT - 26, .9);
+    else { const it = { valentine: ['heartRed', -30, 18], duanwu: ['sachet', -20, 22], zhongyuan: ['lotuslamp', -6, 22], midautumn: ['rabbitlantern', -18, 26], halloween: ['jackolantern', -34, 22] }[fest]; // 6.5 其他節日掛在柱子上
+      if (it) for (let px = 82; px < BW - 40; px += 126) { if (fest === 'duanwu' || fest === 'midautumn') wline(x, [[px + 4, GT - 32], [px + 4, GT - 28]], rnd, 1.4); art.draw(x, it[0], px + 4, GT + it[1], it[2]); } }
   }
 
 }
