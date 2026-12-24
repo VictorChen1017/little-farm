@@ -34,8 +34,8 @@ export function openHunt(i, after) {
   let pro = false; const proOk = huntHits() >= PRO_NEED;
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const INFO = ['按住畫面往後拉弓，拉越多射越遠，弓上的紅色記號指向箭的方向。射進草叢就算中，射到閃閃發亮的地方會多一份獎勵。',
-    '挑戰模式：草叢跑得很快，箭要射到草叢身上才算中。射中拿兩份好東西，射中草叢正中央拿三份，再加 2★。'];
+  const INFO = ['按住畫面往後拉弓，拉得越多射得越遠，紅色記號是箭的方向。射進草叢就算中，射到發亮的地方多一份獎勵。',
+    '挑戰模式：草叢跑得很快，射到才算中。射中拿兩份好東西，射中正中央拿三份，再加 2★。'];
   const info = h('p', { class: 'muted small' }, INFO[0]);
   const modeRow = h('div', { class: 'row', style: 'justify-content:center' });
   const renderMode = () => modeRow.replaceChildren(...(proOk ? [['一般', false], ['挑戰', true]].map(([n, v]) => h('button', { class: 'chip' + (pro === v ? ' on' : ''), onclick: () => { if (shot || arrows < 3) return; pro = v; info.textContent = INFO[+v]; title.textContent = v ? '挑戰：草叢跑得好快！' : '草叢裡有動靜！'; renderMode(); } }, n))

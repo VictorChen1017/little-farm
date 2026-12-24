@@ -63,7 +63,7 @@ export function mount(view) {
     if (!ids.length && !S.meta.custom.length) return h('p', { class: 'muted center' }, '背包空空的，去草叢打獵吧！');
     // 5.4：照類別分區（同雜貨攤：點類別名稱收合，預設全部打開）
     const all = [...ids.map(k => [k, itemGroup(k)]), ...S.meta.custom.map(c => [c.id, 'custom'])];
-    return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物 →「給牠」就能使用，帶 ∞ 的用了不會消失。'),
+    return h('div', {}, h('p', { class: 'muted small' }, '在農場點動物，按「給牠」就能使用。有 ∞ 的用了不會消失。'),
       ...ITEM_GROUPS.map(([g, title, desc]) => { const list = all.filter(([, gg]) => gg === g); if (!list.length) return null;
         return h('details', { class: 'shop-sec item-sec', open: !itemShut.has(g), ontoggle: e => { if (e.currentTarget.open) itemShut.delete(g); else itemShut.add(g); } },
           h('summary', {}, h('h3', {}, `${title}（${list.length}）`), h('div', { class: 'muted small sec-desc' }, desc)),
@@ -74,12 +74,12 @@ export function mount(view) {
     sheet(h('div', { class: 'center' }, iconEl(id, 64), h('h3', {}, f.n), h('p', {}, f.d || '自己發明的東西。'), FX_LABEL[f.fx] ? h('p', { class: 'muted small' }, `反應：${FX_LABEL[f.fx]}`) : null));
   }
   function mats() {
-    return h('div', {}, h('p', { class: 'muted small' }, '樹枝、石頭、黏土、葉子、花瓣、糯米在各區採集點撿；蜂蜜、紅豆可以在雜貨攤買，打獵也有機會拿到；羽毛、布料只有打獵才找得到。'),
+    return h('div', {}, h('p', { class: 'muted small' }, '樹枝、石頭、黏土、葉子、花瓣、糯米：各區採集點。蜂蜜、紅豆：雜貨攤、打獵。羽毛、布料：打獵、雜貨攤每日特價。'),
       h('div', { class: 'list' }, ...Object.keys(MATS).map(k => h('div', { class: 'card row' }, iconEl(k, 36), h('div', { class: 'grow' }, h('b', {}, `${MATS[k][1]} ×${count(k)}`), h('div', { class: 'muted small' }, MAT_SRC[k]))))));
   }
   function craft() {
     return h('div', { class: 'list' }, ...RECIPES.filter(r => !r.mineral || S.meta.minerals?.length).map(r => {
-      if (!known(r) && r.mineral) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, '敲石頭找到某種礦物就會想到做法')));
+      if (!known(r) && r.mineral) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, '敲石頭找到某種礦物，就會想到做法')));
       if (!known(r)) return h('div', { class: 'card row dim' }, el('scroll', 36), h('div', { class: 'grow' }, '？？？', h('div', { class: 'muted small' }, r.late ? '需要進階圖紙，打獵時有機會找到' : '需要圖紙，打獵時有機會找到')));
       const own = WEARS.includes(r.out) && S.meta.owned.includes(r.out);
       return h('div', { class: 'card row', 'data-coach': 'craft-' + r.out }, iconEl(r.out, 40),
@@ -105,7 +105,7 @@ export function mount(view) {
       left <= 0 ? h('p', { class: 'muted small center' }, '今天的貨賣完了，明天再來看看吧！') : null),
       ...special(), ...tools(), ...decor(), ...barter(),
       ...accShop(),
-      sec('sell', '收購', `賣淘到的金子和礦物換星星，今天還收 ${sleft} 個`, h('div', { class: 'list' }, ...SELL.filter(it => !it.mineral || count(it.id) > 0).map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
+      sec('sell', '收購', `金子和礦物可以換星星，今天還收 ${sleft} 個`, h('div', { class: 'list' }, ...SELL.filter(it => !it.mineral || count(it.id) > 0).map(it => h('div', { class: 'card row' }, iconEl(it.id, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(it.id)), h('div', { class: 'muted small' }, `背包裡有 ${count(it.id)} 個`)),
         h('button', { class: 'btn small', disabled: sleft <= 0 || count(it.id) <= 0, onclick: () => {
           if (count(it.id) <= 0) return; take(it.id, 1); S.meta.stars += it.p; S.meta.shop.sold = (S.meta.shop.sold || 0) + 1; saveMeta(); blip(1180, .12, 'triangle'); award('sellgold'); toast(`賣掉${nameOf(it.id)}，拿到 ${it.p}★`); render();
@@ -141,7 +141,7 @@ export function mount(view) {
   const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
   function barter() {
     const sh = S.meta.shop, bl = BARTER_DAILY - (sh.tr || 0);
-    return [sec('barter', '以物易物', `用多的常見材料換稀有的，今天還能換 ${bl} 次`, h('p', { class: 'muted small' }, '常見材料：小樹枝、小石頭、黏土、葉子、花瓣、糯米，從你最多的那種開始扣。'),
+    return [sec('barter', '以物易物', `用常見材料換稀有的，今天還能換 ${bl} 次`, h('p', { class: 'muted small' }, '常見材料是小樹枝、小石頭、黏土、葉子、花瓣、糯米，會先扣你最多的那種。'),
       h('div', { class: 'list' }, ...BARTER.map(b => row(b.id, `${b.n} 個常見材料換 1 個　背包裡有 ${count(b.id)} 個`,
         h('button', { class: 'btn small primary', disabled: bl <= 0 || commonTotal() < b.n, onclick: () => {
           for (let k = 0; k < b.n; k++) { const m = COMMON.filter(m => count(m)).sort((p, q) => count(q) - count(p))[0]; take(m, 1); }
@@ -185,7 +185,7 @@ export function mount(view) {
       h('button', { class: 'chip', onclick: drawBtn }, el('pencil', 22), ' 自己畫'));
     const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'pond', 'full', 'forget', 'recall'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
     return h('div', {},
-      h('p', { class: 'muted small' }, '發明你自己的「飼料」，想得到的都可以，用了不會消失。'),
+      h('p', { class: 'muted small' }, '發明你自己的「飼料」，想得到的都可以做，用了不會消失。'),
       h('div', { class: 'card' }, h('div', { class: 'row' }, name), icons, h('label', { class: 'row' }, '動物的反應', fxs),
         h('button', { class: 'btn primary wide', onclick: () => {
           const n = name.value.trim(); if (!n) return name.focus();

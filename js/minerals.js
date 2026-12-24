@@ -4,7 +4,7 @@
 export const MINERALS = [
   { id: 'quartz', n: '石英', t: 'common', p: 1, d: '透明的六角柱，河邊最常見的礦物。' },
   { id: 'mica', n: '雲母', t: 'common', p: 1, d: '一層一層可以剝開的亮晶晶薄片。' },
-  { id: 'feldspar', n: '長石', t: 'common', p: 1, d: '粉粉白白的，岩石裡數量最多的礦物。' },
+  { id: 'feldspar', n: '長石', t: 'common', p: 1, d: '粉粉白白的，岩石裡最多的就是它。' },
   { id: 'calcite', n: '方解石', t: 'common', p: 1, d: '隔著它看字會變成兩個。' },
   { id: 'amethyst', n: '紫水晶', t: 'un', p: 3, fx: 'sparkle', d: '晶洞裡一顆顆紫色的尖尖。' },
   { id: 'rosequartz', n: '玫瑰石英', t: 'un', p: 3, fx: 'blush', d: '粉紅色的石英，看了會臉紅。' },

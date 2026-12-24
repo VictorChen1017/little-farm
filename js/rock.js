@@ -65,7 +65,7 @@ export function openRock(biome, after) {
   if (!rockReady(biome)) return toast(`石頭還沒滾下來，${fmtLeft()} 後再來`);
   const W = 320, H = 300, cv = h('canvas', { class: 'hunt-cv rock-cv', style: 'aspect-ratio: 320 / 300; touch-action: none' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const info = h('p', { class: 'muted small' }, '挑一顆石頭，點裂縫尾巴發亮的地方敲下去。每下都敲準會「完美敲開」，多拿一樣！看外觀猜猜裡面有什麼：晶洞石常有水晶，頁岩藏著化石，火成岩有黑曜石。');
+  const info = h('p', { class: 'muted small' }, '挑一顆石頭，敲裂縫尾巴發亮的地方。每下都敲準就能多拿一樣！晶洞石常有水晶，頁岩藏著化石，火成岩有黑曜石。');
   const ty = Object.keys(TYPES), ground = biome === 'desert' ? ['#f0dca8', '#e2c48c'] : ['#cfe3d0', '#b5cfb8'];
   const rocks = Array.from({ length: 5 }, (_, i) => ({ type: ty[(i + Math.floor(Math.random() * 3)) % 3], seed: 1 + Math.floor(Math.random() * 9999), x: 50 + i * 55, y: i % 2 ? 210 : 160, used: false }));
   let left = 3, cur = null, state = 'choose', t = 0, last = performance.now(), alive = true, got = [], chips = [], swing = null, perfects = 0;
@@ -111,7 +111,7 @@ export function openRock(biome, after) {
     if (--left > 0) { state = 'choose'; return; }
     state = 'done'; S.meta.rock[biome] = slot(); saveMeta(); award('rock'); goalEvent('game');
     s.box.lastChild.replaceChildren(h('h3', {}, perfects ? `收工！完美敲開 ${perfects} 次` : '收工！'), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
-      h('p', { class: 'muted small' }, `礦物可以拿去雜貨攤賣、合成飾品，或拿給動物看看。找到的礦物會記在圖鑑的「礦物標本冊」。${fmtLeft()} 後又會有新的石頭。`),
+      h('p', { class: 'muted small' }, `礦物可以賣掉、合成飾品，或拿給動物看，也會記在圖鑑的「礦物標本冊」。${fmtLeft()} 後又會有新的石頭。`),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下'));
   }
   function frame(now) {

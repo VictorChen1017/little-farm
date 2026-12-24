@@ -106,7 +106,7 @@ export function uploadSheet() {
     const n = cache[lv].ops.length;
     useBtn.disabled = !n || n > MAX_STROKES;
     status.textContent = !n ? '這張圖找不到線條。換一張線條比較清楚的圖試試。'
-      : n > MAX_STROKES ? `線條太多了（${n} 筆），比較像照片或風景。試試「粗略」，或換一張手繪圖。`
+      : n > MAX_STROKES ? `線條太多了（${n} 筆），可能是照片或風景。試試「粗略」，或換一張手繪圖。`
       : `轉出 ${n} 筆線條。滑桿往左比較簡單，往右比較細${crop ? '' : '；背景雜線多的話，可以「框選範圍」只轉要的部分'}。`;
     draw();
   }
@@ -116,7 +116,7 @@ export function uploadSheet() {
     try { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#fffdf7'; x.fillRect(0, 0, 512, 512);
       const a = area(), { K, ox, oy } = fit(a); x.drawImage(img, a.x, a.y, a.w, a.h, ox, oy, a.w * K, a.h * K); ref = c.toDataURL('image/jpeg', .72); } catch { }
     s.close();
-    await newCreature('blank', o, { batch: o.length, ref, tip: '原圖淡淡地墊在下面：沒抓到的線照著補、多的擦掉，「原圖」可以開關。線條都在身體圖層，用油漆桶上色。' });
+    await newCreature('blank', o, { batch: o.length, ref, tip: '照著墊在下面的原圖，補上少的線、擦掉多的線。「原圖」可以開關。線條都在身體圖層，用油漆桶上色。' });
   }
   const s = sheet(h('div', { class: 'upbox' },
     h('div', { class: 'row between' }, h('h3', {}, '上傳畫稿'), h('button', { class: 'qbtn', onclick: () => uploadTour(), title: '怎麼用' }, '?')),
@@ -142,12 +142,12 @@ const doodle = cls => { // 一隻手繪小兔子當範例圖（SVG 線條）
 const tile = (cls, label, ...kids) => h('div', { class: 'up-tile ' + cls }, ...kids, h('span', {}, label));
 const finger = cls => h('div', { class: 'lt-finger ' + cls }, el('hand', 30));
 const PAGES = [
-  { title: '1. 選一張畫', points: ['手繪拍照、線稿、繪圖 App 截圖都可以', '白底或淺色紙最清楚；風景和真實照片轉不好', '背景雜線多，用「框選範圍」只框要的部分'],
+  { title: '1. 選一張畫', points: ['手繪拍照、線稿、繪圖 App 截圖都可以', '白底或淺色紙最清楚；風景和真實照片轉不好', '背景雜線太多，就用「框選範圍」只框要的部分'],
     stage: () => [tile('up-t1', '手繪拍照', doodle('pencil')), tile('up-t2', '線稿', doodle('ink')), tile('up-t3', '截圖', doodle('color')),
       h('div', { class: 'up-arrow' }, '↓'), h('div', { class: 'up-paper' }, doodle('trace'))] },
   { title: '2. 調整細緻度和顏色', points: ['滑桿往左線條比較少，往右比較細', '大部分的圖用「中等」最好看', '線條預設深棕色，也可以先換一個顏色'],
     stage: () => [h('div', { class: 'up-paper up-p2' }, doodle('lv')), h('div', { class: 'up-slider' }, h('i', { class: 'up-knob' })), h('div', { class: 'up-lvtext' }, h('span', {}, '粗略'), h('span', {}, '中等'), h('span', {}, '細緻')), finger('up-f2')] },
-  { title: '3. 變成新朋友，自己上色', points: ['原圖會淡淡地墊在下面，沒抓到的線照著補畫、多的雜線擦掉', '線條都在身體圖層；想讓尾巴、花紋分開動，可以擦掉換圖層重畫', '線有缺口先補起來再用油漆桶上色；油漆桶點線條能換線的顏色'],
+  { title: '3. 變成新朋友，自己上色', points: ['原圖會淡淡地墊在下面，照著補上少的線、擦掉多的線', '線條都在身體圖層，想讓尾巴分開動，就擦掉換圖層重畫', '先補好線的缺口，再用油漆桶上色。點線條可以換線的顏色'],
     stage: () => [h('div', { class: 'up-paper up-p3' }, h('i', { class: 'up-fill' }), doodle('done')), h('div', { class: 'up-bucket' }, el('bucket', 30)), finger('up-f3')] },
 ];
 export const uploadTour = done => tourCards({ key: 'upload', subtitle: '上傳畫稿怎麼用', pages: PAGES }, done);

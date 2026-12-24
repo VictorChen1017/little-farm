@@ -74,7 +74,7 @@ export function mount(view, cid) {
   view.append(h('div', { class: 'page ward' },
     h('div', { class: 'row between' }, h('button', { class: 'btn ghost', onclick: () => go('wardrobe') }, '‹ 換一位'), h('b', {}, `${c.name} 的衣櫃`), h('span', { class: 'stars' }, `★ ${S.meta.stars}`)),
     h('div', { class: 'ward-stage card' }, h('i', { class: 'tape tl' }), h('i', { class: 'tape tr' }), cv),
-    h('p', { class: 'muted small center' }, '點飾品加上去，拖曳移動位置，用下面的滑桿調整大小和角度'),
+    h('p', { class: 'muted small center' }, '點飾品戴上，拖著移動，用下面的滑桿調整大小和角度'),
     slots,
     h('div', { class: 'ctl' }, h('label', {}, '大小', sizeR), h('label', {}, '角度', rotR), h('div', { class: 'row' }, front, del)),
     tray));

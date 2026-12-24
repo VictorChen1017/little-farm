@@ -50,10 +50,10 @@ export async function exportBackup() {
 }
 
 // 5.5 iPhone 用 Safari 玩（沒加到主畫面）時，Safari 可能在一陣子沒打開後清掉網站資料；提醒加到主畫面。從主畫面打開的不顯示
-export const homeHint = (short = false) => !IS_IOS || IS_STANDALONE() ? null : short ? h('p', { class: 'small home-hint' }, 'iPhone 小提醒：加到主畫面，存檔比較不會被 Safari 清掉，搬存檔的步驟在設定的「備份」裡。') : h('div', { class: 'small home-hint' },
-  h('p', {}, 'iPhone 小提醒：用 Safari 玩的話，一陣子沒打開，存檔可能會被 Safari 清掉。加到主畫面會比較安全，但主畫面和 Safari 的存檔是分開的，要這樣搬過去：'),
+export const homeHint = (short = false) => !IS_IOS || IS_STANDALONE() ? null : short ? h('p', { class: 'small home-hint' }, 'iPhone 小提醒：加到主畫面，存檔比較不會被 Safari 清掉。步驟在設定的「備份」裡。') : h('div', { class: 'small home-hint' },
+  h('p', {}, 'iPhone 小提醒：太久沒打開，存檔可能會被 Safari 清掉，加到主畫面比較安全。兩邊的存檔是分開的，要這樣搬過去：'),
   h('ol', {}, h('li', {}, '先在 Safari 這裡匯出 zip。'), h('li', {}, '按 Safari 的分享鈕，選「加入主畫面」。'), h('li', {}, '從主畫面打開小農場，到「圖鑑 → 齒輪設定 → 匯入存檔」選剛剛的 zip。')),
-  h('p', {}, '刪掉主畫面的小農場圖示，會連它的存檔一起刪掉，刪之前記得先匯出。'));
+  h('p', {}, '刪掉主畫面的圖示，存檔也會一起刪掉。刪之前記得先匯出。'));
 
 const daysSince = t => Math.floor((Date.now() - t) / DAY);
 // 設定裡「備份」下面那一行
@@ -74,7 +74,7 @@ export function backupNudge() {
   S.meta.backupNagAt = Date.now(); saveMeta();
   const s = sheet(h('div', {}, h('h3', { class: 'center' }, '要不要備份一下？'),
     h('p', {}, S.meta.backupAt ? `上次備份是 ${daysSince(S.meta.backupAt)} 天前。` : '你還沒有備份過。',
-      `你的 ${pets} 隻動物、畫作和照片都只存在這支手機的瀏覽器裡，匯出一份 zip 收好，換手機或清除瀏覽器資料也不怕。`),
+      `你的 ${pets} 隻動物、畫作和照片都只存在這支手機的瀏覽器裡。匯出一份 zip 收好，換手機也不怕。`),
     homeHint(true),
     h('div', { class: 'row' },
       h('button', { class: 'btn', onclick: () => s.close() }, '下次再說'),
@@ -106,7 +106,7 @@ export async function importBackup(f) {
     let text;
     if (/\.zip$/i.test(f.name) || f.type.includes('zip')) {
       const m = await unzip(new Uint8Array(await f.arrayBuffer())), k = [...m.keys()].find(n => n.endsWith('save.json'));
-      if (!k) throw new Error('zip 裡找不到 save.json，可能不是小農場匯出的 zip。'); text = new TextDecoder().decode(m.get(k));
+      if (!k) throw new Error('zip 裡找不到 save.json，可能不是小農場的存檔。'); text = new TextDecoder().decode(m.get(k));
     } else text = await f.text();
     o = checkSave(text);
   } catch (e) { return cannot(e.message); }

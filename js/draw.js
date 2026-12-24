@@ -25,7 +25,7 @@ export function mount(view) {
   };
   view.append(h('div', { class: 'page' },
     h('h2', {}, '畫一位新朋友'),
-    h('p', { class: 'muted' }, '選一個底稿開始，或自由創作。每隻動物要同時達成兩個條件才會解鎖：牠住的生態區已經打開，而且畫過需要的動物（或畫滿需要的數量）。'),
+    h('p', { class: 'muted' }, '選一個底稿開始，或自由創作。解鎖動物有兩個條件：打開牠住的生態區，並畫過指定的動物或數量。'),
     ...TREE.map(g => h('div', { class: 'tree-row' }, h('div', { class: 'tree-name muted small' }, g.name), h('div', { class: 'grid3' }, ...g.nodes.map(([id], i) => card(id, i > 0))))),
     h('div', { class: 'tree-row' }, h('div', { class: 'tree-name muted small' }, '自由'), h('div', { class: 'grid3' }, h('button', { class: 'card pick', onclick: () => newCreature('blank') }, h('i', { class: 'tape t3' }), preview('blank'), h('b', {}, '自由創作'), h('span', { class: 'muted small' }, '想畫什麼都可以')),
       // 6.0 上傳畫稿：選一張手繪或線稿，轉成底稿線條，變成一隻自由創作的新動物（程式在 js/upload.js，按了才載入）

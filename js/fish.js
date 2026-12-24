@@ -14,7 +14,7 @@ export function openFish(after) {
   if (!fishReady()) return toast(`魚兒還在休息，${fmtLeft()} 後再來`);
   const W = 320, H = 260, cv = h('canvas', { class: 'hunt-cv', style: 'aspect-ratio: 320 / 260' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const info = h('p', { class: 'muted small' }, '點一下拋竿。浮標「咚」地沉下去的瞬間，馬上再點一下就能釣到！太早點魚會跑掉。可以釣到 2 條，失手 3 次就收竿。');
+  const info = h('p', { class: 'muted small' }, '點一下拋竿，浮標「咚」一聲沉下去時，馬上再點一下！太早點，魚會跑掉。最多釣 2 條，失手 3 次就收竿。');
   let caught = 0, got = [], state = 'idle', t = 0, biteAt = 0, biteT = 0, tries = 3, last = performance.now(), alive = true, ripple = [];
   const SE = seasonNow().season; // 5.1 釣魚畫面跟著荷花池塘換季：冬天湖面結冰、在冰洞釣魚
   const s = sheet(h('div', { class: 'center' }, h('h3', {}, SE === 'winter' ? '冰上釣魚' : '湖邊釣魚'), cv, info), { onClose: () => { alive = false; } });

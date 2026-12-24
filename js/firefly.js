@@ -25,7 +25,7 @@ export function openFirefly(after) {
   const fx = bagFly(W, H, 'bl'); // 5.1 帶走的東西飛進背包
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
   const best0 = S.meta.flyBest || 0;
-  const info = h('p', { class: 'muted small' }, `手指按住拖著網子揮，螢火蟲「亮著」的時候網到才算。每 ${PER_JAR} 隻裝成一罐，${TIME} 秒內盡量抓！`);
+  const info = h('p', { class: 'muted small' }, `按住網子拖著揮，要趁螢火蟲「亮著」的時候網。每 ${PER_JAR} 隻裝成一罐，${TIME} 秒內盡量抓！`);
   const bestP = best0 ? h('p', { class: 'fly-best' }, `最高紀錄：${best0} 隻`) : null;
   const mk = gold => ({ x: 20 + Math.random() * (W - 40), y: 60 + Math.random() * (H - 110), ph: Math.random() * 7, sp: .5 + Math.random() * .6, ax: Math.random() * 7, ay: Math.random() * 7, gold, got: 0 });
   let flies = Array.from({ length: 12 }, () => mk(false)), goldOn = Math.random() < .2, goldDone = false;

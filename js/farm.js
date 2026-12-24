@@ -345,7 +345,7 @@ export function mount(view) {
   const prev = h('button', { class: 'nav-arrow', title: '往左', onclick: () => goB(curB() - 1) }, '‹'), next = h('button', { class: 'nav-arrow', title: '往右', onclick: () => goB(curB() + 1) }, '›');
   function openMap() {
     const ci = curB();
-    const s = sheet(h('div', {}, h('h3', {}, '農場地圖'), h('p', { class: 'muted small' }, '由左到右，從寒冷走到溫暖。點一下就能過去。'),
+    const s = sheet(h('div', {}, h('h3', {}, '農場地圖'), h('p', { class: 'muted small' }, '越往右越溫暖，點一下就能過去。'),
       h('div', { class: 'map-grid' }, ...BIOMES.map((b, i) => bOpenIdx(i) ? h('button', { class: 'map-cell' + (i === ci ? ' on' : '') + (biomeReady(b.id) ? ' alert' : ''), onclick: () => { s.close(); goB(i); } },
         art.el(ICONS[i], 30), h('span', {}, b.name)) : h('button', { class: 'map-cell locked', onclick: () => lockToast(i) }, art.el('lock', 30), h('span', {}, '新地圖', h('small', { class: 'muted' }, `再畫 ${Math.max(1, bNeed(b.id))} 隻動物`))))),
       h('button', { class: 'btn wide', onclick: () => { s.close(); renameBiome(ci, () => { bgs = []; }); } }, `幫「${BIOMES[ci].name}」改名`)));
@@ -358,12 +358,12 @@ export function mount(view) {
     if (S.meta.booth) return openBooth(opts);
     const left = 2 - (S.meta.boothTrial || 0);
     if (left <= 0) return boothInfo();
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `可以挑幾隻動物一起拍拍貼照、加字和貼紙。還沒買之前可以先試拍 ${left} 次，試完到雜貨攤用 30★ 買一台就能一直拍。`),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `挑幾隻動物一起拍拍貼照，還能加字和貼紙。可以先試拍 ${left} 次，喜歡再到雜貨攤用 30★ 買一台。`),
       h('div', { class: 'row' }, h('button', { class: 'btn grow', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤'),
         h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `要試試看嗎！（還剩 ${left} 次）`))));
   }
   function boothInfo() {
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '試拍的次數用完了。到「背包 → 雜貨攤 → 特別道具」用 30★ 買一台拍貼機，再買幾張相紙（每張 10★）就能繼續拍。'),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '試拍的次數用完了。到「背包 → 雜貨攤 → 特別道具」買拍貼機（30★）和相紙，就能繼續拍。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
   }
   const decoBtn = h('button', { class: 'btn deco-btn', onclick: () => decoStart(), title: '布置農場' }, art.el('dc_pot', 24), h('span', {}, '布置'));
@@ -806,7 +806,7 @@ export function mount(view) {
   function decoStart() {
     if (coachBusy()) return;
     deco = true; dsel = null; wrap.classList.add('decorating'); dtray.classList.remove('hidden'); renderTray();
-    if (!S.meta.gf?.decor) { (S.meta.gf ||= {}).decor = 1; saveMeta(); toast('點下面的小物擺出來，再用手指拖著移動'); }
+    if (!S.meta.gf?.decor) { (S.meta.gf ||= {}).decor = 1; saveMeta(); toast('點下面的小物擺出來，再拖著移動'); }
   }
   function decoEnd() { deco = false; dsel = null; wrap.classList.remove('decorating'); dtray.classList.add('hidden'); saveMeta(); }
   const toShop = async () => { decoEnd(); const b = await import('./bag.js'); b.setTab('shop'); go('bag'); };
@@ -823,7 +823,7 @@ export function mount(view) {
     const own = DECOR_IDS.filter(id => count(id) > 0);
     dtray.replaceChildren(h('div', { class: 'row between' }, h('b', {}, `布置「${BIOMES[ci].name}」${n}/${DECOR_MAX}`), h('button', { class: 'btn small primary', onclick: decoEnd }, '完成')),
       own.length ? h('div', { class: 'decor-list' }, ...own.map(id => h('button', { class: 'acc', onclick: () => place(id) }, iconEl(id, 38), h('span', {}, nameOf(id)), h('span', { class: 'muted small' }, `×${count(id)}`))))
-        : h('div', { class: 'row' }, h('span', { class: 'muted small grow' }, '還沒有布置小物，可以到雜貨攤買，或用材料合成。'), h('button', { class: 'btn small', onclick: toShop }, '去雜貨攤')),
+        : h('div', { class: 'row' }, h('span', { class: 'muted small grow' }, '還沒有布置小物。雜貨攤有賣，也能用材料合成。'), h('button', { class: 'btn small', onclick: toShop }, '去雜貨攤')),
       h('div', { class: 'muted small' }, '拖著小物移動，點一下可以翻面、換大小。'));
   }
   function dResize(k) { dsel.s = Math.max(.6, Math.min(1.8, Math.round((dsel.s || 1) * k * 100) / 100)); saveMeta(); }
@@ -972,7 +972,7 @@ export function mount(view) {
         h('button', { class: 'btn', onclick: () => editCreature(c, ['farm']) }, ...ib('pencil', '修改')),
         h('button', { class: 'btn', 'data-coach': 'pet-move', onclick: move }, ...ib('house', '搬家')),
         h('button', { class: 'btn', onclick: pocket }, ...ib('pouch', '收起來'))),
-      h('p', { class: 'muted small', 'data-coach': 'pet-tip' }, '小技巧：在動物身上來回滑動可以摸摸牠')));
+      h('p', { class: 'muted small', 'data-coach': 'pet-tip' }, '小技巧：在動物身上來回滑動，就能摸摸牠')));
     (S.meta.gf ||= {}).card = 1; coachOnce('pet');
     function reqBox() { // 6.2 小委託
       const q = reqOf(c.id); if (!q) return null;

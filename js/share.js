@@ -171,7 +171,7 @@ function codeSheet(title, note, code, onClose, card, { kind = 'a', name = '', pr
   const pic = h('div', { class: 'share-card center' }, preview);
   const tip = h('p', { class: 'muted small' });
   const codeArea = h('details', { class: 'drawer' }, h('summary', {}, h('b', {}, '用代碼分享'), h('span', { class: 'muted small' }, ' 掃不到卡片時用')), ta,
-    link ? null : h('p', { class: 'muted small' }, '這隻畫得很細，代碼比較長，就不做成連結了，請複製代碼給朋友。'),
+    link ? null : h('p', { class: 'muted small' }, '這隻畫得很細，代碼太長，沒辦法做成連結，請複製代碼給朋友。'),
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn', onclick: () => copy(text) }, '複製代碼'),
       link ? h('button', { class: 'btn', onclick: () => copy(link) }, '複製連結') : null,
@@ -182,7 +182,7 @@ function codeSheet(title, note, code, onClose, card, { kind = 'a', name = '', pr
     if (!cd) { codeArea.open = true; return; }
     const name = dlName(`${S.meta.owner || '我'}的小農場-${title}`);
     tip.textContent = cd.qr ? '把卡片傳給朋友，朋友在「圖鑑 → 朋友的代碼」按「掃描卡片」或「從相簿選卡片」就能收下。'
-      : '這隻畫得很細，卡片裝不下代碼。傳卡片時，再按「複製代碼」把整段文字一起貼給朋友。';
+      : '這隻畫得很細，卡片裝不下代碼。傳卡片時，記得按「複製代碼」一起貼給朋友。';
     if (!cd.qr) codeArea.open = true;
     const file = cd.blob && typeof File === 'function' ? new File([cd.blob], name + '.png', { type: 'image/png' }) : null;
     const canFiles = file && navigator.canShare?.({ files: [file] });
@@ -200,18 +200,18 @@ export function shareMenu(c, after) {
   if (c.guest) return toast('牠是借住在這裡的客人，不能再分享出去喔');
   if (!lendSeen()) return lendTour(() => shareMenu(c, after)); // 第一次：先看教學小卡，看完再進分享選單
   const s = sheet(h('div', {}, h('div', { class: 'row' }, h('h3', { class: 'grow', style: 'margin:0' }, `分享 ${c.name}`), h('button', { class: 'qbtn', title: '分享和借住怎麼用', onclick: () => { s.close(); lendTour(() => shareMenu(c, after)); } }, '?')),
-    h('div', { class: 'card' }, h('b', {}, '送朋友一份複本'), h('p', { class: 'muted small' }, '朋友貼上代碼就會收養一隻一模一樣的，牠還是會留在你的農場。'),
-      h('button', { class: 'btn primary', onclick: async () => { s.close(); const code = await pack(payload(c, 'a')); codeSheet('分享卡片', `朋友收下卡片就會收養一隻 ${c.name} 的複本，牠還是會留在你的農場。`, code, null, makeShareCard(c, 'a', code), { kind: 'a', name: c.name, preview: thumb(c, 150) }); } }, '產生分享代碼')),
-    h('div', { class: 'card' }, h('b', {}, '借住到朋友家'), h('p', { class: 'muted small' }, `${c.name} 會去朋友的農場住一陣子，這段時間不在你的農場。朋友送牠回家時會給你一組回寄碼，貼上就會帶著日記和親密度回來。`),
+    h('div', { class: 'card' }, h('b', {}, '送朋友一份複本'), h('p', { class: 'muted small' }, '朋友會收到一隻一模一樣的，牠還是留在你的農場。'),
+      h('button', { class: 'btn primary', onclick: async () => { s.close(); const code = await pack(payload(c, 'a')); codeSheet('分享卡片', `朋友收下卡片，就會收養 ${c.name} 的複本。牠還是留在你的農場。`, code, null, makeShareCard(c, 'a', code), { kind: 'a', name: c.name, preview: thumb(c, 150) }); } }, '產生分享代碼')),
+    h('div', { class: 'card' }, h('b', {}, '借住到朋友家'), h('p', { class: 'muted small' }, `${c.name} 會去朋友的農場住一陣子，暫時不在你這裡。朋友送牠回家時會給你回寄碼，貼上後，牠就會帶著日記和親密度回來。`),
       h('button', { class: 'btn', onclick: () => confirmSheet(`讓 ${c.name} 去朋友家住一陣子？`, '出發', async () => {
         const k = uid(); c.away = { k, at: Date.now() }; diary(c, '出發去朋友的農場住一陣子'); await saveC(c);
         const code = await pack(payload(c, 'l', k));
-        codeSheet('借住卡片', `朋友收下卡片，${c.name} 就會住過去。想反悔也可以在圖鑑叫牠回來。`, code, after, makeShareCard(c, 'l', code), { kind: 'l', name: c.name, preview: thumb(c, 150) });
+        codeSheet('借住卡片', `朋友收下卡片，${c.name} 就會住過去。想反悔，在圖鑑就能叫牠回來。`, code, after, makeShareCard(c, 'l', code), { kind: 'l', name: c.name, preview: thumb(c, 150) });
       }) }, '產生借住代碼'))));
 }
 // 借住中：叫牠回來（沒有回寄碼也行，只是借住期間的日記和親密度就不會帶回來）
 export function callBack(c, after) {
-  confirmSheet(`不等回寄碼，直接叫 ${c.name} 回來？朋友那邊的日記和親密度就不會帶回來。`, '叫牠回來', async () => {
+  confirmSheet(`不等回寄碼，直接叫 ${c.name} 回來？在朋友那邊的日記和親密度不會帶回來。`, '叫牠回來', async () => {
     delete c.away; c.full = 70; c.fullAt = Date.now(); diary(c, '提早回家了'); await saveC(c); toast(`${c.name} 回到農場了`); after?.();
   });
 }
@@ -240,7 +240,7 @@ export async function receive(text) {
     return { c, msg: `收養了 ${c.name}！牠住在${BIOMES.find(b => b.id === c.habitat).name}` };
   }
   if (o.t === 'l') {
-    if (S.creatures.some(c => c.id === o.id)) throw bad('這是你借出去的動物，要牠回來請到圖鑑點牠，按「叫牠回來」。');
+    if (S.creatures.some(c => c.id === o.id)) throw bad('這是你借出去的動物。想要牠回來，到圖鑑點牠，按「叫牠回來」。');
     const dup = S.creatures.find(c => c.guest?.k === o.k);
     if (dup) throw bad(`${dup.name} 已經住在你這裡了。`);
     const aff = Math.max(0, Math.min(999, Number(o.c.affection) || 0));
@@ -270,7 +270,7 @@ export function sendHome(c, after) {
     const g = c.guest, code = await returnCode(c), card = makeShareCard(c, 'r', code), pv = thumb(c, 150); await card.catch(() => { }); // 客人離開前先把卡片和畫像畫好
     S.meta.sentHome = [{ k: g.k, name: c.name, code, at: Date.now() }, ...(S.meta.sentHome || [])].slice(0, 5); await saveMeta();
     await deleteCreature(c); after?.();
-    codeSheet('回寄卡片', `${c.name} 出發回家了。把卡片傳給${g.from || '朋友'}，對方收下就會拿到牠在這裡的日記和親密度。之後也可以在「朋友的代碼」再複製一次回寄碼。`, code, null, card, { kind: 'r', name: c.name, preview: pv });
+    codeSheet('回寄卡片', `${c.name} 出發回家了。把卡片傳給${g.from || '朋友'}，對方就會收到牠在這裡的日記和親密度。回寄碼之後在「朋友的代碼」也能再複製。`, code, null, card, { kind: 'r', name: c.name, preview: pv });
   });
 }
 // 圖鑑上的「朋友的代碼」：貼上代碼收養、接客人、收回寄碼
@@ -286,14 +286,14 @@ export function pasteSheet(prefill = '', after) {
   const pickIn = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
     const f = pickIn.files?.[0]; pickIn.value = ''; if (!f) return;
     msg.textContent = '讀卡片中…';
-    try { const code = await scanImage(f); if (code) got(code); else msg.textContent = '這張圖找不到小農場的 QR code。卡片上沒有 QR code 的話，請朋友把代碼另外傳給你。'; }
+    try { const code = await scanImage(f); if (code) got(code); else msg.textContent = '這張圖找不到小農場的 QR code。卡片上沒有的話，請朋友把代碼傳給你。'; }
     catch { msg.textContent = '讀不了這張圖，換一張試試，或請朋友傳代碼。'; }
   } });
   const scanRow = h('div', { class: 'row' }, pickIn,
     h('button', { class: 'btn grow', onclick: async () => { if (!await scanCamera(got)) msg.textContent = '沒辦法打開相機。可以改用「從相簿選卡片」，或把代碼貼在下面。'; } }, '掃描卡片'),
     h('button', { class: 'btn grow', onclick: () => pickIn.click() }, '從相簿選卡片'));
   const recent = (S.meta.sentHome || []).filter(r => r && r.code);
-  const s = sheet(h('div', {}, h('h3', {}, '朋友的代碼'), h('p', { class: 'muted small' }, '朋友傳來的卡片或代碼都可以：分享卡會收養一份複本，借住卡讓朋友的動物來住一陣子，回寄卡讓你借出去的動物回家。'), scanRow, ta, msg,
+  const s = sheet(h('div', {}, h('h3', {}, '朋友的代碼'), h('p', { class: 'muted small' }, '分享卡：收養一份複本。借住卡：朋友的動物來住一陣子。回寄卡：你借出去的動物回家。'), scanRow, ta, msg,
     h('button', { class: 'btn primary wide', onclick: () => go2() }, '貼上'),
     recent.length ? h('h4', {}, '最近送回家的客人（回寄碼）') : null,
     ...recent.map(r => h('div', { class: 'row' }, h('span', { class: 'grow small' }, `${r.name}・${fmtDate(r.at)}`), h('button', { class: 'btn small', onclick: () => copy(shareText(r.code, 'r', r.name)) }, '複製回寄碼')))));

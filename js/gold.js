@@ -14,7 +14,7 @@ export function openGold(after) {
   if (!goldReady()) return toast(`河底的沙還沒沉澱好，${fmtLeft()} 後再來`);
   const W = 320, H = 260, cv = h('canvas', { class: 'hunt-cv', style: 'aspect-ratio: 320 / 260; touch-action: none' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const info = h('p', { class: 'muted small' }, '手指按住盤子左右來回搖，把沙子洗掉；盤底亮晶晶的東西點一下就能撿起來。共有 3 盤。');
+  const info = h('p', { class: 'muted small' }, '按住盤子左右搖，把沙子洗掉，再點盤底亮晶晶的東西撿起來。共有 3 盤。');
   const CX = W / 2, CY = 150, R = 92;
   const fx = bagFly(W, H); // 5.1 撿到的東西飛進背包
   let pan = 0, sand = [], finds = [], wash = 0, off = 0, dir = 0, lastX = null, swing = 0, t = 0, last = performance.now(), alive = true, got = [], state = 'wash';
@@ -69,6 +69,6 @@ export function openGold(after) {
     if (++pan < 3) return setTimeout(newPan, 500);
     S.meta.gold = { slot: slot() }; saveMeta(); if (got.length) award('gold'); goalEvent('game');
     setTimeout(() => { s.box.lastChild.replaceChildren(h('h3', {}, got.length ? '收工！' : '今天河裡只有沙子…'), h('ul', { class: 'loot' }, ...got.map(g => h('li', {}, g))),
-      h('p', { class: 'muted small' }, `砂金和金塊可以拿去雜貨攤賣掉換小星星。河邊 ${fmtLeft()} 後可以再淘。`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, fx.wait(500));
+      h('p', { class: 'muted small' }, `砂金和金塊可以賣給雜貨攤換小星星。河邊 ${fmtLeft()} 後可以再淘。`), h('button', { class: 'btn primary wide', onclick: () => { s.close(); after?.(); } }, '收下')); }, fx.wait(500));
   }
 }
