@@ -7,7 +7,7 @@ import { ACC, ACC_ORDER } from './acc.js';
 import { IS_BETA } from './version.js';
 import { opening } from './opening.js';
 
-const KEY = '45316ea69aecac7e', DAYS = ['969df1bfc31b761c', '2c110d9e851a9866', 'beddce0994dd3314', 'd9372f06d658c631', '3318e7596e020275'];
+const KEY = '45316ea69aecac7e', DAYS = ['969df1bfc31b761c', '2c110d9e851a9866', 'beddce0994dd3314', 'd9372f06d658c631', '3318e7596e020275', '874f4769620a5d21', '758d3c37f08bae53', '2dd9bb749d21b306'];
 async function hs(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16); }
 // 測試版限定：開發者工具裡的「假裝今天是生日」（存在這支手機，清空存檔也不會被洗掉）
 export const FAKE_KEY = 'little-farm-beta:fake-bday';
