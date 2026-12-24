@@ -230,14 +230,20 @@ for (const [label, rows] of Object.entries(FIX)) {
   const bk = await import(J + 'backup.js'), S = store.S;
   const sheetText = () => [...document.querySelectorAll('.sheet')].map(e => e.textContent).join(' ');
   const clear = () => document.querySelectorAll('.sheet-back').forEach(e => e.remove());
-  // 成就頁：三枚額外的成就章看得到，也算進總數
+  // 成就頁：EXTRA 裡的每一枚都要列在「額外的成就章」那一區（照遊戲的清單比對，成就換位置也不用改這裡）
   clear(); for (const id of ['draw5', 'fix', 'allmap']) if (!S.meta.badges.includes(id)) S.meta.badges.push(id);
   ui.go('codex'); await tick();
   const stats = document.querySelector('.stats')?.textContent || '';
   const btn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('成就章')); btn?.click(); await tick();
   const bt = sheetText();
-  if (!bt.includes('額外的成就章') || !bt.includes('農場有 5 位朋友') || !bt.includes('修改過一次畫像') || !bt.includes('打開所有地圖')) fail('成就頁看不到額外的成就章：' + bt.slice(-120));
-  else console.log('   成就頁：' + (stats.match(/成就章 \d+\/\d+/) || [''])[0] + '，額外的成就章 3 枚都列出來');
+  const ex = document.querySelector('.extra-ach')?.textContent || '', lost = store.EXTRA.filter(id => !ex.includes(store.BADGES[id]));
+  if (!ex.includes('額外的成就章') || lost.length) fail('成就頁看不到額外的成就章：' + (lost.join('、') || bt.slice(-120)));
+  else console.log('   成就頁：' + (stats.match(/成就章 \d+\/\d+/) || [''])[0] + `，額外的成就章 ${store.EXTRA.length} 枚都列出來`);
+  // 每個成就剛好放在一個地方（階段、額外、隱藏），不會漏掉或重複；換過位置的成就，舊存檔拿到的還在
+  const place = [...store.STAGES.flatMap(s => s.ids), ...store.EXTRA, ...Object.keys(store.HIDDEN)];
+  const odd = Object.keys(store.BADGES).filter(id => place.filter(x => x === id).length !== 1);
+  if (odd.length) fail('成就沒有剛好放在一個地方：' + odd.join('、'));
+  if (!S.meta.badges.includes('fix')) fail('舊存檔拿到的「修改過一次畫像」不見了');
   scan('成就頁'); clear();
   // 能分享檔案的手機（iPhone）：取消不記、存下才記
   const nav = g.navigator; let shareResult = 'abort';
