@@ -1,12 +1,15 @@
-// 版本號 主.次.修（4.2.3）：
-//   修訂號：測試版（dev）每一輪修改 +1（4.2.3 → 4.2.4）
-//   次版號：開始一批新的動工 +1、修訂號從 0 開始（4.3.0）；這一批驗收後合進正式版（main）
-//   主版號：大改版（5.0.0）
+// 版本號 主.次.修（完整規則在 docs/VERSIONING.md）：
+//   次版號：一批新功能 +1、修訂號歸零（6.5.x → 6.6.0）；修訂號：只修錯 +1；主版號：大改版
+//   測試版（dev）先定好下一個正式版的名字，每一輪只加後面的編號：6.6.0-beta.1 → 6.6.0-beta.2；上線時拿掉尾巴
 // 4.2.3 起改用三段：原本的 4.1、4.2 改叫 4.1.1、4.1.2；原本的 4.3（布置農場）和之後的修正改叫 4.2.0～4.2.2
-export const VERSION = '6.5.3';
-// 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'
-export const cmpVer = (a, b) => { const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
-  for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] || 0) - (q[i] || 0); if (d) return d; } return 0; };
+export const VERSION = '6.6.0-beta.1';
+// 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'、'6.5.3' < '6.6.0-beta.1' < '6.6.0-beta.2' < '6.6.0'
+export const cmpVer = (a, b) => {
+  const parse = v => { const [core, pre] = String(v).split('-'); return [core.split('.').map(Number), pre ? +pre.split('.')[1] || 0 : Infinity]; };
+  const [p, pb] = parse(a), [q, qb] = parse(b);
+  for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] || 0) - (q[i] || 0); if (d) return d; }
+  return pb === qb ? 0 : pb - qb; // 數字一樣時，沒有 beta 尾巴的正式版比較新
+};
 // 更新說明卡用的「次版號」：'4.2.3' → '4.2'
 export const minorOf = v => String(v).split('.').slice(0, 2).join('.');
 export const IS_BETA = /\/beta\//.test(location.pathname) || ['localhost', '127.0.0.1'].includes(location.hostname);
