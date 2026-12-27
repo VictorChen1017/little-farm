@@ -53,17 +53,7 @@
 
 1. Victor 批准。
 2. `js/version.js` 的 `VERSION` 拿掉 `-beta.N`。
-3. 改版紀錄合成一條正式版條目；需要的話寫 `WHATS_NEW`。
+3. 改版紀錄合成一條正式版條目；需要的話寫 `WHATS_NEW`。中間有沒上過正式版的次版號時（例如 6.1.1 → 6.6.0），這張卡一定要寫：少了它，玩家也看不到中間那幾版的卡。
 4. `sw.js` 的 `V` +1；有新字就重跑 `tools/subset-font.py`。
 5. 跑 `node tools/check-data.mjs` 和 `node tools/check-upgrade.mjs`。
 6. 合進 `main`，打 tag `vX.Y.Z` 並推上去。
-
-## 尚未改的程式（2026-12-26 檢查）
-
-這份規則寫好時，遊戲程式還沒跟著改，下一版的名字等 Victor 決定。用 `6.6.0-beta.1` 這種版本號之前，要先改：
-
-- `js/version.js` 的 `cmpVer`：把 `'6.6.0-beta.1'` 用 `.` 切開後，`'0-beta'` 會變成 NaN 被跳過，結果判定 `6.6.0-beta.1` 比 `6.6.0` **新**（應該要比較舊）。要先拿掉 `-` 之後的部分再比，主版號相同時「有 beta 尾巴」算比較舊。
-  - 目前 `cmpVer` 只拿來比次版號（`seenVer`、`WHATS_NEW` 的 key），`minorOf('6.6.0-beta.1')` 會正確得到 `'6.6'`，所以更新說明卡現在不會出錯；改 `cmpVer` 是預防以後拿完整版本號來比。
-- `tools/check-data.mjs`：`VERSION` 的檢查是 `/^\d+\.\d+\.\d+$/`，會把 `6.6.0-beta.1` 當錯誤。要改成允許 `-beta.N` 尾巴。
-- `js/version.js` 開頭的註解還是舊規則（測試版每輪 +0.0.1），改程式時一起更新。
-- 圖鑑設定最下面顯示「版本 6.6.0-beta.1（測試版）」、備份 zip 的讀我檔和 `save.json` 的 `game` 欄位都只是顯示字串，不用改。

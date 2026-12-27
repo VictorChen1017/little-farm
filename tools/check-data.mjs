@@ -78,5 +78,9 @@ const awarded = new Set(src.flatMap(([, s]) => [...s.matchAll(/\baward\('([^']+)
 for (const b of Object.keys(m.BADGES)) if (!awarded.has(b)) console.log('  · 成就章沒有地方發：', b);
 
 for (const [k, v] of Object.entries(WHATS_NEW)) if (!/^\d+\.\d+$/.test(k)) P('WHATS_NEW key 要用次版號（例如 4.2）', k);
-if (!/^\d+\.\d+\.\d+$/.test(m.VERSION)) P('VERSION 要三段', m.VERSION);
+if (!/^\d+\.\d+\.\d+(-beta\.[1-9]\d*)?$/.test(m.VERSION)) P('VERSION 要三段，測試版可加 -beta.N', m.VERSION);
+// 版本號比較：由舊到新排好，兩兩比對
+const ORDER = ['4', '4.9', '4.10', '6.5.3', '6.6.0-beta.1', '6.6.0-beta.2', '6.6.0-beta.10', '6.6.0', '6.6.1-beta.1', '6.6.1', '7.0.0'];
+ORDER.forEach((a, i) => ORDER.forEach((b, j) => { if (Math.sign(m.cmpVer(a, b)) !== Math.sign(i - j)) P('cmpVer 比錯', a, b); }));
+if (m.cmpVer('6.6', '6.6.0') !== 0) P('cmpVer 6.6 要等於 6.6.0');
 console.log(bad ? `有 ${bad} 個問題` : '全部對得上'); process.exit(bad ? 1 : 0);
