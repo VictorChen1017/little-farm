@@ -1,11 +1,11 @@
 // 遊戲音效：全部用 Web Audio 即時合成，不載任何音檔。
 // 基調是音樂盒／拇指琴（介面、獎勵、採集）；特別時刻才用管樂與輕音樂：
 //   小號/法國號 = 新地圖、成就階段完成；長笛 = 親密度升級、新朋友放進農場；
-//   整個管樂團 = 麥克風/演唱會門票跳舞；鈴鐺（聖誕風）= 生日開場；鋼琴/吉他 = 夜晚、相簿、日記。
+//   整個管樂團 = 麥克風/演唱會門票跳舞；鋼琴/吉他 = 夜晚、相簿、日記。
 // 每個生態區有自己的環境音（風、水、蟲鳥），設定裡可以分開關。
 import { S } from './store.js';
 
-let ac, master, sfx, amb, wet, noiseBuf, hushed = false;
+let ac, master, sfx, amb, wet, noiseBuf;
 const on = () => S.meta?.sound !== false;
 const ambOn = () => S.meta?.amb !== false;
 const vol = () => S.meta?.vol ?? .8;
@@ -35,7 +35,7 @@ export function applyVol() {
   if (!ac) return;
   const t = ac.currentTime;
   master.gain.setTargetAtTime(on() ? vol() : 0, t, .05);
-  amb.gain.setTargetAtTime(ambOn() && !hushed ? .55 : 0, t, .3);
+  amb.gain.setTargetAtTime(ambOn() ? .55 : 0, t, .3);
 }
 const ready = () => on() && ctx() && ac.state === 'running';
 
@@ -93,14 +93,6 @@ function guitar(m, t, v = 1) {
   o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 8, t); lp.frequency.exponentialRampToValueAtTime(f * 1.2, t + .5);
   env(g, t, .003, .1 * v, 1.1); o.connect(lp).connect(g).connect(sfx); o.start(t); o.stop(t + 1.2);
 }
-// 鈴鐺（鐘琴）：亮的基音 + 不和諧的金屬泛音，尾音長長的
-function bell(m, t, v = 1, dest = sfx) {
-  const f = mf(m);
-  tone('sine', f, t, .002, .12 * v, 1.7, dest); tone('sine', f * 2, t, .002, .045 * v, .9, dest);
-  tone('sine', f * 2.76, t, .001, .03 * v, .45, dest); tone('sine', f * 5.4, t, .001, .018 * v, .18, dest);
-}
-// 雪橇鈴：三個固定的高音同時輕輕「鈴」一下（固定音高、不隨機，聽起來才乾淨，不會變成一團亂）
-function jingle(t, v = 1) { [5600, 6720, 7900].forEach((f, k) => tone('sine', f, t + k * .012, .001, .008 * v, .12)); }
 // 依拍子播一串音：[音高, 第幾拍, 長幾拍]
 function seq(inst, notes, bpm, t0, v) { const b = 60 / bpm; for (const [m, at, len = 1] of notes) if (m) inst(m, t0 + at * b, len * b, v); }
 
@@ -143,71 +135,14 @@ export function flutePhrase(kind = 'lv') { // 長笛：親密度升級、新朋�
     [60, 64, 67, 72].forEach((m, i) => box(m, t + i * .27, .55));
   }
 }
-export function band(kind = 'dance') { // 整個管樂團：跳舞（'birthday' 轉給鈴鐺版生日快樂歌）
+export function band() { // 整個管樂團：跳舞
   if (!ready()) return; const t = ac.currentTime + .08;
-  if (kind === 'birthday') return bdaySong();
   // 跳舞：輕快的兩小節進行曲，大約 4 秒
   const b = 60 / 150;
   seq(horn, [[72, 0, .5], [76, .5, .5], [79, 1, 1], [76, 2, .5], [79, 2.5, .5], [84, 3, 1], [81, 4, .5], [79, 4.5, .5], [76, 5, .5], [79, 5.5, .5], [84, 6, 2]], 150, t, .07);
   seq(flute, [[84, 0, 1], [88, 1, 1], [91, 3, 1], [88, 6, 2]], 150, t, .06);
   seq(tuba, [[48, 0], [55, 1], [48, 2], [55, 3], [53, 4], [55, 5], [48, 6, 2]], 150, t);
   for (let k = 0; k < 8; k++) { drum(t + k * b, k % 2 ? 'snare' : 'kick', .3); drum(t + (k + .5) * b, 'hat', .25); }
-}
-// ── 生日開場：聖誕風的鈴鐺 ──
-// 不一次把整首歌排進聲音時鐘：iPhone 剛解鎖時時鐘會突然往前跳，一次排好的音符就會全部擠在同一瞬間響（一陣很亂的聲音）。
-// 改成「邊播邊排」：用畫面的時鐘對時，每 0.09 秒只排接下來 0.35 秒的音；已經來不及的音直接跳過，不補播。
-// 同一時間只會有一條生日音軌：開始新的就先停掉舊的（前奏不會疊到主旋律上）。
-let track = null;
-function playTrack(evs, from = 0) {
-  stopTrack(); evs.sort((a, b) => a[0] - b[0]);
-  const t0 = performance.now() - from * 1000 + 100, me = { i: 0, id: 0 };
-  const step = () => {
-    if (track !== me) return;
-    if (ready()) {
-      const now = performance.now(), ct = ac.currentTime;
-      while (me.i < evs.length) {
-        const [at, fn] = evs[me.i], d = (t0 + at * 1000 - now) / 1000;
-        if (d > .35) break;
-        me.i++;
-        if (d > -.08) fn(ct + Math.max(.03, d));
-      }
-    }
-    if (me.i < evs.length) me.id = setTimeout(step, 90); else track = null;
-  };
-  track = me; step();
-}
-export function stopTrack() { if (track) clearTimeout(track.id); track = null; }
-// 前奏（第一張字卡）：鈴鐺一拍一個音往上爬、雪橇鈴輕輕跟著拍子，大約 3 秒，留一點餘音接到第二張卡的主旋律。
-// from：第一張卡已經出現幾秒了（晚一點才解鎖聲音時，從同一個位置接著放，不會拖到主旋律）
-export function bdayIntro(from = 0) {
-  if (!ready()) return; const ev = [], b = .5; // 和主旋律同一個速度（每拍 0.5 秒）
-  // 鈴鐺慢慢往上爬：Do Mi Sol Do，再 Si Re，停在 Sol 前面等主旋律進來
-  [[72, 1], [76, 2], [79, 3], [84, 4], [83, 5.5], [86, 6]].forEach(([m, at]) => ev.push([at * b, t => bell(m + 12, t, .6)]));
-  ev.push([1 * b, t => piano(48, t, .45)], [5.5 * b, t => piano(43, t, .45)]);
-  for (let k = 2; k <= 7; k++) { const v = .3 + k * .06; ev.push([k * b, t => jingle(t, v)]); }
-  playTrack(ev, from);
-}
-// 生日快樂歌（公版旋律），3/4 拍、每分鐘 120 拍，大約 13 秒：鈴鐺唱主旋律，音樂盒和鋼琴墊華爾滋伴奏，每拍搖雪橇鈴
-export function bdaySong() {
-  if (!ready()) return; const b = 60 / 120, ev = [];
-  const mel = [[67, 0, .75], [67, .75, .25], [69, 1], [67, 2], [72, 3], [71, 4, 2],
-    [67, 6, .75], [67, 6.75, .25], [69, 7], [67, 8], [74, 9], [72, 10, 2],
-    [67, 12, .75], [67, 12.75, .25], [79, 13], [76, 14], [72, 15], [71, 16], [69, 17, 2],
-    [77, 19, .75], [77, 19.75, .25], [76, 20], [72, 21], [74, 22], [72, 23, 3]];
-  for (const [m, at] of mel) ev.push([at * b, t => { bell(m + 12, t, .9); box(m, t, .35); }]);
-  // 每小節：第一拍低音，第二、三拍和弦（C / G / F）
-  const C = [60, 64, 67], G = [59, 62, 67], F = [60, 65, 69];
-  const bars = [[1, 48, C], [4, 43, G], [7, 43, G], [10, 48, C], [13, 48, C], [16, 41, F], [20, 48, C], [22, 43, G]];
-  for (const [at, root, ch] of bars) {
-    ev.push([at * b, t => piano(root, t, .55)]);
-    const n = at === 20 || at === 22 ? 2 : 3;
-    for (let k = 1; k < n; k++) ev.push([(at + k) * b, t => ch.forEach(m => box(m, t, .16))]);
-  }
-  ev.push([23 * b, t => piano(48, t, .6)]);
-  [72, 76, 79, 84].forEach((m, i) => ev.push([(23 + i * .12) * b, t => bell(m + 12, t, .45)]));
-  const down = [1, 4, 7, 10, 13, 16, 20, 23];
-  for (let k = 1; k <= 25; k++) { const v = down.includes(k) ? .9 : .45; ev.push([k * b, t => jingle(t, v)]); }
-  playTrack(ev);
 }
 export function soft(kind) { // 輕音樂：相簿＝鋼琴、日記＝吉他
   if (!ready()) return; const t = ac.currentTime + .03;
@@ -272,16 +207,3 @@ export function scene(id, night = false, rain = false) {
   want = { id, night, rain }; applyScene();
 }
 export function stopScene() { scene(null); }
-// 開場動畫用：現在能不能出聲；在點擊當下叫醒聲音（iPhone 要使用者手勢）
-export const audioOn = () => ready();
-export async function wakeAudio() {
-  const c = ctx(); if (!c) return false;
-  if (c.state !== 'running') { try { await c.resume(); } catch { } }
-  // iPhone 剛恢復時，聲音的時鐘可能還停著；等它真的開始走（最多 0.3 秒）再放音樂
-  const t0 = c.currentTime;
-  for (let k = 0; k < 10 && c.state === 'running' && c.currentTime === t0; k++) await new Promise(r => setTimeout(r, 30));
-  return ready();
-}
-// 開場時把環境音（風、水、蟲）先關小，結束再放回來；使用者自己有沒有開聲音
-export function hush(b) { hushed = b; applyVol(); }
-export const soundWanted = () => on();

@@ -17,7 +17,6 @@ import { whatsNew } from './devtools.js';
 import { backupNudge } from './backup.js';
 import { IS_BETA } from './version.js';
 import { fromLink } from './share.js';
-import { claimKey, checkSpecial } from './special.js';
 import { seasonNote } from './seasonnote.js';
 
 registerPages({ farm, draw, codex, wardrobe, editor, bag });
@@ -35,20 +34,23 @@ window.addEventListener('touchstart', e => { if (e.touches.length > 1 && e.targe
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 const TAB_ART = { farm: 'sprout', draw: 'pencil', bag: 'backpack', codex: 'book', wardrobe: 'dress' };
 document.querySelectorAll('#tabs button').forEach(b => { b.querySelector('b').replaceChildren(artEl(TAB_ART[b.dataset.tab], 26)); b.addEventListener('click', () => { tick(); go(b.dataset.tab); }); });
+// 以前送出去的專屬連結帶有 ?k=：照常打開遊戲，只把這段從網址列拿掉
+function dropKey() {
+  try { const u = new URL(location.href); if (!u.searchParams.has('k')) return; u.searchParams.delete('k'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch { }
+}
 (async () => {
   try { await navigator.storage?.persist?.(); } catch { }
   await load();
   syncBiomes(); // 6.1：解鎖門檻降低，舊存檔打開時補開已經達到的生態區
   restoreOnce(); // 5.4：拿過但用掉的珍藏補回來
   if (!S.meta.seKey) seasonNote(); // 5.8：第一次打開（或剛更新）只記下現在的季節，不算換季
-  await claimKey();
+  dropKey();
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch { }
   document.getElementById('loading')?.remove();
   go('farm');
-  // 取名、新手教學或更新說明卡（5.1 起不再有生日開場）
+  // 取名、新手教學或更新說明卡
   // 朋友傳來的連結（#lf=代碼）：新玩家取完名、教完再問要不要收下
-  // 生日開場（壽星的日子才有）放在最前面，播完才是取名、新手教學、朋友的連結或更新說明卡
-  checkSpecial(() => { if (!S.meta.owner || !S.meta.tut) intro(() => { go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw'); fromLink(); }); else if (!fromLink() && !whatsNew() && !seasonNote()) backupNudge(); });
+  if (!S.meta.owner || !S.meta.tut) intro(() => { go(S.creatures.some(c => !c.isDraft) ? 'farm' : 'draw'); fromLink(); }); else if (!fromLink() && !whatsNew() && !seasonNote()) backupNudge();
   if (IS_BETA) document.body.classList.add('beta');
   syncTime(); startGuide();
   fontHint();
