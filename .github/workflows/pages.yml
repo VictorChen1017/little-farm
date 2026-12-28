@@ -27,7 +27,8 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: dev, path: site/beta }
         continue-on-error: true
-      - run: rm -rf site/.git site/.github site/beta/.git site/beta/.github
+      # art-library/ 是素材庫，不上線
+      - run: rm -rf site/.git site/.github site/beta/.git site/beta/.github site/art-library site/beta/art-library
       # Pages 的來源要設成 GitHub Actions（2026-12-18 已改）。如果又改回「從分支部署」，推 main 時 GitHub 會自己
       # 再跑一次只含正式版的部署，蓋掉這裡、讓測試版 404；最後的複查會抓到並讓這次執行失敗。
       - uses: actions/configure-pages@v5
