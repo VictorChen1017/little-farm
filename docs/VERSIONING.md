@@ -57,5 +57,5 @@
 4. `sw.js` 的 `V` +1；有新字就重跑 `tools/subset-font.py`。
 5. 跑 `node tools/make-items-doc.mjs` 更新 `docs/ITEMS.md`（道具完整文件，每個次版號至少一次）；接著跑 `node tools/items-page.mjs` 重新產生 `items/`（網頁版，在測試版網站的 `/beta/items/`，不要手改；網頁版只讀 `ITEMS.md`，兩份一定要一起更新）。最後 `node tools/make-items-doc.mjs --check` 確認兩份對得上。
 6. 跑 `node tools/check-data.mjs` 和 `node tools/check-upgrade.mjs`。
-7. 更新 `docs/ROADMAP.md`（版本表、時間）和 `docs/PLAYTEST.md`（這一版的可玩性評估）。計畫中途有變時，`ROADMAP.md` 也要當下更新。
+7. 更新 `docs/ROADMAP.md`（版本表、時間）；計畫中途有變時也要當下更新。大版本（主版號）上線前，再更新 `docs/PLAYTEST.md`（可玩性評估，含遊戲平衡分析），次版號不用。
 8. 合進 `main`，打 tag `vX.Y.Z` 並推上去。
