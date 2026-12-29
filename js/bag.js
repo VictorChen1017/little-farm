@@ -16,7 +16,7 @@ import { gridSample } from './booth.js';
 
 let tab = 'items';
 // 5.2：雜貨攤每一類可以收合（記住開關），背包上面的小遊戲提示平常收成一行
-const shopOpen = new Set(['daily']), itemShut = new Set(); let tipsOpen = false;
+const shopOpen = new Set(['daily']), itemShut = new Set(); let tipsOpen = false, reqOpen = false, goalOpen = false;
 const sec = (key, title, desc, ...kids) => h('details', { class: 'shop-sec', open: shopOpen.has(key), ontoggle: e => { if (e.currentTarget.open) shopOpen.add(key); else shopOpen.delete(key); } },
   h('summary', { 'data-coach': 'sec-' + key }, h('h3', {}, title), h('div', { class: 'muted small sec-desc' }, desc)), ...kids);
 // 買下拍貼機而且手上有相紙 → 成就「買下拍貼機與相紙」
@@ -44,14 +44,16 @@ export function mount(view) {
       h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; render(); } }, n)));
     ensureReq();
     const reqs = reqList().map(q => [q, S.creatures.find(c => c.id === q.cid)]).filter(([, c]) => c);
-    const reqCard = reqs.length ? h('div', { class: 'card req-card' }, h('b', {}, '小委託'), h('span', { class: 'muted small' }, '　朋友們拜託你的事，不急，也可以婉拒'),
+    const reqCard = reqs.length ? h('details', { class: 'card hunt-card req-card', open: reqOpen, ontoggle: e => { reqOpen = e.currentTarget.open; } },
+      h('summary', {}, h('b', {}, `小委託 ${reqs.length} 件`), h('span', { class: 'muted small' }, reqs.some(([q]) => isItem(q) && canHand(q)) ? '可以交了' : '不急，也能婉拒')),
       ...reqs.map(([q, c]) => h('div', { class: 'req-row' }, h('div', { class: 'small' }, h('b', {}, c.name), `：「${askText(q, c)}」`),
         h('div', { class: 'row', style: 'align-items:center' }, h('span', { class: 'muted small grow' }, progress(q) || goHint[q.kind] || ''),
           isItem(q) ? h('button', { class: 'btn small' + (canHand(q) ? ' primary' : ''), disabled: !canHand(q), onclick: () => { if (hand(q)) render(); } }, '交給牠')
             : h('button', { class: 'btn small primary', onclick: async () => { const f = await import('./farm.js'); f.focus(c.id); go('farm'); } }, '去找牠'),
           h('button', { class: 'btn small ghost', onclick: () => confirmSheet(`婉拒 ${c.name} 的委託？`, '婉拒', () => { decline(q); toast(`${c.name} 說沒關係，下次再拜託你`); render(); }) }, '婉拒'))))) : null;
     const gl = S.creatures.length ? goalsToday() : null;
-    const goalCard = gl ? h('div', { class: 'card req-card' }, h('b', {}, '今日小目標'), h('span', { class: 'muted small' }, gl.bonus ? '　今天全部完成了，明天再來！' : '　完成就能領獎勵，三個都領完再送星星'),
+    const goalCard = gl ? h('details', { class: 'card hunt-card req-card', open: goalOpen, ontoggle: e => { goalOpen = e.currentTarget.open; } },
+      h('summary', {}, h('b', {}, `今日小目標 ${gl.list.filter(q => q.claimed).length}/${gl.list.length}`), h('span', { class: 'muted small' }, gl.bonus ? '明天再來！' : gl.list.some(q => !q.claimed && q.got >= q.n) ? '可以領獎勵' : '三個都領完再送星星')),
       ...gl.list.map(q => h('div', { class: 'req-row row', style: 'align-items:center' }, h('span', { class: 'small grow' }, (q.claimed ? '✓ ' : '') + GOALS[q.k].t),
         h('span', { class: 'muted small' }, `${q.got}/${q.n}　`),
         q.claimed ? h('span', { class: 'muted small' }, '已領') : h('button', { class: 'btn small' + (q.got >= q.n ? ' primary' : ''), disabled: q.got < q.n, onclick: () => { claimGoal(q); render(); } }, '領獎勵')))) : null;

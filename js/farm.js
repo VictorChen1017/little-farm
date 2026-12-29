@@ -306,12 +306,13 @@ const PET_STYLE = {
   shell: { n: '擦擦殼', fx: 'sparkle', say: ['亮晶晶～', '殼好乾淨！'] },
   water: { n: '潑潑水', fx: 'drop', say: ['好涼～', '再潑一下！'] },
   feather: { n: '順順羽毛', fx: 'feather', say: ['羽毛好整齊～', '輕飄飄的！'] },
+  wing: { n: '碰碰翅膀', fx: 'sparkle', say: ['翅膀閃閃的～', '好輕喔！'] },
   scale: { n: '拍拍背', fx: 'heart', say: ['嘿嘿～', '好癢喔！'] },
   any: { n: '摸摸', fx: 'heart', say: ['好舒服～', '再摸一下！'] },
 };
 const PET_KIND = { cat: 'fur', dog: 'fur', rabbit: 'fur', deer: 'fur', bear: 'fur', polarbear: 'fur', zebra: 'fur', giraffe: 'fur', antelope: 'fur',
   turtle: 'shell', beetle: 'shell', salmon: 'water', tilapia: 'water', cod: 'water', seal: 'water', hippo: 'water',
-  penguin: 'feather', dragonfly: 'feather', gecko: 'scale', newt: 'scale', frog: 'scale', snake: 'scale' };
+  penguin: 'feather', dragonfly: 'wing', gecko: 'scale', newt: 'scale', frog: 'scale', snake: 'scale' };
 export const petStyle = c => PET_STYLE[PET_KIND[c.base]] || PET_STYLE.any;
 // 6.3 數值的實際效果，寫在小卡上
 export function effLine(c, fl = curFull(c)) {
