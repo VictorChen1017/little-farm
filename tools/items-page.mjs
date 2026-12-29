@@ -1,12 +1,13 @@
-// 把 docs/ITEMS.md 做成手機好讀的一頁（可搜尋、有圖示），給 Victor 看；不會進遊戲。
-// 用法：node tools/make-items-doc.mjs && node tools/items-page.mjs 輸出資料夾   → index.html ＋ icons.png
+// 把 docs/ITEMS.md 做成手機好讀的一頁（可搜尋、有圖示），放在測試版網站的 /beta/items/（不用登入就能看）。遊戲裡沒有連結，sw.js 也不快取它。
+// 用法：node tools/make-items-doc.mjs && node tools/items-page.mjs [輸出資料夾，預設 items/]   → index.html ＋ icons.webp
 // 需要 playwright（用遊戲自己的 art.js 畫圖示）。內容全部來自 ITEMS.md，要改請改資料表再重新產生。
 import fs from 'fs';
 import path from 'path';
 import http from 'http';
+import { createHash } from 'crypto';
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..'), out = process.argv[2] || '/tmp/items-page';
+const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..'), out = process.argv[2] || `${ROOT}/items`;
 fs.mkdirSync(out, { recursive: true });
 const md = fs.readFileSync(`${ROOT}/docs/ITEMS.md`, 'utf8'), ver = md.match(/產生時的版本：(.+?)。/)[1];
 const secs = Object.fromEntries(md.split(/^## /m).slice(1).map(s => [s.split('\n')[0].replace(/（.*/, ''), s]));
@@ -31,14 +32,16 @@ const png = await p.evaluate(async ([list, COLS, SZ]) => {
   list.forEach(([id, cat], i) => { const ox = i % COLS * SZ, oy = Math.floor(i / COLS) * SZ;
     if (cat === '飾品' && ACC[id]) { x.save(); x.beginPath(); x.rect(ox, oy, SZ, SZ); x.clip(); x.translate(ox + SZ / 2, oy + SZ / 2); x.scale(.72, .72); drawItem(x, { a: id, x: 0, y: 0, s: 1 }); x.restore(); }
     else x.drawImage(iconEl(id, SZ / 2), ox, oy, SZ, SZ); });
-  return cv.toDataURL('image/png');
+  return cv.toDataURL('image/webp', .9);
 }, [items.map(i => [i.id, i.cat]), COLS, SZ]);
 await b.close(); srv.close();
-fs.writeFileSync(`${out}/icons.png`, Buffer.from(png.split(',')[1], 'base64'));
+fs.writeFileSync(`${out}/icons.webp`, Buffer.from(png.split(',')[1], 'base64'));
 const json = x => JSON.stringify(x).replace(/</g, '\\u003c');
 fs.writeFileSync(`${out}/index.html`, `<!DOCTYPE html>
+<!-- 由 docs/ITEMS.md 產生，不要手改。ITEMS.md ${createHash('sha1').update(md).digest('hex')} -->
 <html lang="zh-Hant"><head><meta charset="utf-8"><title>小農場道具文件</title>
 <meta name="claude:search" content="小農場每樣道具的完整說明：怎麼拿、機率、配方、反應和用途。可以搜尋名稱或來源，也可以按分類看，點材料就會跳去那一樣。奶油色繪本風的手機頁面，像遊戲的道具圖鑑或 wiki。">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap">
 <style>
@@ -62,7 +65,7 @@ details ul{margin:0 0 12px;padding-left:20px}
 article{background:var(--card);border-radius:16px 20px 14px 18px;padding:14px;scroll-margin-top:140px}
 article.hit{outline:3px solid var(--or)}
 .top{display:flex;gap:12px;align-items:center}h2{font-size:20px;line-height:1.25;margin:0}
-.ic{flex:none;width:52px;height:52px;background:url(icons.png) no-repeat;background-size:${COLS * 52}px auto}
+.ic{flex:none;width:52px;height:52px;background:url(icons.webp) no-repeat;background-size:${COLS * 52}px auto}
 .tags{color:var(--soft);font-size:15px}
 h3{font-size:15px;color:var(--soft);margin:10px 0 2px;font-weight:400}
 ul.s{list-style:none;margin:0;padding:0}ul.s li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:2px 0}ul.s b{white-space:nowrap}
@@ -92,4 +95,4 @@ $('list').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;$('q').
 show();
 }</script></body></html>
 `);
-console.log('寫好', out, items.length, '樣，icons.png', fs.statSync(`${out}/icons.png`).size >> 10, 'KB');
+console.log('寫好', out, items.length, '樣，icons.webp', fs.statSync(`${out}/icons.webp`).size >> 10, 'KB');
