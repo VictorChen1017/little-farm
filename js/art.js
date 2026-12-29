@@ -115,6 +115,32 @@ const A = {
   potion: x => { E(x, 0, 6, 12, 11); paint(x, '#c9b3e8'); x.beginPath(); x.roundRect(-5, -14, 10, 10, 2); paint(x, '#fffaf0'); x.beginPath(); x.roundRect(-6, -18, 12, 5, 2); paint(x, '#e8956b', 1.6); star(x, '#fff6c8', 5, .5); },
   forgetjuice: x => { path(x, [[-11, -12], [11, -12], [8, 16], [-8, 16]], 1); paint(x, '#cfd8e3'); path(x, [[-10, -4], [10, -4]]); paint(x, null, 1.2); x.font = '12px sans-serif'; x.fillStyle = INK; x.textAlign = 'center'; x.fillText('?', 0, 10); path(x, [[4, -12], [9, -20]]); paint(x, null, 1.6); },
   creekwater: x => { x.beginPath(); x.roundRect(-8, -12, 16, 28, 4); paint(x, '#fffaf0'); x.beginPath(); x.roundRect(-7, 0, 14, 15, 3); x.fillStyle = '#9fd3e0'; x.fill(); x.beginPath(); x.roundRect(-10, -17, 20, 6, 2); paint(x, '#e8956b', 1.6); x.beginPath(); x.roundRect(-8, -12, 16, 28, 4); paint(x, null, 2); path(x, [[-5, -6], [3, -6]]); paint(x, null, 1); },
+  paper1: x => { // 一篇 paper：雙欄論文，有標題和小圖表
+    path(x, [[-9, -17], [15, -15], [13, 16], [-11, 14]], 1); paint(x, '#e6ddcc', 1.6); path(x, [[-14, -16], [11, -16], [11, 17], [-14, 17]], 1); paint(x, '#fffaf0');
+    path(x, [[-9, -11], [6, -11]]); paint(x, null, 2.4); path(x, [[-5, -7], [2, -7]]); paint(x, null, 1);
+    for (const y of [-2, 2, 6, 10]) { path(x, [[-10, y], [-3, y]]); paint(x, null, 1); } for (const y of [9, 13]) { path(x, [[1, y], [8, y]]); paint(x, null, 1); }
+    R(x, 0, -4, 8, 9, 1); paint(x, '#cfe3f2', 1.1); path(x, [[1.5, 3], [3.5, 0], [5, 1.5], [7, -2]]); x.strokeStyle = '#d96c6c'; x.lineWidth = 1.4; x.stroke(); },
+  patchcar: x => { // 學術拼裝車：水樣本當貨、黃鐵礦當車頭燈，輪子一大一小
+    R(x, -18, 0, 25, 9, 2); paint(x, '#d9a37a', 1.8); path(x, [[-11, 1], [-11, 8]]); paint(x, null, 1); path(x, [[-3, 1], [-3, 8]]); paint(x, null, 1);
+    path(x, [[6, -9], [13, -9], [18, 0], [18, 9], [6, 9]], 1); paint(x, '#9ec7b0', 1.8); path(x, [[8.5, -6], [12, -6], [15, 0], [8.5, 0]], 1); paint(x, '#cfe3f2', 1.2);
+    R(x, -15, -13, 8, 13, 2); paint(x, '#fffaf0', 1.5); R(x, -14, -7, 6, 6, 1); x.fillStyle = '#9fd3e0'; x.fill(); R(x, -16, -16, 10, 4, 1.5); paint(x, '#e8956b', 1.3);
+    path(x, [[-4, 0], [-4, -10], [4, -10], [4, 0]], 1); paint(x, '#fffaf0', 1.4); path(x, [[-2, -7], [2, -7]]); paint(x, null, 1); path(x, [[-2, -4], [2, -4]]); paint(x, null, 1);
+    R(x, 15, 2, 5, 5, .5); paint(x, '#f0dc86', 1.3); E(x, -10, 11, 6, 6); paint(x, '#8a7a6d', 1.8); E(x, -10, 11, 2, 2); paint(x, '#fffaf0', 1); E(x, 11, 12, 4.5, 4.5); paint(x, '#b9b2a6', 1.8); E(x, 11, 12, 1.4, 1.4); paint(x, '#fffaf0', 1); },
+  thesis: x => { // 主人的碩論：深紅精裝本、燙金字、學士帽
+    R(x, -13, -15, 27, 32, 2); paint(x, '#fffaf0', 1.6); path(x, [[11, -13], [11, 15]]); paint(x, null, .8); R(x, -15, -17, 25, 32, 2); paint(x, '#a8484f'); path(x, [[-11, -16], [-11, 14]]); paint(x, null, 1);
+    x.strokeStyle = '#f0dc86'; x.lineWidth = 1.8; for (const [y, a, b] of [[4, -6, 6], [8, -4, 4]]) { x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke(); }
+    path(x, [[-6, -6], [0, -9], [6, -6], [0, -3]], 1); paint(x, '#f0dc86', 1.2); path(x, [[5, -6], [5, -1]]); paint(x, null, 1.1); },
+  oral: x => { // 口試委員的提問：一疊提問的對話框
+    R(x, -3, -17, 20, 14, 5); paint(x, '#cfe3f2', 1.6); R(x, -17, -9, 27, 19, 6); paint(x, '#fffaf0'); path(x, [[-9, 9.5], [-11, 16], [-3, 10]]); x.fillStyle = '#fffaf0'; x.fill(); paint(x, null, 1.8);
+    x.fillStyle = '#d96c6c'; x.font = 'bold 15px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('？', -8, 1); x.fillText('？', 3, 1); },
+  delay: x => { // 延畢通知書：蓋紅章的通知單和沙漏
+    path(x, [[-15, -16], [9, -16], [9, 16], [-15, 16]], 1); paint(x, '#fffaf0'); path(x, [[-10, -11], [4, -11]]); paint(x, null, 2.2); for (const y of [-6, -2, 2]) { path(x, [[-11, y], [5, y]]); paint(x, null, 1); }
+    E(x, -8, 10, 4.5, 4.5); paint(x, null, .1); x.strokeStyle = '#d9534f'; x.lineWidth = 1.8; x.stroke();
+    path(x, [[3, 0], [17, 0], [11, 8], [17, 16], [3, 16], [9, 8]], 1); paint(x, '#cfe3f2', 1.5); path(x, [[5, 15], [10, 11], [15, 15]], 1); x.fillStyle = '#e8b45c'; x.fill(); path(x, [[2, 0], [18, 0]]); paint(x, null, 2.6); path(x, [[2, 16], [18, 16]]); paint(x, null, 2.6); },
+  yearbook: x => { // 畢業紀念冊：攤開的相本貼著合照
+    R(x, -18, -12, 36, 26, 2); paint(x, '#6f9e8c'); path(x, [[0, -9], [-16, -11], [-16, 10], [0, 12]], 1); paint(x, '#fffaf0', 1.5); path(x, [[0, -9], [16, -11], [16, 10], [0, 12]], 1); paint(x, '#fffaf0', 1.5);
+    R(x, -13, -7, 10, 9, 1); paint(x, '#cfe3f2', 1.1); E(x, -10, -1.5, 1.8, 2.2); paint(x, '#f4a7b9', .9); E(x, -6, -1.5, 1.8, 2.2); paint(x, '#f3d36b', .9); path(x, [[-12, 6], [-4, 6.5]]); paint(x, null, 1);
+    path(x, [[3, -2], [8, -5], [13, -2], [8, 1]], 1); paint(x, INK, 1); path(x, [[12, -2], [12, 3]]); paint(x, null, 1.2); path(x, [[4, 6.5], [12, 6]]); paint(x, null, 1); },
   labpc: x => { x.beginPath(); x.roundRect(-16, -14, 32, 22, 3); paint(x, '#c9c3b8'); x.beginPath(); x.roundRect(-12, -10, 24, 14, 2); paint(x, '#cfe3f2', 1.2); path(x, [[-9, -5], [-2, -5]]); paint(x, null, 1); path(x, [[-9, -1], [4, -1]]); paint(x, null, 1); path(x, [[-4, 8], [4, 8], [6, 14], [-6, 14]], 1); paint(x, '#b9b2a6', 1.6); },
   curry: x => { E(x, 0, 6, 17, 9); paint(x, '#fffaf0', 2); E(x, -5, 5, 9, 5); paint(x, '#fbf6ea', 0); E(x, 5, 5, 10, 5.5); paint(x, '#d99a3e', 1.2); for (const a of [-6, 0, 6]) { x.beginPath(); x.roundRect(a - 3, -4, 6, 10, 2); paint(x, '#e3a15a', 1.4); } },
   moonberry: x => { for (const [a, b] of [[-6, 4], [6, 4], [0, -5]]) { E(x, a, b, 7, 7); paint(x, '#9fc4ef', 1.6); E(x, a - 2, b - 2, 1.6, 1.6); paint(x, '#fffaf0', 0); } path(x, [[0, -12], [3, -18], [9, -17]]); paint(x, null, 1.6); },

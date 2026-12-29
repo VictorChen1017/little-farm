@@ -71,6 +71,12 @@ export const FOODS = {
   azalea: { n: '杜鵑花', i: 'azalea', aff: 1, full: 5, fx: 'overwork', d: '杜鵑花開了，代表又要開始爆肝了。' },
   georyu: { n: '地理龍', i: 'georyu', aff: -1, full: 0, fx: 'scared', keep: true, d: '一條叫地理龍的蛇…動物看到會嚇一跳。用了不會消失。' },
   creekwater: { n: '實驗室溪水樣本', i: 'creekwater', aff: 2, full: 5, fx: 'drink', d: '實驗室採回來的溪水，聽說很好喝。' },
+  paper1: { n: '一篇期刊paper', i: 'paper1', aff: 5, full: 0, fx: 'overwork', d: '好不容易生出來的一篇，看了又想爆肝。' },
+  patchcar: { n: '學術拼裝車', i: 'patchcar', aff: 3, full: 0, fx: 'dizzy', d: '東拼西湊，居然會動，看久了頭好暈。' },
+  thesis: { n: '主人的碩論', i: 'thesis', aff: 3, full: 0, fx: 'degree', once: 1, d: '主人熬了好多夜才寫完的碩士論文。用了不會消失。' },
+  oral: { n: '口試委員的提問', i: 'oral', aff: 3, full: 0, fx: 'grilled', d: '「所以你的貢獻是什麼？」' },
+  delay: { n: '延畢通知書', i: 'delay', aff: 1, full: 0, fx: 'stone', d: '薄薄一張紙，打開的瞬間世界安靜了。' },
+  yearbook: { n: '畢業紀念冊', i: 'yearbook', aff: 4, full: 0, fx: 'party', once: 1, d: '翻開它，大家會一起慶祝。用了不會消失。' },
   labpc: { n: '實驗室電腦', i: 'labpc', aff: 0, full: 0, fx: 'overwork', keep: true, d: '一打開就停不下來…用了不會消失。' },
   curry: { n: '小小福的咖喱肉排', i: 'curry', aff: 3, full: 50, fx: 'yum', meat: 1, d: '小小福的咖喱肉排飯，什麼肉都能做，香噴噴。吃草的動物不吃。' },
   mos: { n: '小福的摩斯', i: 'mos', aff: 3, full: 40, fx: 'yum', d: '小福買的摩斯漢堡，吃了飽飽。' },
@@ -96,7 +102,7 @@ export const itemGroup = id => { const f = FOODS[id]; if (!f) return 'custom'; i
 if (!KEEP_ON) for (const f of Object.values(FOODS)) if (f.keep) f.d = f.d.replace(/用了不會消失。?/, '').trim();
 export const FX_LABEL = { yum: '開心吃掉', sparkle: '閃閃發亮', doze: '打瞌睡', dance: '跳舞', think: '陷入沉思', obsess: '看到入迷', glow: '發光',
   proud: '驕傲轉圈', cry: '感動落淚', dizzy: '頭暈暈', explore: '去冒險', full: '一口吃飽', cold: '好冰好好吃', psy: '看到彩虹',
-  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', onsen: '泡溫泉', credit: '拿到學分', scared: '嚇一跳', forget: '忘記你是誰', recall: '想起一切',
+  eyeroll: '翻白眼', faint: '昏睡過去', happy: '超開心', chew: '嚼嚼嚼', drunk: '醉倒', overwork: '爆肝工作', drink: '咕嚕咕嚕喝掉', onsen: '泡溫泉', credit: '拿到學分', degree: '碩士畢業', grilled: '當場僵住', stone: '石化', party: '大家一起慶祝', scared: '嚇一跳', forget: '忘記你是誰', recall: '想起一切',
   sneeze: '打噴嚏', grow: '變大', tiny: '變小', blush: '害羞臉紅', twirl: '原地轉圈圈', hop: '跳高高', vanish: '隱形', rainbow: '變彩虹色', sing: '唱歌', burp: '打嗝冒泡泡', fire: '噴小火', float: '飄起來', pond: '池塘的朋友最愛吃', dig: '敲敲挖到東西' };
 export const CUSTOM_ICONS = ['onigiri', 'donut', 'boba', 'choco', 'pizza', 'chili', 'mushroom', 'gem', 'book', 'bear', 'gift', 'rainbow'];
 export const WEARS = ['vine', 'gradcap', 'pottery', 'flowercrown', 'necklace', 'featherpin', 'knitcap', 'loupe', 'crystalneck', 'amberpend', 'fossilpin', 'obsglasses', 'gemclip'];
@@ -162,6 +168,14 @@ export const RECIPES = [
   { out: 'gradcap', bp: 1, late: 1, need: { petal: 1, cloth: 1 } },
   { out: 'featherpin', bp: 1, late: 1, need: { feather: 2, petal: 1 } },
   { out: 'knitcap', bp: 1, late: 1, need: { cloth: 2, pebble: 1 } },
+  // 6.6 學術彩蛋：論文要進階圖紙；拼裝車找到黃鐵礦（愚人金）就會想到做法
+  { out: 'paper1', bp: 1, late: 1, need: { creekwater: 5, profrec: 1, hammer: 1 } },
+  { out: 'patchcar', mineral: 'pyrite', need: { creekwater: 3, pyrite: 1, hammer: 1 } },
+  // after：前面幾個配方都會了才會想到做法；FOODS 標 once 的只能做一次
+  { out: 'thesis', after: ['paper1', 'patchcar'], need: { profrec: 1, patchcar: 2, paper1: 1 } },
+  { out: 'oral', after: ['paper1'], need: { profrec: 1, paper1: 1, chip: 1 } },
+  { out: 'delay', after: ['patchcar'], need: { patchcar: 1, chip: 1, offer: 1 } },
+  { out: 'yearbook', made: 'thesis', need: { thesis: 1, gradcap: 1, gradvid: 1 } }, // made：做出碩論才解鎖；碩論和學士帽只要有就行，不消耗
   // 礦物飾品：1 個礦物＋常見材料，拿到礦物就看得到配方
   { out: 'crystalneck', mineral: 'amethyst', need: { amethyst: 1, quartz: 2 } },
   { out: 'gemclip', mineral: 'rosequartz', need: { rosequartz: 1, mica: 1 } },
@@ -171,23 +185,28 @@ export const RECIPES = [
 ];
 // 每種材料去哪拿（顯示在材料頁和合成頁）
 export const MAT_SRC = { ginkgo: '晚上到林間小徑的採集點撿', twig: '林間小徑、針葉林、花草原、莽原、沙石園的採集點', pebble: '河川、冰原、沙石園的採集點', clay: '沼澤、河川、池塘、沙石園的採集點', leaf: '林間小徑、針葉林、花草原、池塘的採集點', petal: '花草原、小屋、池塘的採集點', rice: '小屋的點心罐、雜貨攤', honey: '雜貨攤（也能用常見材料換）、打獵', bean: '雜貨攤（也能用常見材料換）、打獵', feather: '打獵限定、雜貨攤每日特價', cloth: '打獵限定、雜貨攤每日特價', meat: '打獵（山豬、山羊、山羌、飛鼠、水鹿、獼猴肉都可以）', goldflake: '清清河川淘金（可賣給雜貨攤）', film_dot: '雜貨攤（拍貼機用）', film_tape: '雜貨攤（拍貼機用）', film_night: '雜貨攤（拍貼機用）', film_id: '雜貨攤（拍貼機用）', film_y2k: '雜貨攤（拍貼機用）', film_kraft: '雜貨攤（拍貼機用）', film_lace: '雜貨攤（拍貼機用）', film_gingham: '雜貨攤（拍貼機用）', nugget: '清清河川淘金，很少見（可賣給雜貨攤）' };
+// 配方用到的道具和礦物去哪拿（不是 MATS，所以分開放）
+export const ITEM_SRC = { creekwater: '合成、池塘釣魚', profrec: '打獵', hammer: '合成', pyrite: '清清河川、暖沙石園敲頁岩', patchcar: '合成', paper1: '合成', thesis: '合成', gradcap: '合成', chip: '打獵、池塘釣魚', offer: '打獵', gradvid: '打獵' };
 for (const id of ['quartz', 'mica', 'feldspar', 'calcite']) MAT_SRC[id] = '清清河川、暖沙石園敲石頭';
 export const MEATS = ['boar', 'goat', 'muntjac', 'squirrel', 'sambar', 'macaque'];
 
 export const food = id => FOODS[id] || S.meta.custom.find(c => c.id === id);
 export const nameOf = id => id === 'meat' ? '任何肉' : FOODS[id]?.n || MATS[id]?.[1] || ACC[id]?.name || DECOR[id]?.n || food(id)?.n || (id ?? '');
 // 'meat' 是配方用的萬用材料：任何陸地肉都算
-export const count = id => id === 'meat' ? MEATS.reduce((t, m) => t + (S.meta.inv[m] || 0), 0) : S.meta.inv[id] || 0;
+export const count = id => id === 'meat' ? MEATS.reduce((t, m) => t + (S.meta.inv[m] || 0), 0) : WEARS.includes(id) ? +S.meta.owned.includes(id) : S.meta.inv[id] || 0;
+// 配方用到也不會被扣掉的東西：珍藏和飾品
+export const stays = id => isKeep(id) || WEARS.includes(id);
 export function give(id, n = 1) {
   if (WEARS.includes(id)) { if (!S.meta.owned.includes(id)) S.meta.owned.push(id); }
   else S.meta.inv[id] = count(id) + n;
   saveMeta();
 }
 export function take(id, n = 1) {
+  if (stays(id)) return;
   if (id === 'meat') { for (let k = 0; k < n; k++) { const m = MEATS.filter(m => S.meta.inv[m]).sort((a, b) => S.meta.inv[b] - S.meta.inv[a])[0]; if (m) take(m, 1); } return; }
   S.meta.inv[id] = Math.max(0, count(id) - n); if (!S.meta.inv[id]) delete S.meta.inv[id]; saveMeta(); }
 export const canCraft = r => Object.entries(r.need).every(([k, v]) => count(k) >= v);
-export const known = r => r.mineral ? (S.meta.minerals || []).includes(r.mineral) : !r.bp || S.meta.bps.includes(r.out);
+export const known = r => r.made ? count(r.made) > 0 : r.after ? r.after.every(o => known(RECIPES.find(q => q.out === o))) : r.mineral ? (S.meta.minerals || []).includes(r.mineral) : !r.bp || S.meta.bps.includes(r.out);
 
 export const bpLeft = () => RECIPES.filter(x => x.bp && !S.meta.bps.includes(x.out));
 export const rollLoot = () => rollTable('hunt', bpLeft)[0];
