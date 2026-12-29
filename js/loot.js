@@ -45,7 +45,7 @@ export const LOOT = {
       { id: 'shrimp', w: 18, n: [1, 3] }, { id: 'fish', w: 16, n: [1, 2] }, { id: 'icefish', w: 6, n: [1, 2] },
       { id: 'lotusroot', w: 10, n: [1, 2] }, { id: 'waterlettuce', w: 10, n: [1, 2] }, { id: 'lotus', w: 6 },
       { id: 'clay', w: 6, n: [1, 2] }, { id: 'pebble', w: 6, n: [1, 2] }, { id: 'cloth', w: 3 }, { id: 'feather', w: 2 },
-      { bp: 1, src: 'fish', w: 6 }, { id: 'island', w: 3 }, { id: 'creekwater', w: 2 }, { id: 'chip', w: 1 }, { id: 'flyer', w: 1 },
+      { bp: 1, src: 'fish', w: 10 }, { id: 'island', w: 3 }, { id: 'creekwater', w: 2 }, { id: 'chip', w: 1 }, { id: 'flyer', w: 1 },
     ] }] },
   gold: { name: '河邊淘金（每一盤）', pools: [{ rolls: 1, entries: [
       { id: 'goldflake', w: 12, n: [1, 2] }, { id: 'pebble', w: 5, n: [1, 2] }, { id: 'clay', w: 3 }, { id: 'nugget', w: 1 },

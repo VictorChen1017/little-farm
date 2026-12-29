@@ -81,7 +81,7 @@
 ## 4. 加新東西時
 
 - **新限時小遊戲**：寫一個模組提供 `xxReady()`，加進 `games.js` 的 `GAMES`，在 `farm.js` 畫入口，`loot.js` 加掉落表，`store.js` 加一個導引成就。
-- **新物品/配方**：`items.js`（必要時 `art.js` 畫圖示），來源放 `loot.js` 或商店。
+- **新物品/配方**：`items.js`（必要時 `art.js` 畫圖示），來源放 `loot.js` 或商店。現有的東西怎麼拿、機率、配方查 [ITEMS.md](ITEMS.md)（`node tools/make-items-doc.mjs` 產生，不要手改）。
 - **新生態區**：`bases.js` 的 `BIOMES`、`farm.js` 的背景繪製與圖示、`unlock.js` 的 `BIOME_N`。
 - **新成就**：`BADGES` + `BADGE_HINT` + 放進某個 `STAGES`，在對應動作呼叫 `award(id)`（或在 `checkBadges` 用狀態判斷）。
 - **存檔新欄位**：一律放在 `S.meta` 並在使用處給預設值（`??=`），舊存檔就不用遷移；匯出匯入是整個資料庫，自動包含。

@@ -86,10 +86,10 @@ export function mount(view) {
       const own = WEARS.includes(r.out) ? S.meta.owned.includes(r.out) : !!FOODS[r.out]?.once && count(r.out) > 0;
       return h('div', { class: 'card row', 'data-coach': 'craft-' + r.out }, iconEl(r.out, 40),
         h('div', { class: 'grow' }, h('b', {}, nameOf(r.out) + (r.n > 1 ? ` ×${r.n}` : '') + (WEARS.includes(r.out) ? '（飾品）' : r.decor ? '（布置小物）' : '')),
-          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (own || count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${nameOf(k)} ${count(k)}/${v}${stays(k) ? '（不消耗）' : ''}`))),
+          h('div', { class: 'small' }, ...Object.entries(r.need).map(([k, v]) => h('span', { class: 'need ' + (own || count(k) >= v ? '' : 'lack') }, iconEl(k, 18), `${nameOf(k)} ${count(k)}/${v}${stays(k, r) ? '（不消耗）' : r.spend?.includes(k) ? '（會用掉）' : ''}`))),
           ...Object.entries(own ? {} : r.need).filter(([k, v]) => count(k) < v).map(([k]) => h('div', { class: 'muted small' }, `${nameOf(k)}：${MAT_SRC[k] || ITEM_SRC[k] || '背包裡的食物'}`))),
         h('button', { class: 'btn small primary', disabled: !canCraft(r) || own, onclick: () => {
-          for (const [k, v] of Object.entries(r.need)) take(k, v);
+          for (const [k, v] of Object.entries(r.need)) if (!stays(k, r)) take(k, v);
           give(r.out, r.n || 1); award('craft'); if (r.out === 'thesis') award('master'); if ((S.meta.crafts = (S.meta.crafts || 0) + 1) >= 5) award('craft5'); blip(990, .15, 'triangle');
           onMade(r.out); toast(WEARS.includes(r.out) ? `做好了${nameOf(r.out)}！到衣櫃幫動物戴上吧` : r.decor ? `做好了${nameOf(r.out)}！按農場右下角的「布置」擺出來` : `做好了${nameOf(r.out)}！`); render();
         } }, own ? '已擁有' : '合成'));
@@ -185,7 +185,7 @@ export function mount(view) {
     const icons = h('div', { class: 'row wrap' }, ...CUSTOM_ICONS.map(e => h('button', { class: 'chip' + (e === icon ? ' on' : ''), onclick: ev => pickI(e, ev.currentTarget) }, el(e, 28))),
       cuDraw ? h('button', { class: 'chip' + (icon === cuDraw ? ' on' : ''), onclick: ev => pickI(cuDraw, ev.currentTarget) }, iconEl(cuDraw, 28)) : null,
       h('button', { class: 'chip', onclick: drawBtn }, el('pencil', 22), ' 自己畫'));
-    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'pond', 'full', 'forget', 'recall', 'degree', 'grilled', 'stone', 'party'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
+    const fxs = h('select', { class: 'input', onchange: e => fx = e.target.value }, ...Object.entries(FX_LABEL).filter(([k]) => !['dig', 'pond', 'full', 'forget', 'recall', 'degree', 'grilled', 'stone', 'party', 'unsaved'].includes(k)).map(([k, v]) => h('option', { value: k }, v)));
     return h('div', {},
       h('p', { class: 'muted small' }, '發明你自己的「飼料」，想得到的都可以做，用了不會消失。'),
       h('div', { class: 'card' }, h('div', { class: 'row' }, name), icons, h('label', { class: 'row' }, '動物的反應', fxs),
