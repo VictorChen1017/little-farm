@@ -421,3 +421,10 @@ img.full.cardimg { width: auto; } /* 5.3.2：img.full 的 width:100% 壓過 max-
 
 /* 6.0.6 字體還沒下載好的提示（可以點） */
 .toast.fonthint { pointer-events: auto; font: inherit; color: inherit; cursor: pointer; }
+
+/* 書架：館藏章 */
+.lib-cover { position: relative; display: inline-block; padding: 8px 20px; }
+.lib-stamp { position: absolute; right: 0; bottom: 4px; width: 74px; height: 74px; border: 3px double #c8443f; border-radius: 50%; color: #c8443f; background: rgba(255,250,240,.72); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; line-height: 1.2; transform: rotate(-14deg); }
+.lib-stamp b { font-size: 18px; }
+.lib-stamp.hit { animation: stamp .35s ease-in; }
+@keyframes stamp { from { transform: rotate(-14deg) scale(2.4); opacity: 0; } }

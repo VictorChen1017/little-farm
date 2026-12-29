@@ -60,6 +60,7 @@
 | `vendor/` | 自帶的第三方小程式（離線也要能用）：`gifenc.js`（會動的相紙）、`qrcode.js`（qrcode-generator，MIT）、`jsqr.js`（jsQR，Apache 2.0，只在掃描時才載入） |
 | `firefly.js` | 抓螢火蟲（只在晚上，`S.meta.firefly.slot`；測試版 `S.meta.devNight` 白天也能玩） |
 | `rock.js` / `minerals.js` | 敲石頭（河川、沙石園各一堆，`S.meta.rock[biome]` 記 15 分鐘格）；20 種礦物資料（收購價、反應、飾品），`S.meta.minerals` 是標本冊 |
+| `library.js` | 圖鑑的書架「國家圖書館」（名字在 `LIB_NAME`）：書單 `SHELF`，日期記在 `S.meta.lib`；碩論做好後送存蓋章；合成時由 `bag.js` 呼叫 `onMade(id)` |
 | `items.js` / `loot.js` | 食物、材料、配方、商店常數、反應效果；掉落表（打獵/釣魚/淘金/採集/夜間） |
 | `bag.js` | 背包、合成、雜貨攤（買、特價、特別道具、以物易物、飾品櫃、收購） |
 | `acc.js` / `wardrobe.js` | 飾品圖與季節飾品、動物縮圖；衣櫃換裝與自創飾品 |

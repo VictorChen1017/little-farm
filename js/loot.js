@@ -17,7 +17,7 @@ export const LOOT = {
       // 肉類（稀有）
       { id: 'boar', w: 2 }, { id: 'goat', w: 2 }, { id: 'muntjac', w: 2 }, { id: 'squirrel', w: 1 }, { id: 'sambar', w: 1 }, { id: 'macaque', w: 1 },
       // 朋友彩蛋道具
-      { id: 'profrec', w: 2 }, { id: 'ticket', w: 2 }, { id: 'flyer', w: 2 }, { id: 'chip', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 },
+      { id: 'profrec', w: 4 }, { id: 'ticket', w: 2 }, { id: 'flyer', w: 2 }, { id: 'chip', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 },
       { id: 'chatlog', w: 1 }, { id: 'latebell', w: 1 }, { id: 'alcohol', w: 1 }, { id: 'mos', w: 1 },
     ] }],
   },
@@ -29,7 +29,7 @@ export const LOOT = {
       { id: 'feather', w: 12, n: [2, 3] }, { id: 'cloth', w: 12, n: [2, 3] }, { id: 'honey', w: 6, n: [2, 3] }, { id: 'bean', w: 6, n: [2, 3] },
       { id: 'boar', w: 4 }, { id: 'goat', w: 4 }, { id: 'muntjac', w: 4 }, { id: 'squirrel', w: 3 }, { id: 'sambar', w: 3 }, { id: 'macaque', w: 2 },
       { id: 'starcandy', w: 3, n: [2, 3] }, { id: 'abai', w: 3, n: [1, 2] },
-      { id: 'profrec', w: 2 }, { id: 'ticket', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 }, { id: 'mos', w: 1 },
+      { id: 'profrec', w: 4 }, { id: 'ticket', w: 2 }, { id: 'offer', w: 2 }, { id: 'gradvid', w: 2 }, { id: 'mos', w: 1 },
     ] }],
   },
   'spot:snowdrift': { name: '冰原．雪堆', pools: [

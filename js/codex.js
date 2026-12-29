@@ -2,8 +2,9 @@ import { palsOf } from './pals.js';
 import { CHANGELOG } from './changelog.js';
 import { S, saveC, saveMeta, levelOf, BADGES, BADGE_HINT, STAGES, EXTRA, HIDDEN, award, checkBadges } from './store.js';
 import { give, nameOf, iconEl, FX_LABEL, FOODS, RECIPES } from './items.js';
-import { MINERALS, TIER_NAME, BOOKS } from './minerals.js';
+import { MINERALS, TIER_NAME } from './minerals.js';
 import { checkBooks } from './rock.js';
+import { library, libButton, LIB_NAME } from './library.js';
 import { h, go, sheet, fmtDate, toast, confirmSheet, ib, saveImage, shareImage, dlName, IS_IOS } from './ui.js';
 import { el as artEl } from './art.js';
 import { BASES, BIOMES, NAMES, MOVES, pick } from './bases.js';
@@ -33,7 +34,7 @@ export function mount(view, focusId) {
     page.replaceChildren(
       h('div', { class: 'row between' }, h('h2', {}, '圖鑑'), h('button', { class: 'btn round', onclick: settings }, artEl('gear', 26))),
       h('div', { class: 'stats' }, `朋友 ${live.filter(c => !c.guest).length} 位・★ ${S.meta.stars}・成就章 ${ALL_B().filter(id => S.meta.badges.includes(id)).length}/${ALL_B().length}`),
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿')), S.meta.minerals?.length ? h('button', { class: 'btn', onclick: minerals }, ...ib('quartz', '礦物標本')) : null,
+      h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: badges }, ...ib('medal', '成就章')), h('button', { class: 'btn', onclick: album }, ...ib('camera', '相簿')), S.meta.minerals?.length ? h('button', { class: 'btn', onclick: minerals }, ...ib('quartz', '礦物標本')) : null, libButton(),
         h('button', { class: 'btn', onclick: () => pasteSheet('', () => render()) }, ...ib('letter', '朋友的代碼'))),
       h('div', { class: 'row scroll' }, h('button', { class: 'chip' + (filter === 'all' ? ' on' : ''), onclick: () => { filter = 'all'; render(); } }, '全部'),
         ...BIOMES.map(b => h('button', { class: 'chip' + (filter === b.id ? ' on' : ''), onclick: () => { filter = b.id; render(); } }, b.name))),
@@ -129,10 +130,8 @@ export function mount(view, focusId) {
       h('p', { class: 'muted small' }, '到清清河川和暖沙石園敲石頭找礦物。沙石園還藏著化石和台灣才有的礦物。'),
       h('div', { class: 'grid3' }, ...MINERALS.map(m => { const ok = got.includes(m.id), ic = iconEl(m.id, 56); if (!ok) ic.style.filter = 'brightness(0) opacity(.18)';
         return h('button', { class: 'card pick', onclick: ok ? () => info(m) : () => toast(m.t === 'rare' || m.t === 'tw' ? '還沒找到…暖沙石園的石頭裡比較有機會' : '還沒找到…多敲幾顆石頭看看') }, ic, h('b', { class: 'small' }, ok ? m.n : '？？？'), h('span', { class: 'muted small' }, TIER_NAME[m.t])); })),
-      h('h3', {}, '書架'), h('p', { class: 'muted small' }, '礦物集得越多，教授們會送你書。'),
-      h('div', { class: 'grid3' }, ...BOOKS.map(b => { const ok = (S.meta.books || []).includes(b.id), ic = iconEl(b.id, 56); if (!ok) ic.style.filter = 'brightness(0) opacity(.18)';
-        return h('button', { class: 'card pick', onclick: ok ? () => sheet(h('div', { class: 'center' }, iconEl(b.id, 72), h('h3', {}, b.n), h('p', {}, b.d), FX_LABEL[b.fx] ? h('p', { class: 'muted small' }, `拿給動物看：${FX_LABEL[b.fx]}`) : null)) : () => toast(`集到 ${b.at} 種礦物就會收到`) },
-          ic, h('b', { class: 'small' }, ok ? b.n : '？？？'), h('span', { class: 'muted small' }, ok ? '已收到' : `集到 ${b.at} 種`)); }))));
+      h('p', { class: 'muted small' }, '礦物集得越多，教授們會送你書。'),
+      h('button', { class: 'btn wide', onclick: library }, ...ib('book', `看${LIB_NAME}的書架`))));
   }
   // 相簿：拍貼機一本，其他照片按月份分本；點進去一頁 4 張，可以左右翻頁
   async function album() {

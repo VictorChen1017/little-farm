@@ -181,6 +181,7 @@ for (const [label, rows] of Object.entries(FIX)) {
   DATA.clear(); for (const [k, v] of FIX['4.2.x 存檔（布置、生日彩蛋欄位、3×3 連拍）']) DATA.set(k, v); await store.load(); const S = store.S;
   S.meta.books = ['geobook']; delete S.meta.inv.geobook; items.restoreOnce(); if (items.count('geobook') !== 1) fail('用掉的書沒有補回來');
   if (!items.isKeep('geobook') || !items.isKeep('geocredit')) fail('兩本書不是無限使用');
+  if (!items.isKeep('thesis') || !items.isKeep('yearbook')) fail('主人的碩論、畢業紀念冊不是無限使用');
   if (items.isKeep('starcandy')) fail('一般食物變成無限使用了');
   Object.assign(S.meta.inv, { starcandy: 2, profrec: 1, quartz: 1, amethyst: 1 }); S.meta.custom = [{ id: 'cx1', n: '自創糖', i: 'gift', fx: 'sparkle' }];
   pages.bag.setTab('items'); ui.go('bag'); await tick(); scan('背包物品分區');

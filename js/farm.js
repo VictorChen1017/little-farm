@@ -35,7 +35,7 @@ export function focus(id) { focusId = id; }
 let focusB = -1;
 export function focusBiome(i) { focusB = typeof i === 'string' ? BIOMES.findIndex(b => b.id === i) : i; }
 const PER_BIOME = 12;
-const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰', eyeroll: '翻了一個大白眼', faint: '等下課等到昏睡過去', drunk: '醉倒睡了一下，醒來沒事了', overwork: '爆肝工作了好一陣子', scared: '被嚇了一大跳', chew: '把它嚼嚼嚼吃掉了', drink: '咕嚕咕嚕喝掉，說很好喝', onsen: '泡了一場溫泉，全身暖呼呼', credit: '開心得原地轉圈放煙火', sneeze: '聞了一下就打了個大噴嚏', twirl: '開心得轉了好幾圈' };
+const FX_DIARY = { doze: '聽著聽著就睡著了', think: '想起了很久以前的故事', obsess: '看得目不轉睛', proud: '開心得放煙火', cry: '感動得掉眼淚', dizzy: '頭暈了一下下，現在沒事了', explore: '跑去冒險了一大圈', dance: '跳了一整首舞', glow: '把四周都照亮了', psy: '看到了好多彩虹', cold: '吃了冰涼涼的仙人掌冰', eyeroll: '翻了一個大白眼', faint: '等下課等到昏睡過去', drunk: '醉倒睡了一下，醒來沒事了', overwork: '爆肝工作了好一陣子', scared: '被嚇了一大跳', chew: '把它嚼嚼嚼吃掉了', drink: '咕嚕咕嚕喝掉，說很好喝', onsen: '泡了一場溫泉，全身暖呼呼', credit: '開心得原地轉圈放煙火', degree: '和你一起慶祝畢業', grilled: '腦袋一片空白，流了好多汗', stone: '石化了三秒，然後躺平', party: '和大家一起慶祝畢業', sneeze: '聞了一下就打了個大噴嚏', twirl: '開心得轉了好幾圈' };
 const GIFTS = ['一朵小花', '一片漂亮的葉子', '一顆圓圓的小石頭', '一根羽毛', '一個小貝殼', '一顆亮晶晶的種子'];
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -487,7 +487,7 @@ export function mount(view) {
       }
       if (Math.abs(dx) > 2) r.face = dx > 0 ? 1 : -1;
       const st = Math.min(dist, sp * dt); r.x += dx / dist * st; r.y += dy / dist * st;
-    } else { r.timer -= dt; if (r.timer <= 0) { r.act = null; if (r.state === 'sleep' && night() && !r.doze) r.timer = 6; else if (r.state === 'sleep') { r.doze = 0; pickNext(r); } else pickNext(r); } }
+    } else { r.timer -= dt; if (r.timer <= 0) { if (r.act?.[0] === 'stone') { r.act = ['flat', '…躺平了', 'zz']; r.timer = r.actDur = 4; return; } r.act = null; if (r.state === 'sleep' && night() && !r.doze) r.timer = 6; else if (r.state === 'sleep') { r.doze = 0; pickNext(r); } else pickNext(r); } }
   }
   function scaleAt(r) {
     const age = (Date.now() - (r.c.arrivedAt || Date.now())) / 864e5;
@@ -495,13 +495,13 @@ export function mount(view) {
   }
   // 彩虹色：先把整隻動物畫到暫存畫布，再蓋一層會流動的彩虹漸層（只蓋在動物身上）
   let rbc = null;
-  function rainbowOf(c, s, ldx, ldy, T) {
+  function rainbowOf(c, s, ldx, ldy, T, stone) { // stone：石化，改蓋一層石頭灰
     if (!rbc) { rbc = document.createElement('canvas'); rbc.width = rbc.height = 512; }
     const t = rbc.getContext('2d'); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, 512, 512);
     drawCreature(t, c, s, ldx, ldy);
     const g = t.createLinearGradient(s.ox, 0, s.ox + s.w, 0), o = (T * .5) % 1;
     for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsla(${((i / 6 + o) * 360) % 360},90%,62%,.55)`);
-    t.globalCompositeOperation = 'source-atop'; t.fillStyle = g; t.fillRect(0, 0, 512, 512); t.globalCompositeOperation = 'source-over';
+    t.globalCompositeOperation = 'source-atop'; t.fillStyle = stone ? 'rgba(158,153,146,.85)' : g; t.fillRect(0, 0, 512, 512); t.globalCompositeOperation = 'source-over';
     return rbc;
   }
   function drawR(r) {
@@ -509,7 +509,7 @@ export function mount(view) {
     const s = spriteOf(d), k = scaleAt(r), sx = r.x - cam, sy = r.y;
     if (sx < -200 || sx > W + 200) return;
     const moving = (r.state === 'walk' || r.state === 'chase') && !(r.c.move === 'dash' && (r.t % 1.2) >= .45);
-    let yo = 0, rot = 0, scx = 1, scy = 1, ldx = 0, ldy = 0, alpha = 1, spinC = 0, rainbow = false;
+    let yo = 0, rot = 0, scx = 1, scy = 1, ldx = 0, ldy = 0, alpha = 1, spinC = 0, rainbow = false, stone = false;
     const T = r.t;
     if (moving) {
       if (r.c.move === 'hop') yo = -Math.abs(Math.sin(T * 6)) * 45;
@@ -536,6 +536,9 @@ export function mount(view) {
       if (kind === 'hop') yo = -Math.abs(Math.sin(p * Math.PI * 3)) * 140;
       if (kind === 'vanish') alpha = 1 - bell * .92;
       if (kind === 'rainbow') { rainbow = true; rot = Math.sin(T * 6) * .05; }
+      if (kind === 'freeze') ldx = Math.sin(T * 40) * 2;
+      if (kind === 'stone') stone = true;
+      if (kind === 'flat') { const q = Math.min(1, p * 6, (1 - p) * 6); scy = 1 - q * .45; scx = 1 + q * .15; }
       if (kind === 'sing') { rot = Math.sin(T * 3) * .08; scy = 1 + Math.sin(T * 6) * .04; }
       if (kind === 'burp') { const q = Math.min(1, p * 4); scx = 1 + Math.sin(q * Math.PI) * .14; scy = 1 - Math.sin(q * Math.PI) * .1; }
       if (kind === 'fire') { rot = -.06 + Math.sin(T * 30) * .015; scx = 1 + Math.sin(p * Math.PI) * .05; }
@@ -548,7 +551,7 @@ export function mount(view) {
     x.save(); x.globalAlpha = alpha; x.translate(sx, sy + yo * k);
     if (spinC) { const cy = s.h * k * scy / 2; x.translate(0, -cy); x.rotate(spinC); x.translate(0, cy); }
     x.rotate(rot); x.scale(r.face * k * scx, k * scy); x.translate(-s.ax, -s.ay);
-    if (rainbow) x.drawImage(rainbowOf(r.c, s, ldx, ldy, T), 0, 0); else drawCreature(x, r.c, s, ldx, ldy);
+    if (rainbow || stone) x.drawImage(rainbowOf(r.c, s, ldx, ldy, T, stone), 0, 0); else drawCreature(x, r.c, s, ldx, ldy);
     x.restore();
     const topY = sy + yo * k - s.h * k * scy;
     r.box = [sx - s.w * k / 2, topY, sx + s.w * k / 2, sy];
@@ -564,6 +567,7 @@ export function mount(view) {
       if (kd === 'sing' && fr) burst(r, 'note', 1);
       if (kd === 'burp' && Math.random() < dtNow * 5) parts.push({ x: r.x + r.face * s.w * k * .3, y: topY + s.h * k * scy * .3, vy: -40 - Math.random() * 30, vx: (Math.random() - .5) * 20, life: 1.6, e: 'bubble' });
       if (kd === 'fire' && Math.random() < dtNow * 9) parts.push({ x: r.x + r.face * s.w * k * .5, y: topY + s.h * k * scy * .35, vy: -10 - Math.random() * 15, vx: r.face * (70 + Math.random() * 50), life: .7, e: 'flame' });
+      if (kd === 'freeze' && Math.random() < dtNow * 8) burst(r, 'drop', 1);
       if (kd === 'blush') art.draw(x, 'blush', sx + r.face * s.w * k * .12, topY + s.h * k * scy * .3, 40);
       if (kd === 'sneeze' && r.timer < r.actDur * .45 && !r.sneezed) { r.sneezed = 1; burst(r, 'drop', 5); blip(700, .15); }
     }
@@ -918,6 +922,8 @@ export function mount(view) {
     proud: ['spin', '考上了！', 3, 'firework', 'cap'], cry: ['shrink', '嗚嗚好感動', 4, 'drop', 'drop'], dizzy: ['wiggle', '頭暈暈…', 4, 'dizzy', 'dizzy'],
     eyeroll: ['stand', '…（翻白眼）', 3.5, 'eyeroll', 'eyeroll'], happy: ['jump', '好可愛！抱抱！', 3, 'heartRed', 'cookerdoll'], chew: ['wiggle', '嚼嚼嚼…', 4, 'resmap', 'resmap'],
     drink: ['stretch', '咕嚕咕嚕，好喝！', 2.5, 'drop', 'creekwater'],
+    grilled: ['freeze', '呃…這個嘛…', 3.5, 'drop', 'drop'], stone: ['stone', '…', 3, 'paper', 'delay'], party: ['spin', '畢業快樂！', 3, 'firework', 'yearbook'],
+    degree: ['spin', '碩士畢業！', 3, 'firework', 'cap'],
     credit: ['spin', '學分到手！', 3, 'firework', 'geocredit'],
     onsen: ['stretch', '泡溫泉～好舒服', 5, 'steam', 'hokutolite'],
     scared: ['shrink', '有蛇！好可怕！', 3, 'drop', 'georyu'],
@@ -948,13 +954,17 @@ export function mount(view) {
     const [kind, msg, dur, em, ic] = FX[fx] || FX.yum;
     r.state = 'act'; r.act = [kind, fav ? '最愛這個！' : fx === 'pond' && !WATER.includes(r.c.habitat) ? '嗯…還可以' : msg, fav ? 'heartRed' : ic]; r.timer = r.actDur = dur;
     burst(r, fav ? 'heartRed' : em, fx === 'proud' ? 8 : 4); if (fx === 'dance' && kind === 'dance') band('dance'); else blip(fav ? 1040 : 820);
+    if (fx === 'party') { // 附近醒著的朋友一起轉圈放煙火
+      band('dance');
+      for (const o of runtime) if (o !== r && o.c.habitat === r.c.habitat && o.state !== 'sleep') { o.fx = fx; o.happy = 4; o.after = o.meet = null; o.state = 'act'; o.act = ['spin', '恭喜！', 'cap']; o.timer = o.actDur = 3; burst(o, 'firework', 3); burst(o, 'confetti', 2); }
+    }
     if (fx === 'glow') r.glowT = 15;
     if (fx === 'dizzy' || fx === 'psy') r.dizzyT = fx === 'psy' ? 5 : 8;
-    if (fx === 'proud' || fx === 'credit') burst(r, 'confetti', 4);
+    if (fx === 'proud' || fx === 'credit' || fx === 'degree' || fx === 'party') burst(r, 'confetti', 4);
     if (fx === 'dig') { const dl = daily(r.c); if (!dl.dug) { dl.dug = 1; const m = pick(['pebble', 'clay', 'pebble']); give(m); note(r, `${r.c.name} 挖到了${MATS[m][1]}！`); } else toast('今天已經挖過囉'); }
   }
   let giveTab = 'all';
-  const QUIRK_FX = ['forget', 'recall', 'doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy'];
+  const QUIRK_FX = ['forget', 'recall', 'doze', 'think', 'obsess', 'glow', 'dig', 'dance', 'explore', 'proud', 'cry', 'dizzy', 'psy', 'eyeroll', 'faint', 'chew', 'drunk', 'overwork', 'scared', 'drink', 'happy', 'degree', 'grilled', 'stone', 'party'];
   function openCard(r) {
     const c = r.c, b = BASES[c.base] || BASES.blank, lv = levelOf(c.affection), fl = curFull(c);
     const s = sheet(h('div', { class: 'card-c' },
@@ -1004,12 +1014,12 @@ export function mount(view) {
       if (f.full && (!fun || now < 95)) setFull(c, f.fx === 'full' ? 100 : now + f.full);
       if (fun) addMood(c, 12);
       react(r, f.fx, fav);
-      for (const o of runtime) if (o !== r && o.c.habitat === c.habitat && o.state !== 'sleep' && isPal(c, o.c)) { o.state = 'walk'; o.tx = r.x + (o.x > r.x ? 52 : -52); o.ty = r.y; o.after = ['wiggle', '我也要～']; } // 6.4 好朋友湊過來
+      if (f.fx !== 'party') for (const o of runtime) if (o !== r && o.c.habitat === c.habitat && o.state !== 'sleep' && isPal(c, o.c)) { o.state = 'walk'; o.tx = r.x + (o.x > r.x ? 52 : -52); o.ty = r.y; o.after = ['wiggle', '我也要～']; } // 6.4 好朋友湊過來
       const meh = f.plant && c.diet === 'carn' && !fav; if (meh) r.act = ['shrink', '嗯…還好啦', r.act[2]];
       let aff = meh ? 0 : f.aff + (fav ? 1 : 0); if (f.fx === 'pond') aff += WATER.includes(c.habitat) ? 3 : 0;
       const g = addAff(c, aff);
       if (fav && !c.diary.some(e => e.text.includes('最愛'))) diary(c, `吃到最愛的${f.n}，開心得轉圈圈`);
-      else if (!FOODS[k] || f.mineral || ['doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore', 'eyeroll', 'faint', 'drunk', 'overwork', 'scared', 'chew'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
+      else if (!FOODS[k] || f.mineral || ['degree', 'grilled', 'stone', 'party', 'doze', 'think', 'obsess', 'proud', 'cry', 'dizzy', 'explore', 'eyeroll', 'faint', 'drunk', 'overwork', 'scared', 'chew'].includes(f.fx)) diary(c, `收到了「${f.n}」，${FX_DIARY[f.fx] || '很開心'}`);
       saveC(c);
       if (g === 0 && aff > 0) toast(`${c.name} 今天已經很滿足了，親密度明天再加`);
     }
