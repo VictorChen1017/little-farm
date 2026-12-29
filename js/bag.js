@@ -75,7 +75,7 @@ export function mount(view) {
     sheet(h('div', { class: 'center' }, iconEl(id, 64), h('h3', {}, f.n), h('p', {}, f.d || '自己發明的東西。'), FX_LABEL[f.fx] ? h('p', { class: 'muted small' }, `反應：${FX_LABEL[f.fx]}`) : null));
   }
   function mats() {
-    return h('div', {}, h('p', { class: 'muted small' }, '常見材料在採集點撿，稀有的靠打獵，或到雜貨攤看看。'),
+    return h('div', {}, h('p', { class: 'muted small' }, '樹枝、石頭、黏土、葉子、花瓣、糯米：各區採集點。蜂蜜、紅豆：雜貨攤、打獵。羽毛、布料：打獵、雜貨攤每日特價。'),
       h('div', { class: 'list' }, ...Object.keys(MATS).map(k => h('div', { class: 'card row' }, iconEl(k, 36), h('div', { class: 'grow' }, h('b', {}, `${MATS[k][1]} ×${count(k)}`), h('div', { class: 'muted small' }, MAT_SRC[k]))))));
   }
   function craft() {
