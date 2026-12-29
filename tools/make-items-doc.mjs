@@ -1,9 +1,10 @@
 // 產生 docs/ITEMS.md：每樣東西怎麼拿、機率、配方、用途。給開發者看，不會進遊戲。
 // 用法：node tools/make-items-doc.mjs         重新產生
-//       node tools/make-items-doc.mjs --check 只檢查文件是不是最新的（舊了就 exit 1）
+//       node tools/make-items-doc.mjs --check 只檢查文件和網頁版（items/）是不是最新的（舊了就 exit 1）
 // 數字都從 js/ 的資料表讀；只有寫在各玩法程式裡、讀不到的來源（送禮、夜間銀杏、生日…）是手寫在 EXTRA_SRC。
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'crypto';
 const fn = () => FAKE;
 const FAKE = new Proxy(fn, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : k === 'length' ? 0 : k === Symbol.iterator ? function* () { } : FAKE, apply: () => FAKE, construct: () => FAKE, set: () => true, has: () => true });
 for (const k of ['document', 'window', 'navigator', 'localStorage', 'indexedDB', 'Image', 'AudioContext', 'webkitAudioContext', 'matchMedia', 'requestAnimationFrame', 'FontFace', 'HTMLCanvasElement', 'CanvasRenderingContext2D', 'Path2D', 'OffscreenCanvas', 'getComputedStyle', 'addEventListener', 'devicePixelRatio', 'visualViewport', 'screen', 'history', 'caches', 'ResizeObserver', 'Element', 'HTMLElement', 'Node', 'SVGElement', 'Event', 'CustomEvent', 'EventTarget', 'DOMParser', 'Blob', 'URL', 'Worker', 'fetch', 'IntersectionObserver', 'MutationObserver']) if (!(k in globalThis)) globalThis[k] = FAKE;
@@ -59,6 +60,8 @@ const foods = Object.entries(FOODS).filter(([, f]) => !f.mineral && !f.once);
 
 const bpP = (k, s) => { const e = LOOT[k].pools[0].entries, tot = e.reduce((t, x) => t + x.w, 0); return pct(e.filter(x => x.bp && (x.src || 'hunt') === s).reduce((t, x) => t + x.w, 0) / tot); };
 const doc = `# 道具完整文件
+
+**手機好讀版（可搜尋、有圖示、分類）：<https://victorchen1017.github.io/little-farm/beta/items/>**
 
 給開發者看：每樣東西怎麼拿、機率、配方和用途。**這份是程式產生的，不要手改**，改了資料後跑 \`node tools/make-items-doc.mjs\`。每個次版號上線前更新一次（見 [VERSIONING.md](VERSIONING.md)）。
 
@@ -128,5 +131,9 @@ ${table(['名稱', 'id', '怎麼拿'], FILMS.map(id => [nm(id), `\`${id}\``, fro
 `;
 const out = `${ROOT}/docs/ITEMS.md`, missing = [...Object.keys(FOODS), ...Object.keys(MATS), ...ACC_ORDER.map(accKey), ...Object.keys(DECOR)].filter(id => !SRC[id]);
 if (missing.length) console.log('⚠ 沒有任何來源：', missing.map(id => `${nm(id)}（${id}）`).join('、'));
-if (process.argv.includes('--check')) { const same = fs.existsSync(out) && fs.readFileSync(out, 'utf8') === doc; console.log(same ? 'ITEMS.md 是最新的' : '✗ ITEMS.md 舊了，跑 node tools/make-items-doc.mjs'); process.exit(same ? 0 : 1); }
+if (process.argv.includes('--check')) {
+  const same = fs.existsSync(out) && fs.readFileSync(out, 'utf8') === doc, pg = `${ROOT}/items/index.html`;
+  const page = same && fs.existsSync(pg) && fs.readFileSync(pg, 'utf8').includes(createHash('sha1').update(doc).digest('hex')); // 網頁版是不是從這份 ITEMS.md 產生的
+  console.log(!same ? '✗ ITEMS.md 舊了，跑 node tools/make-items-doc.mjs，再跑 node tools/items-page.mjs' : !page ? '✗ 網頁版 items/ 舊了，跑 node tools/items-page.mjs' : 'ITEMS.md 和網頁版都是最新的'); process.exit(page ? 0 : 1);
+}
 fs.writeFileSync(out, doc); console.log('寫好 docs/ITEMS.md', doc.split('\n').length, '行');

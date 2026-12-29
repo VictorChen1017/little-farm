@@ -1,8 +1,10 @@
 # 道具完整文件
 
+**手機好讀版（可搜尋、有圖示、分類）：<https://victorchen1017.github.io/little-farm/beta/items/>**
+
 給開發者看：每樣東西怎麼拿、機率、配方和用途。**這份是程式產生的，不要手改**，改了資料後跑 `node tools/make-items-doc.mjs`。每個次版號上線前更新一次（見 [VERSIONING.md](VERSIONING.md)）。
 
-產生時的版本：6.6.0-beta.5。平衡的理由寫在 [BALANCE.md](BALANCE.md)。
+產生時的版本：6.6.0-beta.7。平衡的理由寫在 [BALANCE.md](BALANCE.md)。
 
 ## 怎麼看機率
 

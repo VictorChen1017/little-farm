@@ -4,6 +4,7 @@
 
 - 正式版：https://victorchen1017.github.io/little-farm/
 - 測試版：https://victorchen1017.github.io/little-farm/beta/ （和正式版分開存檔）
+- 道具文件：https://victorchen1017.github.io/little-farm/beta/items/ （每樣道具怎麼拿、機率、配方；會暴雷）
 
 - 直接用 GitHub Pages 從 `main` 分支根目錄發布，不需要打包。
 - 本機測試：`python3 -m http.server`，打開 http://localhost:8000

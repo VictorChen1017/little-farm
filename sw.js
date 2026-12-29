@@ -1,6 +1,6 @@
 // 離線快取：先用手機裡存好的版本（秒開），版本號變了才整包換新
 // 每次改版把 V 加 1；新增 js 檔時加進 FILES（漏了也能玩，只是那個檔要上網拿）
-const V = 169;
+const V = 170;
 const PRE = 'little-farm:' + self.registration.scope + ':';
 const C = PRE + V;
 const FILES = [
@@ -84,6 +84,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET' || !(u.origin === location.origin || FONT.test(r.url))) return;
   if (u.origin === location.origin && !u.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   if (u.origin === location.origin && /\/beta\//.test(u.pathname) && !/\/beta\//.test(self.registration.scope)) return; // 正式版的 SW 不管測試版
+  if (u.origin === location.origin && u.pathname.startsWith(new URL('items/', self.registration.scope).pathname)) return; // 道具文件（items/）不是遊戲的一部分：不攔、不快取
   const key = r.mode === 'navigate' ? new Request('./') : r;
   e.respondWith(caches.open(C).then(c => c.match(key, { ignoreSearch: r.mode === 'navigate' }).then(hit => hit || fetch(r).then(res => {
     if (res.ok || res.type === 'opaque') c.put(key, res.clone());
