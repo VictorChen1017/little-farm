@@ -55,5 +55,6 @@
 2. `js/version.js` 的 `VERSION` 拿掉 `-beta.N`。
 3. 改版紀錄合成一條正式版條目；需要的話寫 `WHATS_NEW`。中間有沒上過正式版的次版號時（例如 6.1.1 → 6.6.0），這張卡一定要寫：少了它，玩家也看不到中間那幾版的卡。
 4. `sw.js` 的 `V` +1；有新字就重跑 `tools/subset-font.py`。
-5. 跑 `node tools/check-data.mjs` 和 `node tools/check-upgrade.mjs`。
-6. 合進 `main`，打 tag `vX.Y.Z` 並推上去。
+5. 跑 `node tools/make-items-doc.mjs` 更新 `docs/ITEMS.md`（道具完整文件，每個次版號至少一次）；要給 Victor 看的手機版頁面用 `node tools/items-page.mjs 輸出資料夾` 產生。
+6. 跑 `node tools/check-data.mjs` 和 `node tools/check-upgrade.mjs`。
+7. 合進 `main`，打 tag `vX.Y.Z` 並推上去。
