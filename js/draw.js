@@ -25,7 +25,7 @@ export function mount(view) {
   };
   view.append(h('div', { class: 'page' },
     h('h2', {}, '畫一位新朋友'),
-    h('p', { class: 'muted' }, '選一個底稿開始，或自由創作。解鎖動物有兩個條件：打開牠住的生態區，並畫過指定的動物或數量。'),
+    h('p', { class: 'muted' }, '選一個底稿開始，或自由創作。完成卡片上的條件，就能解鎖新動物。'),
     ...TREE.map(g => h('div', { class: 'tree-row' }, h('div', { class: 'tree-name muted small' }, g.name), h('div', { class: 'grid3' }, ...g.nodes.map(([id], i) => card(id, i > 0))))),
     h('div', { class: 'tree-row' }, h('div', { class: 'tree-name muted small' }, '自由'), h('div', { class: 'grid3' }, h('button', { class: 'card pick', onclick: () => newCreature('blank') }, h('i', { class: 'tape t3' }), preview('blank'), h('b', {}, '自由創作'), h('span', { class: 'muted small' }, '想畫什麼都可以')),
       // 6.0 上傳畫稿：選一張手繪或線稿，轉成底稿線條，變成一隻自由創作的新動物（程式在 js/upload.js，按了才載入）
@@ -34,5 +34,5 @@ export function mount(view) {
     h('div', { class: 'list' }, ...drafts.map(c => h('div', { class: 'card row' },
       thumb(c, 64), h('div', { class: 'grow' }, h('b', {}, (BASES[c.base] || BASES.blank).name + '草稿'), h('div', { class: 'muted small' }, c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '')),
       h('button', { class: 'btn primary', onclick: () => editCreature(c) }, '繼續畫'),
-      h('button', { class: 'btn ghost', onclick: () => confirmSheet(`要刪除這張還沒畫完的${(BASES[c.base] || BASES.blank).name}底稿嗎？畫好的線條會全部清掉，找不回來。`, '刪除', async () => { await deleteCreature(c); go('draw'); }) }, artEl('trash', 24)))))));
+      h('button', { class: 'btn ghost', onclick: () => confirmSheet(`要刪除這張還沒畫完的${(BASES[c.base] || BASES.blank).name}底稿嗎？刪掉就找不回來了。`, '刪除', async () => { await deleteCreature(c); go('draw'); }) }, artEl('trash', 24)))))));
 }

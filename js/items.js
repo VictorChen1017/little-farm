@@ -62,7 +62,7 @@ export const FOODS = {
   moonberry: { n: '月光莓', i: 'moonberry', aff: 2, full: 15, fx: 'sparkle', plant: 1, d: '只有晚上才找得到的淡藍色莓果。' },
   glowshroom: { n: '螢光菇', i: 'glowshroom', aff: 2, full: 10, fx: 'glow', d: '夜裡會微微發光的小蘑菇，吃了也會跟著發光。' },
   firefly: { n: '螢火蟲罐', i: 'firefly', aff: 3, full: 0, fx: 'obsess', d: '裝了幾隻螢火蟲的小玻璃罐，會看到入迷。看完就放牠們走。' },
-  goldfly: { n: '金色螢火蟲', i: 'goldfly', aff: 6, full: 0, fx: 'glow', d: '沼澤裡難得一見的金色螢火蟲，動物看了會全身發金光。看完就放牠回家。' },
+  goldfly: { n: '金色螢火蟲', i: 'goldfly', aff: 6, full: 0, fx: 'glow', d: '難得一見的金色螢火蟲，動物看了會全身發金光。看完就放牠回家。' },
   chatlog: { n: '簡教授與陳市長的對話紀錄', i: 'chatlog', aff: 1, full: 0, fx: 'eyeroll', d: '讀著讀著，白眼就翻上去了。' },
   latebell: { n: '地圖學的晚下課通知', i: 'latebell', aff: 0, full: 0, fx: 'faint', d: '「再講五分鐘就好」…' },
   cookerdoll: { n: '閱覽室的電鍋娃娃', i: 'cookerdoll', aff: 3, full: 0, fx: 'happy', keep: true, d: '閱覽室那隻圓滾滾的電鍋娃娃，抱了會很開心。用了不會消失。' },

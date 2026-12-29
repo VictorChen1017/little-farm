@@ -119,7 +119,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
   }
   renderPick();
   const s = sheet(body);
-  body.append(h('h3', {}, '拍貼機'), h('p', { class: 'muted small' }, trial ? `要試試看嗎！（還剩 ${2 - (S.meta.boothTrial || 0)} 次）這次不用相紙，三種外框都可以挑。` : '選 1 到 4 隻動物，再挑相紙和背景。拍一次用掉一張相紙，雜貨攤有賣。'), grid, frames, bgRow,
+  body.append(h('h3', {}, '拍貼機'), h('p', { class: 'muted small' }, trial ? `要試試看嗎！（還剩 ${2 - (S.meta.boothTrial || 0)} 次）這次不用相紙，三種外框都可以挑。` : '選 1 到 4 隻動物，再挑相紙和背景。拍一次用一張相紙。'), grid, frames, bgRow,
     h('button', { class: 'btn primary wide', 'data-coach': 'b-shoot', onclick: shoot }, ...[el('camera', 22), ' 喀嚓！']));
   coachOnce('booth');
   async function shoot() {
@@ -220,7 +220,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     // 毛筆風字型在 iOS 上載不到，先只留手寫風（Victor 2.20）
     const stage = h('div', { class: 'booth-stage' }, cv, menu);
     body.replaceChildren(h('h3', {}, '排一排、加點字吧'), stage,
-      h('p', { class: 'muted small' }, '動物、文字、貼紙都能拖著移動。點一下會跳出小選單，可以調大小、前後順序，或刪掉。'),
+      h('p', { class: 'muted small' }, '每樣東西都能拖著移動，點一下可以調大小、前後或刪掉。'),
       drawer('文字', h('div', { class: 'row wrap' }, ...PHRASES.map(p => h('button', { class: 'chip', onclick: () => add(p) }, p))),
         h('div', { class: 'row' }, input, h('button', { class: 'btn small', onclick: () => { add(input.value.trim()); input.value = ''; } }, '貼上')), colRow),
       drawer('拼貼', h('div', { class: 'row wrap' }, ...STICKERS.map(k => h('button', { class: 'chip', onclick: () => addStamp(k) }, el(k, 24))))),
@@ -274,7 +274,7 @@ export function openBooth({ withId, cur = 0, biomeImg } = {}) {
     const id = uid();
     db.set('p:' + id, { id, at: Date.now(), biome: '拍貼機', data: url }).then(() => { S.meta.album.unshift(id); saveMeta(); goalEvent('photo'); award('photo'); if (!trial) award('booth'); }); // 試用不算拍貼成就
     body.replaceChildren(h('h3', {}, '拍好了！'), h('img', { src: url, class: 'full', style: 'border-radius:12px; max-height:50vh; object-fit:contain' }),
-      h('p', { class: 'muted small' }, trial ? (S.meta.boothTrial >= 2 ? '已經收進相簿。試拍的次數用完了，到雜貨攤買拍貼機（30★）和相紙，就能繼續拍。' : '已經收進相簿。還可以再試拍 1 次。') : `已經收進相簿。${nameOf(fr)}還剩 ${count(fr)} 張。`),
+      h('p', { class: 'muted small' }, trial ? (S.meta.boothTrial >= 2 ? '已經收進相簿。試拍次數用完了，到雜貨攤買拍貼機（30★）和相紙再繼續拍。' : '已經收進相簿。還可以再試拍 1 次。') : `已經收進相簿。${nameOf(fr)}還剩 ${count(fr)} 張。`),
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => saveImage(url, dlName(`${S.meta.owner || ''}的小屋-拍貼`)) }, '下載'),
         h('button', { class: 'btn primary grow', onclick: () => s.close() }, '好')));
   }

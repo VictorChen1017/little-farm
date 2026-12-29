@@ -75,7 +75,7 @@ export function mount(view) {
     sheet(h('div', { class: 'center' }, iconEl(id, 64), h('h3', {}, f.n), h('p', {}, f.d || '自己發明的東西。'), FX_LABEL[f.fx] ? h('p', { class: 'muted small' }, `反應：${FX_LABEL[f.fx]}`) : null));
   }
   function mats() {
-    return h('div', {}, h('p', { class: 'muted small' }, '樹枝、石頭、黏土、葉子、花瓣、糯米：各區採集點。蜂蜜、紅豆：雜貨攤、打獵。羽毛、布料：打獵、雜貨攤每日特價。'),
+    return h('div', {}, h('p', { class: 'muted small' }, '常見材料在採集點撿，稀有的靠打獵，或到雜貨攤看看。'),
       h('div', { class: 'list' }, ...Object.keys(MATS).map(k => h('div', { class: 'card row' }, iconEl(k, 36), h('div', { class: 'grow' }, h('b', {}, `${MATS[k][1]} ×${count(k)}`), h('div', { class: 'muted small' }, MAT_SRC[k]))))));
   }
   function craft() {
@@ -125,7 +125,7 @@ export function mount(view) {
   }
   function tools() {
     const own = S.meta.booth;
-    return [sec('tools', '特別道具', '拍貼機和相紙', h('div', { class: 'card row' }, el('camera', 40), h('div', { class: 'grow' }, h('b', {}, '拍貼機'), h('div', { class: 'muted small' }, own ? '已經有了：按農場右上角的相機就能用，每拍一次用一張相紙' : '挑幾隻動物一起拍拍貼照')),
+    return [sec('tools', '特別道具', '拍貼機和相紙', h('div', { class: 'card row' }, el('camera', 40), h('div', { class: 'grow' }, h('b', {}, '拍貼機'), h('div', { class: 'muted small' }, own ? '已經有了，按農場右上角的相機就能拍' : '挑幾隻動物一起拍拍貼照')),
       h('button', { class: 'btn small primary', disabled: own || S.meta.stars < 30, onclick: () => confirmSheet('用 30★ 買拍貼機？', '買！', () => { S.meta.stars -= 30; S.meta.booth = 1; saveMeta(); buyBooth(); blip(990, .12, 'triangle'); award('shop'); toast('買了拍貼機！記得也買幾張相紙'); render(); }) }, own ? '已擁有' : '30★ 買')),
       h('div', { class: 'list' }, ...FILMS.map(id => { const pr = filmPrice(id), note = { film_grid: '一張照片拍出 2×2 四格連拍　', film_gif: '拍出來動物會動（GIF）　', film_id: '藍白漸層底、姓名欄和條碼的證件照　', film_y2k: '彩虹鐳射和亮晶晶的星星　', film_kraft: '牛皮紙和細線框，簡單乾淨　', film_lace: '照片四周一圈蕾絲和蝴蝶結　', film_gingham: '藍白格子和小愛心　' }[id] || '';
         const sub = `${note}拍一次用一張　背包裡有 ${count(id)} 張`;
@@ -143,7 +143,7 @@ export function mount(view) {
   const commonTotal = () => COMMON.reduce((t, m) => t + count(m), 0);
   function barter() {
     const sh = S.meta.shop, bl = BARTER_DAILY - (sh.tr || 0);
-    return [sec('barter', '以物易物', `用常見材料換稀有的，今天還能換 ${bl} 次`, h('p', { class: 'muted small' }, '常見材料是小樹枝、小石頭、黏土、葉子、花瓣、糯米，會先扣你最多的那種。'),
+    return [sec('barter', '以物易物', `用常見材料換稀有的，今天還能換 ${bl} 次`, h('p', { class: 'muted small' }, '樹枝、石頭、黏土、葉子、花瓣、糯米都能換，先扣最多的那種。'),
       h('div', { class: 'list' }, ...BARTER.map(b => row(b.id, `${b.n} 個常見材料換 1 個　背包裡有 ${count(b.id)} 個`,
         h('button', { class: 'btn small primary', disabled: bl <= 0 || commonTotal() < b.n, onclick: () => {
           for (let k = 0; k < b.n; k++) { const m = COMMON.filter(m => count(m)).sort((p, q) => count(q) - count(p))[0]; take(m, 1); }

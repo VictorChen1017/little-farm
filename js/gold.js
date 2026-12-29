@@ -14,7 +14,7 @@ export function openGold(after) {
   if (!goldReady()) return toast(`河底的沙還沒沉澱好，${fmtLeft()} 後再來`);
   const W = 320, H = 260, cv = h('canvas', { class: 'hunt-cv', style: 'aspect-ratio: 320 / 260; touch-action: none' }), dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const info = h('p', { class: 'muted small' }, '按住盤子左右搖，把沙子洗掉，再點盤底亮晶晶的東西撿起來。共有 3 盤。');
+  const info = h('p', { class: 'muted small' }, '按住盤子左右搖，洗掉沙子，再點亮晶晶的東西。共 3 盤。');
   const CX = W / 2, CY = 150, R = 92;
   const fx = bagFly(W, H); // 5.1 撿到的東西飛進背包
   let pan = 0, sand = [], finds = [], wash = 0, off = 0, dir = 0, lastX = null, swing = 0, t = 0, last = performance.now(), alive = true, got = [], state = 'wash';

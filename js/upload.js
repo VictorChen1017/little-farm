@@ -106,8 +106,8 @@ export function uploadSheet() {
     const n = cache[lv].ops.length;
     useBtn.disabled = !n || n > MAX_STROKES;
     status.textContent = !n ? '這張圖找不到線條。換一張線條比較清楚的圖試試。'
-      : n > MAX_STROKES ? `線條太多了（${n} 筆），可能是照片或風景。試試「粗略」，或換一張手繪圖。`
-      : `轉出 ${n} 筆線條。滑桿往左比較簡單，往右比較細${crop ? '' : '；背景雜線多的話，可以「框選範圍」只轉要的部分'}。`;
+      : n > MAX_STROKES ? `線條太多了（${n} 筆）。試試「粗略」，或換一張手繪圖。`
+      : `轉出 ${n} 筆線條。滑桿往左比較簡單，往右比較細${crop ? '' : '；雜線多就用「框選範圍」'}。`;
     draw();
   }
   async function use() {
@@ -116,7 +116,7 @@ export function uploadSheet() {
     try { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#fffdf7'; x.fillRect(0, 0, 512, 512);
       const a = area(), { K, ox, oy } = fit(a); x.drawImage(img, a.x, a.y, a.w, a.h, ox, oy, a.w * K, a.h * K); ref = c.toDataURL('image/jpeg', .72); } catch { }
     s.close();
-    await newCreature('blank', o, { batch: o.length, ref, tip: '照著墊在下面的原圖，補上少的線、擦掉多的線。「原圖」可以開關。線條都在身體圖層，用油漆桶上色。' });
+    await newCreature('blank', o, { batch: o.length, ref, tip: '照著原圖補線、擦線，再用油漆桶上色。「原圖」可以開關。' });
   }
   const s = sheet(h('div', { class: 'upbox' },
     h('div', { class: 'row between' }, h('h3', {}, '上傳畫稿'), h('button', { class: 'qbtn', onclick: () => uploadTour(), title: '怎麼用' }, '?')),
