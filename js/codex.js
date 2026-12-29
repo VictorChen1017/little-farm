@@ -82,7 +82,7 @@ export function mount(view, focusId) {
   // 放生前的確認：寫清楚會發生什麼，預設選「留下牠」
   function release(c, ds) {
     const s = sheet(h('div', { class: 'center' }, h('h3', {}, `要放生${c.name}嗎？`), thumb(c, 110),
-      h('p', {}, `放生之後，${c.name}會離開你的農場，牠的畫像、日記、卡片和衣服都會一起消失，之後找不回來。`),
+      h('p', {}, `放生之後，${c.name}會離開農場，牠的畫像、日記、卡片和衣服都會消失，找不回來。`),
       h('p', { class: 'muted small' }, '想留個紀念，可以先「存成小卡」，或到設定匯出備份。'),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary grow', onclick: () => s.close() }, '留下牠'),
@@ -127,7 +127,7 @@ export function mount(view, focusId) {
         h('p', { class: 'muted small' }, [m.p ? `雜貨攤收購 ${m.p}★` : null, FX_LABEL[fx] ? `拿給動物看：${FX_LABEL[fx]}` : null, m.wear ? '可以到衣櫃戴上' : null, r ? `可以合成${nameOf(r.out)}` : null].filter(Boolean).join('　'))));
     };
     sheet(h('div', {}, h('h3', {}, `礦物標本冊　${got.length} / ${MINERALS.length}`),
-      h('p', { class: 'muted small' }, '到清清河川和暖沙石園敲石頭找礦物。沙石園還藏著化石和台灣才有的礦物。'),
+      h('p', { class: 'muted small' }, '到清清河川和暖沙石園敲石頭，就能找到礦物。'),
       h('div', { class: 'grid3' }, ...MINERALS.map(m => { const ok = got.includes(m.id), ic = iconEl(m.id, 56); if (!ok) ic.style.filter = 'brightness(0) opacity(.18)';
         return h('button', { class: 'card pick', onclick: ok ? () => info(m) : () => toast(m.t === 'rare' || m.t === 'tw' ? '還沒找到…暖沙石園的石頭裡比較有機會' : '還沒找到…多敲幾顆石頭看看') }, ic, h('b', { class: 'small' }, ok ? m.n : '？？？'), h('span', { class: 'muted small' }, TIER_NAME[m.t])); })),
       h('p', { class: 'muted small' }, '礦物集得越多，教授們會送你書。'),
@@ -176,7 +176,7 @@ export function mount(view, focusId) {
       h('h4', { class: 'set-h' }, '改名'),
       h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => { s.close(); askOwner(null, true); } }, `主人：${S.meta.owner}`), h('button', { class: 'btn', onclick: () => { s.close(); const pk = sheet(h('div', {}, h('h3', {}, '幫生態區改名'), h('div', { class: 'list' }, ...BIOMES.map((b, i) => h('button', { class: 'btn wide', onclick: async () => { pk.close(); (await import('./farm.js')).renameBiome(i, () => render()); } }, b.name === b.def ? b.name : `${b.name}（原本：${b.def}）`))))); } }, '生態區名稱')),
       h('h4', { class: 'set-h' }, '備份'),
-      h('p', { class: 'muted small' }, '存檔只放在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先匯出 zip，之後匯入就能接著玩。'),
+      h('p', { class: 'muted small' }, '存檔只在這支手機的瀏覽器裡。換手機或清除資料前，記得先匯出 zip。'),
       homeHint(),
       line, remindPicker(),
       h('div', { class: 'row wrap' },

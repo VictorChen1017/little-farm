@@ -13,35 +13,35 @@ const F = k => () => farmAPI.rect?.(k);
 const R = k => () => farmAPI.reveal?.(k);
 
 export const TOURS = {
-  spot: [{ t: F('spot'), before: R('spot'), g: 'tap', title: '發亮的採集點', text: '點一下冒星星的地方，就能撿材料。過一陣子別處又會長出來，晚上說不定有驚喜。' }],
+  spot: [{ t: F('spot'), before: R('spot'), g: 'tap', title: '發亮的採集點', text: '點一下冒星星的地方，就能撿材料。晚上說不定有驚喜。' }],
   hunt: [{ t: F('bush'), before: R('bush'), g: 'tap', title: '射箭看看', text: '點一下沙沙作響的草叢，射箭試試看！' }],
   huntSheet: [{ t: () => { const c = document.querySelector('.hunt-cv'); if (!c) return null; const r = c.getBoundingClientRect(); return { left: r.left + r.width * .3, right: r.right - r.width * .3, top: r.top + r.height * .62, bottom: r.bottom, width: r.width * .4, height: r.height * .38 }; }, g: 'pull', title: '拉弓射箭', text: '按住畫面往後拉，放開就射出去。' }],
   fish: [{ t: F('fish'), before: R('fish'), g: 'tap', title: '碼頭釣魚', text: '看到驚嘆號，就點釣竿釣魚。運氣好會釣到專屬圖紙。' }],
-  gold: [{ t: F('gold'), before: R('gold'), g: 'tap', title: '河邊淘金', text: '點淘金盤開始淘金。砂金和金塊可以賣給雜貨攤換小星星。' }],
-  firefly: [{ t: F('firefly'), before: R('firefly'), g: 'tap', title: '晚上抓螢火蟲', text: '點網子抓螢火蟲，要趁牠亮著的時候網。晚上 7 點到早上 6 點才會出來。' }],
-  rock: [{ t: F('rock'), before: R('rock'), g: 'tap', title: '敲石頭找礦物', text: '點石頭堆，挑一顆敲敲看，裡面可能有水晶或礦物。暖沙石園的還藏著化石！' }],
+  gold: [{ t: F('gold'), before: R('gold'), g: 'tap', title: '河邊淘金', text: '點淘金盤開始淘金，淘到的可以賣給雜貨攤。' }],
+  firefly: [{ t: F('firefly'), before: R('firefly'), g: 'tap', title: '晚上抓螢火蟲', text: '點網子，趁螢火蟲亮著的時候網住牠。' }],
+  rock: [{ t: F('rock'), before: R('rock'), g: 'tap', title: '敲石頭找礦物', text: '點石頭堆，挑一顆敲敲看，裡面可能藏著礦物！' }],
   // 5.3.4：雜貨攤改成一類一類可以收合，框框改框整條分類（名稱＋說明），不是只框標題字
   shop: [
-    { t: Q('[data-coach="shop-buy"] > :first-child'), g: 'tap', title: '用小星星買東西', text: '老闆每天只進一點貨，分類名稱下面會寫今天還能買幾次。' },
-    { t: Q('[data-coach="sec-tools"]'), g: 'tap', title: '點分類打開', text: '點分類名稱就能打開或收起來。拍貼機和相紙放在「特別道具」。' },
+    { t: Q('[data-coach="shop-buy"] > :first-child'), g: 'tap', title: '用小星星買東西', text: '老闆每天只進一點貨，下面會寫今天還能買幾次。' },
+    { t: Q('[data-coach="sec-tools"]'), g: 'tap', title: '點分類打開', text: '點名稱就能打開。拍貼機和相紙在「特別道具」。' },
     { t: Q('[data-coach="sec-barter"]'), title: '以物易物', text: '用不完的常見材料，可以換成稀有的東西。' },
-    { t: Q('[data-coach="sec-sell"]'), title: '賣東西', text: '金子、礦物和用不完的材料，都能賣給老闆換星星。每天收的數量有限。' }],
+    { t: Q('[data-coach="sec-sell"]'), title: '賣東西', text: '金子、礦物和用不完的材料，都能賣給老闆換星星。' }],
   pet: [
     { t: Q('[data-coach="pet-give"]'), g: 'tap', title: '給牠東西', text: '食物、道具都可以給牠試試，反應都不一樣！' },
     { t: Q('[data-coach="pet-play"]'), g: 'tap', title: '陪牠玩', text: '一起玩會增加親密度，拍貼機也在這裡。' },
     { t: Q('[data-coach="pet-grid"]'), title: '更多照顧', text: '寫卡片、換裝、看日記、搬家，都在這張小卡裡。' },
-    { t: Q('[data-coach="pet-tip"]'), g: 'swipe', title: '摸摸與小禮物', text: '關掉小卡，在動物身上來回滑動就能摸摸牠。頭上冒出禮物時，點一下收下。' }],
+    { t: Q('[data-coach="pet-tip"]'), g: 'swipe', title: '摸摸與小禮物', text: '關掉小卡，在牠身上來回滑動就能摸摸牠。頭上冒出禮物就點一下。' }],
   booth: [
     { t: Q('[data-coach="b-pick"]'), g: 'tap', title: '選誰一起拍', text: '挑 1 到 4 隻動物。' },
     { t: Q('[data-coach="b-film"]'), g: 'tap', title: '相紙＝外框', text: '拍一次用掉一張相紙，相紙在雜貨攤買。' },
     { t: Q('[data-coach="b-bg"]'), title: '選背景', text: '可以選純色，或農場裡的任何一區。' },
     { t: Q('[data-coach="b-shoot"]'), g: 'tap', title: '喀嚓！', text: '選好就按下去，拍完再排位置、加字。' }],
   booth2: [
-    { t: Q('.booth-stage'), g: 'drag', title: '拖拖排排', text: '動物、文字和貼紙都能拖著移動。點一下會跳出小選單，兩根手指可以縮放。' },
+    { t: Q('.booth-stage'), g: 'drag', title: '拖拖排排', text: '每樣東西都能拖著移動，兩根手指可以縮放。點一下有更多選項。' },
     { t: Q('.sheet details.drawer'), g: 'tap', title: '加字和拼貼', text: '打開抽屜，就能加文字、貼紙和飾品。' },
     { t: Q('[data-coach="b-done"]'), title: '收進相簿', text: '排好了按這裡存起來。按取消不會用掉相紙。' }],
   dress: [
-    { t: Q('.ward .tray > :first-child'), g: 'tap', title: '挑飾品', text: '點一下就會穿上，可以疊好幾件。鎖住的要去雜貨攤買，或用材料合成。' },
+    { t: Q('.ward .tray > :first-child'), g: 'tap', title: '挑飾品', text: '點一下就會穿上，可以疊好幾件。鎖住的可以買或合成。' },
     { t: Q('.ward-stage'), g: 'drag', title: '調整位置', text: '拖著飾品，擺到喜歡的地方。' },
     { t: Q('.ward .ctl'), title: '大小與角度', text: '選好飾品，用滑桿調整，也可以移到最上層或拿掉。' },
     { t: Q('[data-coach="w-slots"]'), title: '三套穿搭', text: '每隻動物可以存 3 套穿搭，隨時切換。' },

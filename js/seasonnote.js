@@ -19,8 +19,7 @@ export function seasonNote() {
   S.meta.seasonTip = 1; saveMeta();
   const { season, fest } = seasonNow();
   const s = sheet(h('div', { class: 'center' }, el(ART[fest] || ART[season], 56), h('h3', {}, `換季了！現在是${seasonLabel()}`),
-    h('p', {}, '小農場的季節跟真實的時間一樣：3～5 月春天、6～8 月夏天、9～11 月秋天、12～2 月冬天。聖誕節、新年和其他節日還有小布置。'),
-    h('p', { class: 'muted small' }, '景色、天氣、季節飾品和小遊戲都會跟著換，記得回來看看。'),
+        h('p', {}, '農場換上新佈景了，去看看吧！'),
     h('button', { class: 'btn primary wide', onclick: () => s.close() }, '知道了')));
   return true;
 }

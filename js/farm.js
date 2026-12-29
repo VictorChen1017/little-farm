@@ -358,12 +358,12 @@ export function mount(view) {
     if (S.meta.booth) return openBooth(opts);
     const left = 2 - (S.meta.boothTrial || 0);
     if (left <= 0) return boothInfo();
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `挑幾隻動物一起拍拍貼照，還能加字和貼紙。可以先試拍 ${left} 次，喜歡再到雜貨攤用 30★ 買一台。`),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機（還沒解鎖）'), h('p', {}, `挑幾隻動物一起拍拍貼照！可以先試拍 ${left} 次，喜歡再到雜貨攤買一台（30★）。`),
       h('div', { class: 'row' }, h('button', { class: 'btn grow', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤'),
         h('button', { class: 'btn primary grow', onclick: () => { s.close(); openBooth(opts); } }, `要試試看嗎！（還剩 ${left} 次）`))));
   }
   function boothInfo() {
-    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '試拍的次數用完了。到「背包 → 雜貨攤 → 特別道具」買拍貼機（30★）和相紙，就能繼續拍。'),
+    const s = sheet(h('div', {}, h('h3', {}, '拍貼機'), h('p', {}, '試拍次數用完了。拍貼機（30★）和相紙在「背包 → 雜貨攤 → 特別道具」。'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('bag'); } }, '去雜貨攤')));
   }
   const decoBtn = h('button', { class: 'btn deco-btn', onclick: () => decoStart(), title: '布置農場' }, art.el('dc_pot', 24), h('span', {}, '布置'));
@@ -1002,7 +1002,7 @@ export function mount(view) {
       const tabs = h('div', { class: 'row wrap' }, ...[['all', '全部'], ['food', '食物'], ['fun', '特殊道具'], ['custom', '自創']].map(([k, n]) =>
         h('button', { class: 'chip' + (giveTab === k ? ' on' : ''), onclick: () => { giveTab = k; giveMenu(); } }, `${n} ${k === 'all' ? all.length : all.filter(x => cat(x) === k).length}`)));
       s.box.lastChild.replaceChildren(h('h3', {}, `要給 ${c.name} 什麼呢？`), all.length ? tabs : null,
-        ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); FOODS[k]?.fx === 'forget' && !c.amn ? confirmSheet(`喝了遺忘汁，${c.name} 會忘記所有跟你的回憶（親密度、日記、卡片）。要繼續嗎？\n之後喝記憶藥水就能全部找回來。`, '讓牠喝', () => feed(k)) : feed(k); } },
+        ids.length ? h('div', { class: 'tray' }, ...ids.map(k => h('button', { class: 'acc' + (k === b.fav ? ' fav' : ''), onclick: () => { s.close(); FOODS[k]?.fx === 'forget' && !c.amn ? confirmSheet(`喝了遺忘汁，${c.name} 會忘記你們的回憶（親密度、日記、卡片）。要繼續嗎？\n喝記憶藥水就能找回來。`, '讓牠喝', () => feed(k)) : feed(k); } },
           iconEl(k, 40), h('span', {}, food(k).n), h('span', { class: 'muted small' }, FOODS[k] && !isKeep(k) ? `×${count(k)}` : '∞'))))
           : all.length ? h('p', { class: 'muted' }, '這一類現在沒有東西。') : h('p', { class: 'muted' }, `背包空空的。林間小徑的草叢 ${readyCount() ? '正在沙沙作響' : fmtLeft() + ' 後會有動靜'}，去打獵吧！`));
     }
@@ -1046,7 +1046,7 @@ export function mount(view) {
           h('button', { class: 'btn', onclick: () => { s.close(); petOnce(r, true); } }, ...ib(petStyle(c).fx, petStyle(c).n)),
           h('button', { class: 'btn', onclick: lull }, ...ib('zz', '哄睡')),
           h('button', { class: 'btn', onclick: call }, ...ib('note', '叫名字'))),
-        h('p', { class: 'muted small' }, `${petStyle(c).n}（也可以直接在牠身上來回滑動）加心情；哄睡加精神，晚上效果加倍。`));
+        h('p', { class: 'muted small' }, `${petStyle(c).n}（也可以在牠身上滑動）加心情；哄睡加精神，晚上加倍。`));
     }
     // 6.3 新互動：數值看得到變化（飄字）；哄睡每天前兩次給完整效果，之後只剩一點點
     function lull() {
@@ -1095,7 +1095,7 @@ export function mount(view) {
   }
 
   if (!visible().length && S.meta.tut && S.meta.guide === 'done') {
-    const s = sheet(h('div', {}, h('h3', {}, '歡迎來到小農場'), h('p', {}, '這裡還空空的。先去畫一位新朋友，牠會住進適合牠的地方。'),
+    const s = sheet(h('div', {}, h('h3', {}, '歡迎來到小農場'), h('p', {}, '這裡還空空的，先去畫一位新朋友吧！'),
       h('button', { class: 'btn primary wide', onclick: () => { s.close(); go('draw'); } }, ...ib('pencil', '去畫畫'))));
   }
   // 重點引導：農場畫在 canvas 上，所以把採集點／草叢／碼頭／淘金盤的位置換算成螢幕座標給 coach.js

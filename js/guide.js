@@ -41,13 +41,13 @@ export const GUIDE = [
     if (!onFarm()) return null;
     return { k: 'gift', steps: [{ t: () => farmAPI.petRect?.(true), before: () => { farmAPI.showPet?.(); return new Promise(r => setTimeout(r, 700)); }, g: 'tap', title: '朋友帶了禮物', text: '朋友每天都會送你小禮物，點一下收下。' }] };
   } },
-  { task: '往右滑，看看隔壁的生態區', done: () => farmAPI.cur?.() > farmAPI.bi?.('house'), coach: () => onFarm() && { k: 'swipe', steps: [{ t: () => farmAPI.canvas?.(), g: 'swipe', title: '到處逛逛', text: '左右拖曳畫面就能移動，往右邊走走看！點上面的名牌可以打開地圖。' }] } },
+  { task: '往右滑，看看隔壁的生態區', done: () => farmAPI.cur?.() > farmAPI.bi?.('house'), coach: () => onFarm() && { k: 'swipe', steps: [{ t: () => farmAPI.canvas?.(), g: 'swipe', title: '到處逛逛', text: '左右拖曳畫面就能移動，往右邊走走看！' }] } },
   { task: '試試搬家：讓朋友搬到別的生態區', done: () => gf().moved, coach: () => {
     if (document.querySelector('[data-coach="mv-meadow"]')) return { k: 'mv', steps: [{ t: Q('[data-coach="mv-meadow"]'), g: 'tap', title: '選新家', text: '打開的生態區都可以住，有鎖頭的還沒打開。' }] };
     if (cardOpen()) return { k: 'mvbtn', steps: [{ t: Q('[data-coach="pet-move"]'), g: 'tap', title: '搬家', text: '點「搬家」幫朋友換個地方住。' }] };
     return onFarm() && petTap('先點一下朋友打開小卡。');
   } },
-  { task: '看看還沒打開的生態區', done: () => gf().mapSeen, coach: () => onFarm() && { k: 'map', steps: [{ t: Q('.nav-here'), g: 'tap', title: '還有好多地方', text: '點名牌打開地圖。多畫幾位朋友，有鎖頭的生態區就會一區一區打開。' }], done: () => { gf().mapSeen = 1; saveMeta(); } } },
+  { task: '看看還沒打開的生態區', done: () => gf().mapSeen, coach: () => onFarm() && { k: 'map', steps: [{ t: Q('.nav-here'), g: 'tap', title: '還有好多地方', text: '點名牌打開地圖。多畫幾位朋友，鎖住的地方就會打開。' }], done: () => { gf().mapSeen = 1; saveMeta(); } } },
   { task: '走到林間小徑，射箭看看', reward: { rice: 2 }, done: () => badge('hunt') || gf().hunted, coach: () => onFarm() && farmAPI.cur?.() < farmAPI.bi?.('forest') && { k: 'toforest', steps: [{ t: Q('.nav-arrow:last-child'), g: 'tap', title: '往右走', text: '一路往右走到林間小徑，那裡的草叢有東西在動！' }] } },
   { task: '到背包把糯米合成麻糬', done: () => badge('craft'), coach: () => {
     const row = document.querySelector('[data-coach="craft-mochi"]');
@@ -60,9 +60,9 @@ export const GUIDE = [
   { task: '再畫第二位朋友，打開霧霧沼澤', done: () => live() >= 2, coach: () => drawFlow(false) },
   { task: '陪朋友玩一下', done: () => badge('play'), coach: () => cardOpen() ? { k: 'play', steps: [{ t: Q('[data-coach="pet-play"]'), g: 'tap', title: '玩耍', text: '選一個玩具陪牠玩。' }] } : onFarm() && petTap('點一下朋友打開小卡。') },
   { task: '幫朋友換裝', done: () => badge('dress'), coach: () => cardOpen() ? { k: 'dress', steps: [{ t: Q('[data-coach="pet-dress"]'), g: 'tap', title: '換裝', text: '幫朋友戴上一件飾品吧！' }] } : onFarm() && petTap('點一下朋友打開小卡。') },
-  { task: '撿一個發亮的採集點', done: () => badge('spot'), coach: () => onFarm() && { k: 'spot', steps: [{ t: () => farmAPI.rect?.('spot'), before: () => farmAPI.reveal?.('spot'), g: 'tap', title: '採集點', text: '點一下冒星星的地方，就能撿東西。這一區沒有，就到別區找找看。' }] } },
+  { task: '撿一個發亮的採集點', done: () => badge('spot'), coach: () => onFarm() && { k: 'spot', steps: [{ t: () => farmAPI.rect?.('spot'), before: () => farmAPI.reveal?.('spot'), g: 'tap', title: '採集點', text: '點一下冒星星的地方。這一區沒有，就到別區找找看。' }] } },
   { task: '到成就章領取第一階段獎勵', done: () => S.meta.stageGot?.includes(0), coach: () => {
-    if (sheetH3('成就章')) return { k: 'claim', steps: [{ t: Q('.bstage .btn.primary'), g: 'tap', title: '領取獎勵', text: '按這裡領小星星和相紙。按鈕還沒亮，就看看還差哪個成就。' }] };
+    if (sheetH3('成就章')) return { k: 'claim', steps: [{ t: Q('.bstage .btn.primary'), g: 'tap', title: '領取獎勵', text: '按這裡領獎勵。還沒亮的話，看看還差哪個成就。' }] };
     if (ui.current === 'codex' && !sheetOpen()) return { k: 'badges', steps: [{ t: btnText('成就章'), g: 'tap', title: '成就章', text: '這裡會告訴你接下來可以玩什麼。' }] };
     return !sheetOpen() && ui.current !== 'editor' && tab('codex', '打開圖鑑', '成就章在「圖鑑」裡。');
   } },
@@ -74,7 +74,7 @@ let bar = null, shown = new Set(), busy = false;
 function finish() {
   S.meta.guide = 'done'; saveMeta(); bar?.remove(); bar = null; document.body.classList.remove('guiding');
   const s = sheet(h('div', { class: 'center' }, h('div', { class: 'tut-art' }, el('medal', 64, 'bounce')), h('h3', {}, '新手教學完成！'),
-    h('p', {}, '基本玩法你都會了，接下來跟著成就章慢慢探索吧！碰到新玩法時，會再帶你看一次。'),
+    h('p', {}, '基本玩法你都會了，接下來跟著成就章慢慢探索吧！'),
     h('button', { class: 'btn primary wide', onclick: () => s.close() }, '出發探索！')));
 }
 function advance() {

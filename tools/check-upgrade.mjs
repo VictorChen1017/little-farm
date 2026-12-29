@@ -332,7 +332,7 @@ for (const [label, rows] of Object.entries(FIX)) {
   if (seasonNote() || S.meta.badges.includes('season') || !S.meta.seKey) fail('第一次打開就算換季了');
   if (seasonNote()) fail('季節沒變也跳了說明卡');
   S.meta.seKey = 'summer|';
-  if (!seasonNote() || !sheets().includes('換季了') || !sheets().includes('真實的時間')) fail('換季沒有跳說明卡：' + sheets().slice(-80));
+  if (!seasonNote() || !sheets().includes('換季了') || !sheets().includes('新佈景')) fail('換季沒有跳說明卡：' + sheets().slice(-80));
   else if (!S.meta.badges.includes('season')) fail('換季沒有解開成就「換季」');
   else console.log('   第一次打開不算；換季跳說明卡、解開成就：' + sheets().replace(/\s+/g, ' ').slice(0, 30));
   scan('換季說明卡'); clear();

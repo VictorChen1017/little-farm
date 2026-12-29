@@ -2,7 +2,7 @@
 //   次版號：一批新功能 +1、修訂號歸零（6.5.x → 6.6.0）；修訂號：只修錯 +1；主版號：大改版
 //   測試版（dev）先定好下一個正式版的名字，每一輪只加後面的編號：6.6.0-beta.1 → 6.6.0-beta.2；上線時拿掉尾巴
 // 4.2.3 起改用三段：原本的 4.1、4.2 改叫 4.1.1、4.1.2；原本的 4.3（布置農場）和之後的修正改叫 4.2.0～4.2.2
-export const VERSION = '6.6.0-beta.4';
+export const VERSION = '6.6.0-beta.5';
 // 比較版本號：'4.10' > '4.9'、'4' = '4.0.0'、'6.5.3' < '6.6.0-beta.1' < '6.6.0-beta.2' < '6.6.0'
 export const cmpVer = (a, b) => {
   const parse = v => { const [core, pre] = String(v).split('-'); return [core.split('.').map(Number), pre ? +pre.split('.')[1] || 0 : Infinity]; };
