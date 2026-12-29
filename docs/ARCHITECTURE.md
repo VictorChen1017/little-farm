@@ -6,6 +6,7 @@
 
 - `main` = 正式版（`/little-farm/`），`dev` = 測試版（`/little-farm/beta/`，存檔用另一個 IndexedDB `little-farm-beta`，設定裡有開發工具）。
 - 版本號、分支、改版紀錄和上線步驟的規則都在 [VERSIONING.md](VERSIONING.md)。
+- 版本計畫在 [ROADMAP.md](ROADMAP.md)，每版的可玩性評估在 [PLAYTEST.md](PLAYTEST.md)，數值決定在 [BALANCE.md](BALANCE.md)。
 - 每一輪在 `dev`：`js/version.js` 的 `VERSION` 測試版編號 +1（6.6.0-beta.1 → 6.6.0-beta.2），`sw.js` 的 `V` +1（不加的話玩家會一直用手機裡的舊版）。
 - 更新說明卡 `WHATS_NEW` 用次版號當 key；玩家看過哪張卡記在 `S.meta.seenVer`（字串，用 `cmpVer` 比大小）。
 - `.github/workflows/pages.yml`（在 main）同時部署 main 根目錄與 dev 的 `/beta`，最後一步會檢查線上的 `version.js`，綠燈 = 已上線。

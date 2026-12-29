@@ -57,4 +57,5 @@
 4. `sw.js` 的 `V` +1；有新字就重跑 `tools/subset-font.py`。
 5. 跑 `node tools/make-items-doc.mjs` 更新 `docs/ITEMS.md`（道具完整文件，每個次版號至少一次）；要給 Victor 看的手機版頁面用 `node tools/items-page.mjs 輸出資料夾` 產生。
 6. 跑 `node tools/check-data.mjs` 和 `node tools/check-upgrade.mjs`。
-7. 合進 `main`，打 tag `vX.Y.Z` 並推上去。
+7. 更新 `docs/ROADMAP.md`（版本表、時間）和 `docs/PLAYTEST.md`（這一版的可玩性評估）。計畫中途有變時，`ROADMAP.md` 也要當下更新。
+8. 合進 `main`，打 tag `vX.Y.Z` 並推上去。
